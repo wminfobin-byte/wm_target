@@ -84,7 +84,7 @@ const period = p => esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '')
 function checklistHtml(c) {
   const eff = effectivePost();
   const rows = [];
-  rows.push(ck(!!eff, '성과 글', eff ? (eff.source === 'mm' ? '메터모스트 ' : '직접 넣은 글 ') + period(eff) : '쓸 글이 없어요'));
+  rows.push(ck(!!eff, '온마 광고비', eff ? (eff.source === 'mm' ? '메터모스트 ' : '직접 넣은 글 ') + period(eff) : '쓸 글이 없어요'));
   rows.push(ck(S.slots.length > 0, '부킹', S.slots.length ? esc(bookingSourceText(S.bookingSource) || '저장된 슬롯 ' + S.slots.length + '개') : '슬롯이 없어요'));
   rows.push(ck(S.idMap.length > 0, 'ID 매핑', S.idMap.length ? S.idMap.length + '명' + (T.files.users ? ' · ' + esc(T.files.users.name) + ' 반영' : '') : '없어요'));
   rows.push(ck(!!S.planName, '분배표', esc(S.planName || '올려 주세요')));
@@ -213,6 +213,11 @@ async function makeTodayFiles() {
   if (!r1 || !r1.ok) { sayToday(out.join('') + '<div class="msg warn">광고비 현황표를 저장하지 않아 로우 광고비도 만들지 않았어요.</div>'); return; }
   const r2 = await makeRawFile({ prechecked: true, tpl, say });
   out.push(r2 ? resultHtml('로우 광고비', r2, r2.warnings) : resultHtml('로우 광고비', { ok: false, text: '만들지 않았어요' }));
+  // 대무자 수기 업무용 특수매체 단가 파일(소재별 단가). 실패해도 두 결과 파일은 그대로 둔다.
+  say('<div class="msg">특수매체 광고비 단가 파일을 채우는 중…</div>');
+  let r3;
+  try { r3 = await updateSpecialFile(); } catch (e) { r3 = { ok: false, text: '채우지 못했어요: ' + e.message }; }
+  out.push(resultHtml('특수매체 단가', r3));
   sayToday(out.join(''));
 }
 

@@ -369,3 +369,39 @@ UI_INIT.push(() => {
     }
   }).catch(e => console.error(e && e.message));
 });
+
+// ---------- 1. WM 특수매체 광고비 단가.xlsx › 소재별 단가 (대무자 수기 업무용, src/special.js) ----------
+// [결과 파일 만들기] 끝에 부른다. 분배일과 그 앞 3일의 슬롯 묶음을 붙이고, 이미 있는 묶음은 빈 유입 DB만 채운다.
+const SPECIAL_NAME = '1. WM 특수매체 광고비 단가.xlsx';
+// 시트 → 열 글자 그대로의 2차원 값 배열(A열=0). 시트 범위가 B열부터여도 칸이 밀리지 않게 직접 만든다.
+function absRows(ws) {
+  const rows = [];
+  for (const key of Object.keys(ws)) {
+    const m = /^([A-Z]+)(\d+)$/.exec(key);
+    if (!m) continue;
+    const r = +m[2] - 1, c = XLSX.utils.decode_col(m[1]);
+    (rows[r] = rows[r] || [])[c] = ws[key].v;
+  }
+  for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
+  return rows;
+}
+async function updateSpecialFile() {
+  const rel = U.DIST_DIR + '/' + SPECIAL_NAME;
+  if (!(await M.fsaccess.exists(S.fsRoot, rel))) return { ok: false, text: '00 DB_분배에 ' + SPECIAL_NAME + '이 없어 채우지 않았어요.' };
+  const buf = await M.fsaccess.readFile(S.fsRoot, rel);
+  const wb = XLSX.read(buf, { sheets: [M.special.SHEET] });
+  const ws = wb.Sheets[M.special.SHEET];
+  if (!ws) return { ok: false, text: M.special.SHEET + ' 시트가 없어 채우지 않았어요.' };
+  const dates = [0, 1, 2, 3].map(n => U.addDays(S.distDate, -n));
+  const plan = M.special.planSpecial(absRows(ws), { slots: S.slots, allocs: S.allocs, dates, settings: cfg() });
+  const skip = plan.skipped.length ? ' 건너뜀: ' + plan.skipped.join(', ') + '.' : '';
+  if (!plan.cells.length) return { ok: true, text: '소재별 단가에 더할 것이 없어요.' + skip };
+  const book = await M.xlsxpatch.open(buf, { JSZip: window.JSZip });
+  await M.xlsxpatch.setCells(book, M.special.SHEET, plan.cells);
+  M.xlsxpatch.markFullCalc(book);
+  const bytes = await M.xlsxpatch.save(book);
+  const backup = await backupExisting(rel, SPECIAL_NAME);
+  await M.fsaccess.writeFile(S.fsRoot, rel, bytes, { overwrite: true });
+  const what = [plan.added.length ? '새 묶음 ' + plan.added.join(', ') : '', plan.filled.length ? '유입 DB ' + plan.filled.join(', ') : ''].filter(Boolean).join(' / ');
+  return { ok: true, text: '소재별 단가를 채웠어요: ' + what + '.' + skip + ' (원본 백업: _자동백업/' + backup + ')' };
+}

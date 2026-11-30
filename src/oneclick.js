@@ -144,7 +144,7 @@
     const out = [];
     const add = (text, tab, sub) => out.push({ text, tab, sub });
     if (!o.idMapCount) add('ID 매핑이 없어요. WM_사용자_….xls 파일을 함께 올려 주세요.', 'settings', 'base');
-    if (!o.hasPost) add('쓸 성과 글이 없어요(이틀 전까지 끝난 메터모스트 글). 누적 단가 없이 일괄 단가로 계산해요.', 'settings', 'post');
+    if (!o.hasPost) add('쓸 온마 광고비 글이 없어요(이틀 전까지 끝난 메터모스트 글). 누적 단가 없이 일괄 단가로 계산해요.', 'settings', 'post');
     if (!o.hasBooking) add('부킹 슬롯이 없어요. 부킹 파일을 불러와 주세요.', 'settings', 'booking');
     if (!o.planName) add('분배표(DB 분배 현황표_….xlsx)를 올려 주세요.', 'coeff');
     if (!o.rawName) add('RAW(일반 DB 분배 RAW_….xlsx)를 올려 주세요.', 'raw');

@@ -331,7 +331,7 @@ function renderSettings() {
   $('#settingsForm').innerHTML = SETTING_FIELDS.map(([k, name, note]) =>
     '<div class="setting"><div>' + esc(name) + '<small>기본 ' + esc(d[k].toLocaleString('ko-KR')) + (note ? ' · ' + esc(note) : '') + '</small></div>' +
     '<input type="text" class="num" data-set="' + k + '" value="' + esc(S.saved[k] != null ? S.saved[k] : '') + '" placeholder="' + esc(d[k]) + '"></div>').join('');
-  $('#setHolidays').value = (S.saved.holidays || []).join('\n');
+  $('#setHolidays').value = U.formatHolidays(S.saved.holidays, S.saved.holidayNotes);
   const labels = Object.assign({}, d.productLabels, S.saved.productLabels || {});
   const rows = Object.keys(labels).map(code =>
     '<tr><td>' + esc(code) + '</td><td><input type="text" data-label="' + esc(code) + '" value="' + esc((S.saved.productLabels || {})[code] || '') + '" placeholder="' + esc(d.productLabels[code] || '') + '"></td></tr>');
@@ -351,9 +351,11 @@ async function saveSettings() {
     }
     if (v !== undefined) out[inp.dataset.set] = v;
   }
+  const hol = U.parseHolidays($('#setHolidays').value);
+  if (hol.bad.length) bad.push('공휴일: 날짜를 읽지 못한 줄이 있어요(YYYY-MM-DD | 까닭으로 넣어 주세요): ' + hol.bad.join(', '));
   if (bad.length) { alert('저장하지 않았어요.\n' + bad.join('\n')); return; }
-  const hol = $('#setHolidays').value.split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x));
-  if (hol.length) out.holidays = hol;
+  if (hol.dates.length) out.holidays = hol.dates;
+  if (Object.keys(hol.notes).length) out.holidayNotes = hol.notes;
   const labels = {};
   for (const inp of $$('[data-label]')) if (inp.value.trim()) labels[inp.dataset.label] = inp.value.trim();
   const nc = $('#newLabelCode') && $('#newLabelCode').value.trim().toLowerCase(), nn = $('#newLabelName') && $('#newLabelName').value.trim();

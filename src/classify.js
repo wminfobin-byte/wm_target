@@ -10,7 +10,7 @@
 
   // 엑셀 Q열(매체)
   const MEDIA_RULES = [
-    [['hp_in'], '홈페이지'],
+    [['hp_in', 'hp2_in'], '홈페이지'],
     [['brand'], '브검'],
     [['gfa'], 'gfa'],
     [['facebook', 'insta', 'meta'], '메타'],
@@ -22,7 +22,7 @@
   // 엑셀 R열(패키지)
   const PACKAGE_RULES = [
     [['talkis'], '톡이즈'],
-    [['hp_in'], '홈페이지'],
+    [['hp_in', 'hp2_in'], '홈페이지'],
     [['brand'], '브검'],
     [['tw'], '더위크'],
     [['japer'], '일본어'],

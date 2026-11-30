@@ -531,9 +531,27 @@
     if (o.rawDate) asks.push(o.rawDate);
     if (o.talkisDate) asks.push(o.talkisDate);
     if (o.unmatched) asks.push('미매칭 ' + o.unmatched + '행이 금액에서 빠졌어요.');
-    if (!o.saturday && !o.cumKnown) asks.push('쓸 성과 글이 없어 누적 단가 달을 모릅니다. 파일 이름을 분배일 달(' + o.cumLabel + ')로 해요.');
+    if (!o.saturday && !o.cumKnown) asks.push('쓸 온마 광고비 글이 없어 누적 단가 달을 모릅니다. 파일 이름을 분배일 달(' + o.cumLabel + ')로 해요.');
     return { errors, asks };
   }
+  // 공휴일 칸: 한 줄에 'YYYY-MM-DD | 쉬는 까닭'(까닭은 없어도 됨). 날짜만 여러 개를 공백·쉼표로 이어 써도 받는다.
+  // { dates:[…], notes:{날짜:까닭}, bad:[읽지 못한 줄] }
+  function parseHolidays(text) {
+    const dates = [], notes = {}, bad = [];
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const bar = line.indexOf('|');
+      const head = (bar < 0 ? line : line.slice(0, bar)).trim(), note = bar < 0 ? '' : line.slice(bar + 1).trim();
+      const ds = head.split(/[\s,]+/).filter(Boolean);
+      if (!ds.length || !ds.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) { bad.push(line); continue; }
+      for (const d of ds) { if (!dates.includes(d)) dates.push(d); if (note) notes[d] = note; }
+    }
+    dates.sort();
+    return { dates, notes, bad };
+  }
+  const formatHolidays = (dates, notes) => (dates || []).slice().sort().map(d => (notes && notes[d] ? d + ' | ' + notes[d] : d)).join('\n');
+
   const outputConfirmText = asks => '결과 파일을 만들기 전에 확인해 주세요.\n\n' + asks.map(a => '· ' + a).join('\n') + '\n\n그대로 만들까요?';
 
   return {
@@ -543,6 +561,7 @@
     outputPaths, pickDayFolder, backupName, backupsToPrune, reportCenters, DIST_DIR,
     pickPrevDay, diffIdMap, mergeUsersIntoIdMap, idMapBanner, unmatchedSummary, unmatchedConfirmText, shareProblems, validShareText, shouldOfferToday,
     RATE_KEYS, normalizeRate, shareFromPercent, pickCum, computeChain,
+    parseHolidays, formatHolidays,
     SETTINGS_DEFAULTS, stripEmpty, mergeSettings, parseNum, addDays, prevYm, inCurPrevMonth, slotId,
     slotRefOfRow, countRawBySlot, slotLabel, groupBy, RULES, ruleSummary, dateFromName, paths, pickDaily, ymd,
   };

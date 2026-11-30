@@ -14,7 +14,7 @@ function previewPost() {
   const rep = r.report;
   const same = S.posts.find(p => p.id === rep.id);
   $('#postPreview').innerHTML =
-    '<div class="msg ok">성과 기간 ' + esc(rep.start) + (rep.end !== rep.start ? ' ~ ' + esc(rep.end) : '') + ', 매체 ' + rep.mediaOrder.length + '개, ' +
+    '<div class="msg ok">광고 기간 ' + esc(rep.start) + (rep.end !== rep.start ? ' ~ ' + esc(rep.end) : '') + ', 매체 ' + rep.mediaOrder.length + '개, ' +
     esc(M.post.ymForPick(rep)) + ' 누적 단가 ' + rep.cum.filter(c => c.ym === M.post.ymForPick(rep)).length + '개' +
     (same ? ' · 같은 기간 글이 있어 저장하면 덮어씁니다' : '') + '</div>' +
     (rep.warns.length ? '<div class="msg warn">' + rep.warns.map(esc).join('<br>') + '</div>' : '') +
@@ -26,7 +26,7 @@ async function savePost() {
   postDraft.savedAt = Date.now();
   await M.store.put('posts', postDraft);
   S.posts = S.posts.filter(p => p.id !== postDraft.id).concat([postDraft]);
-  toast('성과 글을 저장했어요');
+  toast('온마 광고비 글을 저장했어요');
   $('#postText').value = ''; postDraft = null; $('#postPreview').innerHTML = '';
   renderPost();
 }
@@ -34,7 +34,7 @@ function renderPost() {
   const picked = M.post.pickPost(S.posts, S.distDate);
   const eff = effectivePost();
   $('#postUsing').innerHTML = eff
-    ? '<div class="msg ok">' + esc(S.distDate) + ' 분배에 쓰는 글: 성과 ' + esc(eff.start) + (eff.end !== eff.start ? ' ~ ' + esc(eff.end) : '') +
+    ? '<div class="msg ok">' + esc(S.distDate) + ' 분배에 쓰는 글: 온마 광고비 ' + esc(eff.start) + (eff.end !== eff.start ? ' ~ ' + esc(eff.end) : '') +
       (S.chosenPostId ? ' (직접 고름) <button class="ghost small" id="btnPostAuto">자동으로 되돌리기</button>' : ' (자동)') + '</div>'
     : '<div class="msg warn">' + esc(S.distDate) + ' 분배에 쓸 글이 없어요. 이틀 전까지 끝난 글이 필요합니다. 누적 단가 없이 일괄 단가로 계산합니다.</div>';
   const list = S.posts.slice().sort((a, b) => (a.end < b.end ? 1 : a.end > b.end ? -1 : (b.savedAt || 0) - (a.savedAt || 0)));
@@ -47,7 +47,7 @@ function renderPost() {
       '<td><button class="ghost small" data-puse="' + esc(p.id) + '">이 글 쓰기</button> <button class="ghost small" data-pview="' + esc(p.id) + '">보기</button> ' +
       '<button class="danger small" data-pdel="' + esc(p.id) + '">삭제</button></td></tr>';
   });
-  $('#postHistory').innerHTML = list.length ? table(['성과 기간', '올린·저장 시각', '출처', { t: '누적 단가 수', cls: 'n' }, '', ''], rows) : '<p class="help">저장한 글이 없어요.</p>';
+  $('#postHistory').innerHTML = list.length ? table(['광고 기간', '올린·저장 시각', '출처', { t: '누적 단가 수', cls: 'n' }, '', ''], rows) : '<p class="help">저장한 글이 없어요.</p>';
   const auto = $('#btnPostAuto'); if (auto) auto.onclick = () => { S.chosenPostId = null; renderPost(); };
 }
 RENDER.post = renderPost;
@@ -422,8 +422,8 @@ function renderRaw() {
   const c = compute();
   const p = c.post;
   $('#postInfo').innerHTML = p
-    ? '<p class="help">누적 단가: 성과 ' + esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '') + ' 글의 ' + esc(M.post.ymForPick(p)) + ' 값</p>'
-    : '<div class="msg warn">쓸 성과 글이 없어 누적 단가 없이 계산해요(⑤ 설정의 성과 글).</div>';
+    ? '<p class="help">누적 단가: 온마 광고비 ' + esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '') + ' 글의 ' + esc(M.post.ymForPick(p)) + ' 값</p>'
+    : '<div class="msg warn">쓸 온마 광고비 글이 없어 누적 단가 없이 계산해요(⑤ 설정의 온마 광고비).</div>';
   if (!c.rows.length) { $('#ruleSummary').innerHTML = '<p class="help">RAW나 톡이즈 파일을 올리면 단가를 매겨요.</p>'; $('#dupList').innerHTML = ''; $('#prevDayBox').innerHTML = ''; $('#reviewList').innerHTML = ''; renderMp(); renderAlloc(); return; }
 
   const sum = U.ruleSummary(c.priced);

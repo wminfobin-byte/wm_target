@@ -267,12 +267,12 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
   <section class="tab" id="tab-settings">
     <h2>⑤ 설정</h2>
     <div class="subnav" id="setTabs">
-      <button data-sub="post" class="on">성과 글</button>
+      <button data-sub="post" class="on">온마 광고비</button>
       <button data-sub="booking">부킹</button>
       <button data-sub="base">기본값·ID 매핑</button>
     </div>
     <div class="sub on" id="sub-post">
-      <p class="help">메터모스트 [WM]DB성과공유방의 성과 공유 글은 저절로 불러와요(감시 프로그램이 10분마다 가져다 둡니다). 분배일에는 이틀 전까지 끝난 글 중 가장 최근 글의 월 누적 단가를 씁니다.</p>
+      <p class="help">메터모스트 [WM]DB성과공유방의 온마 광고비 글은 저절로 불러와요(감시 프로그램이 10분마다 가져다 둡니다). 분배일에는 이틀 전까지 끝난 글 중 가장 최근 글의 월 누적 단가를 씁니다.</p>
       <div class="box"><div class="row"><span id="postFeedMsg">메터모스트 글을 확인하는 중…</span> <button class="ghost small" id="btnPostFeed">다시 불러오기</button></div></div>
       <div id="postFeedHeld"></div>
       <h3>직접 붙여 넣기</h3>
@@ -327,8 +327,8 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
       <p class="help">칸을 비우면 기본값을 씁니다.</p>
       <div class="grid2" id="settingsForm"></div>
       <h3>공휴일</h3>
-      <p class="help">한 줄에 하나씩 YYYY-MM-DD로 넣어요. 정가는 주말 정가로 봅니다.</p>
-      <textarea id="setHolidays" rows="4"></textarea>
+      <p class="help">한 줄에 하나씩 <b>YYYY-MM-DD | 쉬는 까닭</b>으로 넣어요(까닭은 빼도 돼요). 공휴일 정가는 주말 정가로 봅니다.</p>
+      <textarea id="setHolidays" rows="6" placeholder="2026-12-25 | 성탄절"></textarea>
       <h3>상품 라벨</h3>
       <div id="labelForm"></div>
       <div class="row"><button id="btnSettingsSave">설정 저장</button><button class="ghost" id="btnSettingsReset">기본값으로</button></div>
@@ -366,6 +366,7 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
 <script src="src/outputs.js"></script>
 <script src="src/prevsheet.js"></script>
 <script src="src/afternoon.js"></script>
+<script src="src/special.js"></script>
 <script src="src/uilogic.js"></script>
 <script src="src/store.js"></script>
 <script src="src/fsaccess.js"></script>
