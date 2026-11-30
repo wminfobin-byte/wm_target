@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일일 목표 광고비</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root {
+  --bg: #f4f6f9; --card: #fff; --ink: #1d2433; --sub: #5b6475; --line: #d9dee7;
+  --pri: #2457c5; --pri-soft: #e6edfb; --ok: #1d7a46; --ok-soft: #e3f4ea;
+  --warn: #9a5b00; --warn-soft: #fff3dc; --bad: #b42318; --bad-soft: #fde8e6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sans-serif; font-size: 13px; line-height: 1.5; }
+header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
+header h1 { font-size: 17px; margin: 0; }
+header label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.folder { display: flex; align-items: center; gap: 10px; color: var(--sub); }
+nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 24px 0; }
+nav button { font: inherit; font-size: 14px; padding: 6px 16px; border: 1px solid var(--line); border-bottom: none; border-radius: 10px 10px 0 0; background: #e9edf3; color: var(--sub); cursor: pointer; }
+nav button.on { background: var(--card); color: var(--pri); font-weight: 700; }
+nav .navsep { align-self: center; margin: 0 4px 0 14px; color: var(--sub); font-size: 12px; }
+.todaydrop { padding: 22px 16px; justify-content: center; }
+.todaydrop strong { font-size: 15px; }
+td.ck { width: 3em; text-align: center; }
+.subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.subnav button { font-size: 14px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--sub); }
+.subnav button.on { border-color: var(--pri); background: var(--pri-soft); color: var(--pri); font-weight: 700; }
+.sub { display: none; }
+.sub.on { display: block; }
+main { padding: 0 24px 60px; }
+section.tab { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 0 12px 12px 12px; padding: 20px 24px; }
+section.tab.on { display: block; }
+h2 { font-size: 17px; margin: 8px 0 12px; }
+h3 { font-size: 15px; margin: 24px 0 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
+h3:first-child { border-top: none; padding-top: 0; margin-top: 4px; }
+p.help { color: var(--sub); margin: 4px 0 12px; }
+button, select, input, textarea { font: inherit; }
+button { padding: 8px 16px; border: 1px solid var(--pri); background: var(--pri); color: #fff; border-radius: 8px; cursor: pointer; }
+button.ghost { background: #fff; color: var(--pri); }
+button.small { padding: 4px 12px; font-size: 12px; }
+button.danger { border-color: var(--bad); background: #fff; color: var(--bad); }
+button:disabled { opacity: .5; cursor: default; }
+input[type=text], input[type=number], input[type=date], select, textarea { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+input.num { width: 9em; text-align: right; }
+input.narrow { width: 6em; text-align: right; }
+.kgrid { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 14px; }
+.kgrid input { font-size: 14px; width: 5em; text-align: right; }
+.sumline { font-size: 14px; font-variant-numeric: tabular-nums; }
+.sumline.off { color: var(--warn); }
+textarea { width: 100%; }
+textarea.post { height: 220px; font-size: 12px; }
+textarea.out { height: 360px; font-size: 14px; line-height: 1.6; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0; }
+.box { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 10px 0; background: #fbfcfe; }
+.filebox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border: 2px dashed var(--line); border-radius: 10px; margin: 10px 0; }
+.filebox.dragover, label.dragover { border-color: var(--pri); background: var(--pri-soft); outline: 2px dashed var(--pri); outline-offset: 2px; }
+.filebox .name { color: var(--ok); font-weight: 500; }
+.msg { padding: 10px 14px; border-radius: 8px; margin: 8px 0; }
+.msg.ok { background: var(--ok-soft); color: var(--ok); }
+.msg.warn { background: var(--warn-soft); color: var(--warn); }
+.msg.bad { background: var(--bad-soft); color: var(--bad); font-weight: 500; }
+.tag { display: inline-block; padding: 0 10px; border-radius: 999px; font-size: 12px; background: var(--pri-soft); color: var(--pri); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tablewrap { overflow-x: auto; max-height: 70vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+th, td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { position: sticky; top: 0; background: #eef1f6; font-weight: 500; z-index: 1; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hi td { background: var(--pri-soft); }
+tr.check td { background: var(--warn-soft); }
+tr.dim td { color: var(--sub); }
+/* 표 안의 모든 요소는 28px 이상(오너 기준) */
+table input, table select, table button, table button.small, table .tag, table label, table .help { font-size: 14px; }
+.cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 18px; background: #fff; min-width: 220px; }
+.card .k { color: var(--sub); font-size: 12px; }
+.card .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+details { margin: 8px 0; }
+summary { cursor: pointer; color: var(--sub); }
+details ul { max-height: 300px; overflow: auto; font-size: 12px; }
+.preview { color: var(--pri); font-weight: 500; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px 24px; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px dotted var(--line); }
+.setting small { color: var(--sub); display: block; font-size: 11px; }
+#toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.on { opacity: .92; }
+</style>
+</head>
+<body>
+<header>
+  <h1>일일 목표 광고비</h1>
+  <label>분배일 <input type="date" id="distDate"></label>
+  <div class="folder"><span id="folderStatus">공용폴더 연결 안 됨 (Y: 드라이브의 700_영업관리실 폴더를 골라요)</span> <button class="ghost small" id="btnFolder">공용폴더 연결</button></div>
+  <span class="tag">고객 정보는 이 컴퓨터 밖으로 나가지 않아요</span>
+</header>
+<nav id="tabs">
+  <button data-tab="today" class="on">오늘 작업</button>
+  <span class="navsep">자세히 보기</span>
+  <button data-tab="raw">① RAW 단가</button>
+  <button data-tab="export">② 광고비·이전계약</button>
+  <button data-tab="coeff">③ 계수·목표</button>
+  <button data-tab="report">④ 보고</button>
+  <button data-tab="settings">⑤ 설정</button>
+</nav>
+<div id="idMapBanner"></div>
+<div id="newHireBanner"></div>
+<main>
+  <!-- 오늘 작업: 파일을 한 번에 올리고 결과 파일·보고 문구까지 -->
+  <section class="tab on" id="tab-today">
+    <h2>오늘 작업</h2>
+    <p class="help">필요한 파일을 한꺼번에 끌어다 놓으면 저절로 계산해요. 분배표를 고쳐 다시 올려도 돼요. 같은 종류는 가장 새 파일을 씁니다.</p>
+    <div class="filebox todaydrop" id="todayDrop">
+      <strong>파일을 여기에 놓거나</strong> <input type="file" id="todayFiles" accept=".xlsx,.xls" multiple>
+      <span class="help">분배표 · RAW · 톡이즈 · 사용자(WM_사용자) · 근태(없으면 공용폴더에서 읽어요)</span>
+    </div>
+    <div id="todayLog"></div>
+    <h3>확인</h3>
+    <div id="todayChecks"></div>
+    <div id="todayNumbers"></div>
+    <div id="todayProblems"></div>
+    <div id="todayInflow"><div id="todayInflowMsg"></div><div id="todayAlloc"></div></div>
+    <details id="todayCoeff"><summary>계수 조정</summary><div id="todayCoeffBox"></div></details>
+    <h3>결과 파일</h3>
+    <p class="help">광고비 현황표와 로우 광고비를 공용폴더 일자 폴더(00 DB_분배/YYMMDD)에 저장해요. 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고 원본은 _자동백업에 복사해 둡니다.</p>
+    <div class="row"><button id="btnTodayMake">결과 파일 만들기</button></div>
+    <div id="todayFileResult"></div>
+    <h3>보고</h3>
+    <div class="row">
+      <label>뇌새김 <input type="text" class="num" id="tAdNoe"></label>
+      <label>제2외국어(실제) <input type="text" class="num" id="tAdLang"></label>
+      <label>톡이즈 <input type="text" class="num" id="tAdTalkis"></label>
+      <button class="ghost small" id="btnTodayAdFill">합계로 채우기</button>
+    </div>
+    <div id="todayReports"></div>
+  </section>
+
+  <!-- ① RAW 단가 -->
+  <section class="tab" id="tab-raw">
+    <h2>① RAW 단가</h2>
+    <div class="filebox" id="fb-raw"></div>
+    <div id="roundBox"></div>
+    <div class="filebox" id="fb-talkis"></div>
+    <div id="talkisBox"></div>
+    <h3>분배일 슬롯의 상품·비중·유입 DB</h3>
+    <p class="help">날마다 넣는 값이에요. 유입 DB는 직접 넣어요. RAW 분배 수는 참고로만 보여 줍니다. 비중을 비우면 100%로 봅니다. RAW에 전일 슬롯 행이 있으면 그 슬롯도 함께 보여 줘요. 슬롯과 광고비는 ⑤ 설정의 부킹에서 옵니다.</p>
+    <div id="allocTable"></div>
+    <h3>규칙별 요약</h3>
+    <div id="postInfo"></div>
+    <div id="ruleSummary"></div>
+    <div id="prevDayBox"></div>
+    <div id="dupList"></div>
+    <h3>확인할 행 (미매칭, 누적 단가 없음)</h3>
+    <p class="help">코드별로 단가를 넣으면 그 코드 행 전체에 수기 단가로 들어가요. 이 값은 이번 화면에서만 씁니다.</p>
+    <div id="reviewList"></div>
+    <h3>기타 특수매체 수기 단가</h3>
+    <p class="help">웹툰, 풀스크린 같은 코드 패턴을 저장해 두면 다음에도 같은 단가를 씁니다.</p>
+    <div class="box">
+      <div class="row">
+        <label>코드 패턴 <input type="text" id="mpPattern" placeholder="webtoon"></label>
+        <label>광고비 <input type="text" class="num" id="mpCost"></label>
+        <label>대행비 계수 <input type="text" class="narrow" id="mpRate" value="0.8"></label>
+        <label>유입 DB <input type="text" class="narrow" id="mpDb"></label>
+        <label>또는 단가 <input type="text" class="num" id="mpUnit"></label>
+        <button id="btnMpAdd">저장</button>
+      </div>
+      <span class="preview" id="mpPreview"></span>
+    </div>
+    <div id="mpList"></div>
+  </section>
+
+  <!-- ② 광고비·이전계약 -->
+  <section class="tab" id="tab-export">
+    <h2>② 광고비·이전계약</h2>
+    <h3>근태 명단</h3>
+    <p class="help">소속(일반, 제2외국어, 톡이즈)을 정하는 데 써요. 공용폴더가 연결돼 있으면 이번 달 파일을 바로 읽습니다.</p>
+    <div class="filebox" id="fb-roster"></div>
+    <h3>오후 예상</h3>
+    <p class="help">오늘 분배표(예상)를 올려요. 13시(영), 오후 일반 같은 열을 읽어 상담원별 오후 광고비를 만듭니다. 예상 수량은 고칠 수 있어요.</p>
+    <div class="filebox" id="fb-plan"></div>
+    <div id="planBox"></div>
+    <h3>상담원별 광고비</h3>
+    <div id="exportBox"></div>
+    <div id="noIdBox"></div>
+    <h3>이전계약</h3>
+    <div class="row">
+      <label>요청 이전계약 <input type="text" class="narrow" id="prevRequested"></label>
+      <button id="btnPrevFolder">공용폴더에서 계산</button>
+    </div>
+    <details id="prevManual"><summary>공용폴더 없이 파일로 계산</summary>
+      <div class="row">
+        <label>고객관리 3개 <input type="file" id="prevDbFiles" accept=".xlsx" multiple></label>
+        <label>신청자관리 3개 <input type="file" id="prevCtFiles" accept=".xlsx" multiple></label>
+        <button id="btnPrevFiles">파일로 계산</button>
+      </div>
+    </details>
+    <div id="prevBox"></div>
+  </section>
+
+  <!-- ③ 계수·목표 -->
+  <section class="tab" id="tab-coeff">
+    <h2>③ 계수·목표</h2>
+    <p class="help">②에서 올린 오늘 분배표를 그대로 써요. 여기서 올려도 됩니다. 기준표 수식에 들어 있는 계수가 기본값이에요.</p>
+    <div class="filebox" id="fb-coeffplan"></div>
+    <div id="coeffSource"></div>
+    <h3>등급별 계수</h3>
+    <p class="help">계수는 그날 정하는 값이에요. 바꿀 때마다 아래 합계와 센터 목표가 바로 바뀝니다. [합계 맞추기]는 등급 사이 비율은 두고 전체를 같은 배수로 늘리거나 줄여요.</p>
+    <div id="coeffInputs"></div>
+    <h3>톡이즈 사람별 갈래</h3>
+    <p class="help">고른 갈래는 저장해 두고 다음 날에도 씁니다.</p>
+    <div id="talkisClassBox"></div>
+    <h3>센터 목표</h3>
+    <div id="coeffCenters"></div>
+    <div id="coeffWarnings"></div>
+    <h3>결과 파일</h3>
+    <p class="help">공용폴더가 연결돼 있으면 일자 폴더(00 DB_분배/YYMMDD)에 바로 저장해요. 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고, 덮어쓰기 전 원본은 00 DB_분배/_자동백업에 복사해 둡니다. 연결하지 않았으면 현황표와 이전계약 파일은 내려받기로 대신해요. 로우 광고비는 고객 정보가 들어 있어 공용폴더에 연결해야만 만들 수 있어요.</p>
+    <div class="row">
+      <button id="btnMakeStatus">광고비 현황표 만들기</button>
+      <button id="btnMakeRaw">로우 광고비 만들기</button>
+      <button class="ghost" id="btnAddPrevSheet">이전계약 시트 추가</button>
+    </div>
+    <div class="row" id="fileFallback">
+      <label>이전계약 기대값 파일 <input type="file" id="prevBookFile" accept=".xlsx"></label>
+    </div>
+    <p class="help">[이전계약 시트 추가]는 밤 작업이 시트를 못 만들었을 때만 써요. 밤 작업은 마감 파일이 들어오면 저절로 시트를 더합니다.</p>
+    <div id="fileResult"></div>
+  </section>
+
+  <!-- ④ 보고 -->
+  <section class="tab" id="tab-report">
+    <h2>④ 보고</h2>
+    <p class="help">③ 계수·목표에서 계산한 센터 목표로 바로 만들어요. 엑셀에서 손본 현황표(_광고비 파일)를 올리면 그 값으로도 만들 수 있어요.</p>
+    <div class="filebox" id="fb-status"></div>
+    <div id="statusMsg"></div>
+    <h3>광고비(만원 계산 전 원 단위)</h3>
+    <div class="row">
+      <label>뇌새김 <input type="text" class="num" id="adNoe"></label>
+      <label>제2외국어(실제) <input type="text" class="num" id="adLang"></label>
+      <label>톡이즈 <input type="text" class="num" id="adTalkis"></label>
+      <button class="ghost small" id="btnAdFromExport">② 합계로 채우기</button>
+    </div>
+    <div id="adUnmatched"></div>
+    <h3>오후 슬롯 이름</h3>
+    <div id="slotLabelBox"></div>
+    <div class="row"><label>첫 줄에 쓸 이름 <input type="text" id="slotLabel" size="40"></label></div>
+    <h3>목표 보고</h3>
+    <div id="targetBox"></div>
+    <h3>현황판 목표</h3>
+    <div id="boardBox"></div>
+    <h3>오전 분배 현황 보고</h3>
+    <div id="distBox"></div>
+    <h3>오후 추가 분배 보고</h3>
+    <div class="row"><label>오후 항목 이름 <input type="text" id="afternoonLabel" value="오후 일반"></label></div>
+    <div id="pmBox"></div>
+    <div id="groupBox"></div>
+  </section>
+
+  <!-- ⑤ 설정 -->
+  <section class="tab" id="tab-settings">
+    <h2>⑤ 설정</h2>
+    <div class="subnav" id="setTabs">
+      <button data-sub="post" class="on">성과 글</button>
+      <button data-sub="booking">부킹</button>
+      <button data-sub="base">기본값·ID 매핑</button>
+    </div>
+    <div class="sub on" id="sub-post">
+      <p class="help">메터모스트 [WM]DB성과공유방의 성과 공유 글은 저절로 불러와요(감시 프로그램이 10분마다 가져다 둡니다). 분배일에는 이틀 전까지 끝난 글 중 가장 최근 글의 월 누적 단가를 씁니다.</p>
+      <div class="box"><div class="row"><span id="postFeedMsg">메터모스트 글을 확인하는 중…</span> <button class="ghost small" id="btnPostFeed">다시 불러오기</button></div></div>
+      <div id="postFeedHeld"></div>
+      <h3>직접 붙여 넣기</h3>
+      <p class="help">저절로 안 들어왔을 때만 써요. 글을 그대로 붙여 넣고 저장합니다.</p>
+      <textarea class="post" id="postText" placeholder="26년 11월 24일(화) DB 성과 공유 …"></textarea>
+      <div class="row"><button id="btnPostPreview" class="ghost">미리보기</button><button id="btnPostSave">저장</button></div>
+      <div id="postPreview"></div>
+      <h3>저장한 글</h3>
+      <div id="postUsing"></div>
+      <div id="postHistory"></div>
+    </div>
+    <div class="sub" id="sub-booking">
+      <p class="help">바탕화면의 가장 새 네이버_부킹_현황_*.xlsx를 저절로 불러와요(감시 프로그램이 10분마다 가져다 둡니다).</p>
+      <div class="box"><div class="row"><span id="bookingFeedMsg">부킹 파일을 확인하는 중…</span> <button class="ghost small" id="btnBookingFeed">다시 불러오기</button></div></div>
+      <h3>직접 올리기</h3>
+      <p class="help">저절로 안 들어왔거나 다른 파일을 쓸 때 올려요.</p>
+      <div class="filebox" id="fb-booking"></div>
+      <div id="bookingSource"></div>
+      <div id="bookingSummary"></div>
+      <div id="bookingWarnings"></div>
+      <h3>슬롯 표</h3>
+      <div class="row">
+        <label><input type="checkbox" id="slotShowAll"> 전체 기간 보기</label>
+        <label><input type="checkbox" id="slotOnlyCheck"> 확인 필요만</label>
+        <button class="ghost" id="btnConfirmMonth">이 달 확인 필요 모두 확인</button>
+      </div>
+      <div id="slotTable"></div>
+      <h3>수기 부킹 입력</h3>
+      <p class="help">부킹 파일을 공유받은 뒤에 추가된 부킹을 넣어요. 나중에 파일에 같은 날짜와 시간이 있으면 파일 값을 씁니다.</p>
+      <div class="box" id="manualForm">
+        <div class="row">
+          <label>날짜 <input type="date" id="mDate"></label>
+          <label>시간 <select id="mHour"></select></label>
+          <label><input type="radio" name="mKind" value="tb" checked> 타임보드(tb)</label>
+          <label><input type="radio" name="mKind" value="sp"> 스페셜(sp)</label>
+          <label><input type="checkbox" id="mHoliday"> 휴일</label>
+        </div>
+        <div class="row">
+          <label><input type="radio" name="mClass" value="정가" checked> 정가</label>
+          <label><input type="radio" name="mClass" value="미판"> 미판 <input type="text" class="narrow" id="mPct" placeholder="%"> %</label>
+          <label><input type="radio" name="mClass" value="무상"> 무상</label>
+          <label><input type="radio" name="mClass" value="특수"> 금액 직접(특수)</label>
+        </div>
+        <div class="row">
+          <label>정가 <input type="text" class="num" id="mList" placeholder="정가표"></label>
+          <label>금액 <input type="text" class="num" id="mAmount" placeholder="미판·특수"></label>
+        </div>
+        <div class="row"><span class="preview" id="mPreview"></span> <button id="btnManualAdd">추가</button></div>
+      </div>
+    </div>
+    <div class="sub" id="sub-base">
+      <p class="help">칸을 비우면 기본값을 씁니다.</p>
+      <div class="grid2" id="settingsForm"></div>
+      <h3>공휴일</h3>
+      <p class="help">한 줄에 하나씩 YYYY-MM-DD로 넣어요. 정가는 주말 정가로 봅니다.</p>
+      <textarea id="setHolidays" rows="4"></textarea>
+      <h3>상품 라벨</h3>
+      <div id="labelForm"></div>
+      <div class="row"><button id="btnSettingsSave">설정 저장</button><button class="ghost" id="btnSettingsReset">기본값으로</button></div>
+      <h3>ID 매핑 (이름 ↔ 상담원 ID)</h3>
+      <div class="row">
+        <button class="ghost" id="btnIdReread">④에 올린 현황표에서 다시 읽기</button>
+        <label>또는 현황표·사용자 파일(WM_사용자_….xls) <input type="file" id="idMapFile" accept=".xlsx,.xls"></label>
+      </div>
+      <div class="row">
+        <label>이름 <input type="text" id="idName"></label>
+        <label>ID <input type="text" id="idId"></label>
+        <label>그룹 <input type="text" id="idGroup" size="8"></label>
+        <button id="btnIdAdd">추가</button>
+      </div>
+      <div id="idMapTable"></div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script src="src/layout.js"></script>
+<script src="src/classify.js"></script>
+<script src="src/post.js"></script>
+<script src="src/autofeed.js"></script>
+<script src="src/booking.js"></script>
+<script src="src/naver.js"></script>
+<script src="src/inputs.js"></script>
+<script src="src/oneclick.js"></script>
+<script src="src/pricing.js"></script>
+<script src="src/export.js"></script>
+<script src="src/prevcontract.js"></script>
+<script src="src/reports.js"></script>
+<script src="src/xlsxpatch.js"></script>
+<script src="src/coeff.js"></script>
+<script src="src/outputs.js"></script>
+<script src="src/prevsheet.js"></script>
+<script src="src/afternoon.js"></script>
+<script src="src/uilogic.js"></script>
+<script src="src/store.js"></script>
+<script src="src/fsaccess.js"></script>
+<script src="src/ui-core.js"></script>
+<script src="src/ui-input.js"></script>
+<script src="src/ui-output.js"></script>
+<script src="src/ui-coeff.js"></script>
+<script src="src/ui-today.js"></script>
+</body>
+</html>
