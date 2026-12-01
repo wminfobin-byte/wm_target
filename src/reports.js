@@ -269,8 +269,8 @@
     return comma(total) + '만원';
   }
 
-  // 센터마다 일계약·이전계약을 각각 반올림, 센터 합 = 둘의 합, 브랜드 합 = 센터 합들의 합
-  // requested를 주면 이전계약 반올림 값의 합이 requested가 되도록 최대잔여법으로 1씩 조정한다(센터마다 한 번까지).
+  // 센터마다 실계약(일계약+이전계약 계산값의 합)을 반올림하고, 이전계약을 반올림·조정한 뒤 일계약 = 실계약 − 이전계약. 브랜드 합 = 센터 합들의 합
+  // requested를 주면 이전계약 반올림 값의 합이 requested가 되도록 최대잔여법으로 1씩 조정한다(센터마다 한 번까지, 그래도 안 되면 더).
   // 넘치면 올림된 센터 중 소수부가 작은 곳부터 1 빼고, 모자라면 내림된 센터 중 소수부가 큰 곳부터 1 더한다.
   // 소수부가 같으면 TIE_ORDER(대전, 유성, 당산, 강동, 송내, 인천)를 따른다.
   // 이미 정수인 센터(손으로 적은 값 등)는 바꾸지 않는다. 그래도 합이 안 맞으면 값은 그대로 두고
@@ -285,6 +285,8 @@
       out[name] = { day, prev, tot: day + prev };
     }
     let warning = '';
+    const rawTot = {};
+    for (const n of CENTER_ORDER) rawTot[n] = Math.round(num(centers[n].day) + num(centers[n].prev));
     if (requested != null && isFinite(requested)) {
       const raw = {};
       for (const n of CENTER_ORDER) raw[n] = num(centers[n].prev);
@@ -301,11 +303,30 @@
         // 안정 정렬: 같은 소수부는 센터 고정 순서 유지
         cand.sort((a, b) => (over ? frac(a) - frac(b) : frac(b) - frac(a)));
         const n = cand[0];
-        out[n].prev += over ? -1 : 1; out[n].tot = out[n].day + out[n].prev;
+        out[n].prev += over ? -1 : 1;
         done.add(n);
       }
+      // 이전계약은 무조건 요청 건수(60)로 맞춘다(2026-12-01 사용자 규칙). 위에서 못 맞추면 정수였던 센터도 포함해
+      // 넘치면 이전계약이 큰 센터부터 1 빼고(0 밑으로는 안 감), 모자라면 이전계약 소수부가 큰 센터부터 1 더한다.
+      // 한 센터에 몰리지 않게 덜 바꾼 센터부터 고른다.
+      const bumps = {};
+      for (const n of done) bumps[n] = 1;
+      for (let guard = 0; guard < 1000 && total() !== requested; guard++) {
+        const over = total() > requested;
+        const cand = TIE_ORDER.filter(n => !over || out[n].prev > 0);
+        if (!cand.length) break;
+        const b = n => bumps[n] || 0;
+        cand.sort((x, y) => b(x) - b(y) || (over ? out[y].prev - out[x].prev : frac(y) - frac(x)));
+        out[cand[0]].prev += over ? -1 : 1;
+        bumps[cand[0]] = b(cand[0]) + 1;
+      }
       const got = total();
-      if (got !== requested) warning = '이전계약 센터 합이 ' + got + '건이라 요청 ' + requested + '건에 맞추지 못했어요. 센터 값은 그대로 두었어요.';
+      if (got !== requested) warning = '이전계약 센터 합이 ' + got + '건이라 요청 ' + requested + '건에 맞추지 못했어요.';
+    }
+    // 실계약(일계약+이전계약)은 센터마다 합을 먼저 반올림하고, 일계약 = 실계약 − 이전계약으로 맞춘다(2026-12-01 사용자 규칙)
+    for (const n of CENTER_ORDER) {
+      const day = Math.max(0, rawTot[n] - out[n].prev);
+      out[n].day = day; out[n].tot = day + out[n].prev;
     }
     Object.defineProperty(out, 'warning', { value: warning, enumerable: false });
     return out;

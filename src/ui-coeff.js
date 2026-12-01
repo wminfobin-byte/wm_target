@@ -134,7 +134,7 @@ function renderCoeffResults() {
       '<td class="n">' + f2(v.res.centers[n].prev) + '</td><td class="n"><strong>' + v.centers[n].prev + '</strong></td><td class="n"><strong>' + v.centers[n].total + '</strong></td></tr>');
     rows.push('<tr class="hi"><td colspan="2"><strong>합계</strong></td><td></td><td class="n"><strong>' + v.total.day + '</strong></td><td></td><td class="n"><strong>' + v.total.prev + '</strong></td><td class="n"><strong>' + v.total.total + '</strong></td></tr>');
     $('#coeffCenters').innerHTML = table(['브랜드', '센터', { t: '일계약(계산)', cls: 'n' }, { t: '일계약', cls: 'n' }, { t: '이전계약(계산)', cls: 'n' }, { t: '이전계약', cls: 'n' }, { t: '목표', cls: 'n' }], rows) +
-      '<p class="help">이전계약은 반올림한 합이 요청 ' + esc(requestedPrev()) + '건이 되도록 맞췄어요(넘치면 소수가 작은 센터에서 1 빼고, 모자라면 소수가 큰 센터에 1 더함).</p>' +
+      '<p class="help">목표(실계약)는 센터마다 일계약+이전계약 계산값의 합을 반올림한 값이에요. 이전계약은 반올림한 합이 요청 ' + esc(requestedPrev()) + '건이 되도록 무조건 맞추고(넘치면 소수가 작은 센터에서 1 빼고, 모자라면 소수가 큰 센터에 1 더함), 일계약 = 목표 − 이전계약이에요.</p>' +
       (v.centerWarning ? '<div class="msg warn">' + esc(v.centerWarning) + '</div>' : '');
   } else $('#coeffCenters').innerHTML = errBox('센터 목표를 만들지 못했어요: ' + v.centerError);
   // 경고: 기준표 읽기, 계수 모름

@@ -68,6 +68,14 @@
     const at = ref => ws[L.ref(ref)];       // 논리 칸 주소 → 실제 칸
     const n = ref => numOf(at(ref));
     const warnings = [], persons = [], zeroed = [], blankAtt = [];
+    const zeroOut = (p, why) => {
+      const z = Object.keys(p.share).filter(c => p.share[c]);
+      if (!z.length) return;
+      p.zeroShare = z;
+      p.shareOrig = Object.assign({}, p.share);
+      for (const c of z) p.share[c] = 0;
+      zeroed.push({ id: p.id, att: why, refs: z.map(c => L.ref(c + p.row)) });
+    };
     for (let r = L.firstRow; r <= L.lastRow; r++) {
       const id = txt(at('BY' + r) && at('BY' + r).v);
       if (!id) continue;
@@ -87,18 +95,24 @@
         const z = Object.keys(p.share).filter(c => p.share[c]);
         if (z.length) blankAtt.push(id + '(' + z.map(c => L.ref(c + r) + ' ' + p.share[c]).join(', ') + ')');
       } else if (!WORKING.test(att)) {
-        const z = Object.keys(p.share).filter(c => p.share[c]);
-        if (z.length) {
-          for (const c of z) p.share[c] = 0;
-          p.zeroShare = z;
-          zeroed.push({ id, att: att || '(빈칸)', refs: z.map(c => L.ref(c + r)) });
-        }
+        zeroOut(p, att);
+      } else if (!n('BW' + r)) {
+        // 출근했지만 받은 DB(개인당 총계)가 0인 사람도 0(2026-12-01 사용자 규칙). 아무도 DB가 없는 분배표면 아래에서 되돌린다.
+        zeroOut(p, att + ', 받은 DB 0');
+        p.zeroByNoDb = true;
       }
       for (const col of ['CB', 'CJ', 'CP']) {
         const x = parseK(col, at(col + r), r, warnings, forms, L.ref(col + r));
         p.k[col] = x.k; p.kind[col] = x.kind; p.cached[col] = x.cached;
       }
       persons.push(p);
+    }
+    // 아직 분배 전인 분배표(모두 개인당 총계 0)면 '받은 DB 0' 규칙은 쓰지 않는다
+    if (!persons.some(p => n('BW' + p.row))) {
+      for (const p of persons.filter(x => x.zeroByNoDb)) {
+        p.share = p.shareOrig; delete p.zeroShare; delete p.shareOrig; delete p.zeroByNoDb;
+        zeroed.splice(zeroed.findIndex(z => z.id === p.id), 1);
+      }
     }
     const prevTotals = { BY104: n('BY104'), CK104: n('CK104'), CT104: n('CT104') };
     // blankAtt: 근태가 빈칸인데 비율·비중이 있는 사람('ID(칸 값, …)'). 화면에서 사용자에게 판단을 묻는다.
