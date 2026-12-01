@@ -172,8 +172,10 @@ async function pushSync() {
   await M.fsaccess.writeFile(S.fsRoot, syncPath(), new TextEncoder().encode(JSON.stringify(file)), { overwrite: true });
   await M.store.put('settings', { key: M.sync.META_KEY, at, from: 'push' });
   const c = M.sync.counts(file);
-  toast('설정을 공용폴더에 올렸어요(ID ' + c.idMap + '명, 슬롯 ' + c.slots + '개, 온마 광고비 글 ' + c.posts + '개)');
+  const text = '설정을 공용폴더에 올렸어요(ID ' + c.idMap + '명, 슬롯 ' + c.slots + '개, 온마 광고비 글 ' + c.posts + '개)';
+  toast(text);
   renderSyncStatus();
+  return text;
 }
 // 공용폴더를 연결할 때: 올라간 설정이 이 PC가 마지막으로 올리거나 받은 것보다 새것이면 저절로 가져온다
 async function pullSync() {

@@ -239,6 +239,9 @@ async function makeTodayFiles() {
   let r3;
   try { r3 = await updateSpecialFile(); } catch (e) { r3 = { ok: false, text: '채우지 못했어요: ' + e.message }; }
   out.push(resultHtml('특수매체 단가', r3));
+  // 다른 PC가 그날 값(비중·유입 DB·부킹·온마 광고비 글)을 쓰도록 설정도 저절로 올린다(2026-12-01 사용자 결정). 실패해도 결과 파일은 그대로.
+  try { const t = await pushSync(); out.push(resultHtml('설정 올리기', { ok: !!t, text: t || '올리지 못했어요' })); }
+  catch (e) { out.push(resultHtml('설정 올리기', { ok: false, text: '올리지 못했어요: ' + e.message })); }
   sayToday(out.join(''));
 }
 
