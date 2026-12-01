@@ -200,6 +200,8 @@ async function afterFolder() {
   S.dailyFor = null;
   try { await refreshDailyBoxes(); } catch (e) { console.error(e); }
   if (typeof autoLoadDayFiles === 'function') autoLoadDayFiles().catch(e => console.error(e));
+  // 실서버 주소로 열면 시작할 때 온마 광고비 글·부킹 파일을 못 읽었으니, 공용폴더가 연결되면 다시 불러온다
+  if (typeof loadFeeds === 'function') loadFeeds(false).catch(e => console.error(e));
   if (!S.roster.length) { try { await loadRosterFromFolder(); } catch (e) { console.warn(e); } }
   rerender();
 }

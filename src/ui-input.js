@@ -298,14 +298,22 @@ UI_INIT.push(() => {
 // cms_auto/perf_feed.mjs(감시 프로그램)가 config/에 가져다 둔 메터모스트 성과 글과 바탕화면 부킹 파일을 읽는다.
 // 저장·계산은 직접 붙여 넣기·직접 올리기와 같은 길(posts 저장소, onBooking)이다. 파일이 없으면(file://로 열었거나 감시 프로그램이 꺼짐) 안내만 한다.
 const FEED_DIR = 'config/';
-// 인터넷 주소(GitHub Pages)로 열면 이 PC의 config/를 읽을 수 없다
-const feedWhy = () => (/github\.io$/.test(location.hostname) ? '인터넷 주소로 열면 저절로 불러오기가 안 돼요(이 PC의 Live Server로 열 때만 돼요).' : '감시 프로그램이 꺼져 있거나 Live Server로 열지 않은 것 같아요.');
+// 인터넷 주소(GitHub Pages)로 열면 이 PC의 config/를 읽을 수 없다. 그때는 감시 프로그램이 공용폴더 00 DB_분배/_자동백업/에도 둔 같은 파일을 읽는다.
+const FEED_SHARE_DIR = () => U.DIST_DIR + '/_자동백업/';
+const feedWhy = () => (!S.fsRoot ? '공용폴더를 연결하면 감시 프로그램이 올려 둔 파일을 저절로 불러와요.' : '감시 프로그램이 꺼져 있는 것 같아요(공용폴더 _자동백업에 파일이 없어요).');
 const feedTime = ms => (ms ? new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const feedMsg = (id, cls, text) => { const el = $(id); el.textContent = text; el.closest('.box').className = 'box' + (cls ? ' msg ' + cls : ''); };
+// config/(Live Server) 먼저, 안 되면 연결된 공용폴더 _자동백업/에서 읽는다
 async function fetchFeed(name, kind) {
-  const r = await fetch(FEED_DIR + name, { cache: 'no-store' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return kind === 'buf' ? r.arrayBuffer() : r.json();
+  try {
+    const r = await fetch(FEED_DIR + name, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await (kind === 'buf' ? r.arrayBuffer() : r.json());
+  } catch (e) {
+    if (!S.fsRoot) throw e;
+    const buf = await M.fsaccess.readFile(S.fsRoot, FEED_SHARE_DIR() + name);
+    return kind === 'buf' ? buf : JSON.parse(new TextDecoder().decode(buf));
+  }
 }
 async function loadPostFeed() {
   let feed;
