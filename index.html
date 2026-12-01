@@ -26,8 +26,14 @@ nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 24px 0; }
 nav button { font: inherit; font-size: 14px; padding: 6px 16px; border: 1px solid var(--line); border-bottom: none; border-radius: 10px 10px 0 0; background: #e9edf3; color: var(--sub); cursor: pointer; }
 nav button.on { background: var(--card); color: var(--pri); font-weight: 700; }
 nav .navsep { align-self: center; margin: 0 4px 0 14px; color: var(--sub); font-size: 12px; }
-.todaydrop { padding: 22px 16px; justify-content: center; }
-.todaydrop strong { font-size: 15px; }
+.toprow { flex-basis: 100%; display: flex; gap: 12px; align-items: stretch; }
+.toprow .todaydrop { flex: 1; margin: 0; padding: 8px 14px; justify-content: flex-start; }
+.toprow .todaydrop strong { font-size: 14px; }
+.toprow > button { font-size: 14px; font-weight: 700; padding: 8px 22px; white-space: nowrap; }
+#topFiles { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+#topOut { padding: 0 24px; }
+#topOut:empty, #topOut > div:empty { display: none; }
+.hidebox { display: none !important; }
 td.ck { width: 3em; text-align: center; }
 .subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .subnav button { font-size: 14px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--sub); }
@@ -101,7 +107,16 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
   <label>분배일 <input type="date" id="distDate"></label>
   <div class="folder"><span id="folderStatus">공용폴더 연결 안 됨 (Y: 드라이브의 700_영업관리실 폴더를 골라요)</span> <button class="ghost small" id="btnFolder">공용폴더 연결</button></div>
   <span class="tag">고객 정보는 이 컴퓨터 밖으로 나가지 않아요</span>
+  <!-- 어느 탭에서나: 파일 올리기 하나, 결과 파일 만들기 하나(2026-12-01 사용자 요청) -->
+  <div class="toprow">
+    <div class="filebox todaydrop" id="todayDrop">
+      <strong>파일을 여기에 놓기</strong> <input type="file" id="todayFiles" accept=".xlsx,.xls" multiple>
+      <span id="topFiles"></span>
+    </div>
+    <button id="btnTodayMake">결과 파일 만들기</button>
+  </div>
 </header>
+<div id="topOut"><div id="todayLog"></div><div id="todayFileResult"></div></div>
 <nav id="tabs">
   <button data-tab="today" class="on">오늘 작업</button>
   <span class="navsep">자세히 보기</span>
@@ -117,22 +132,14 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
   <!-- 오늘 작업: 파일을 한 번에 올리고 결과 파일·보고 문구까지 -->
   <section class="tab on" id="tab-today">
     <h2>오늘 작업</h2>
-    <p class="help">필요한 파일을 한꺼번에 끌어다 놓으면 저절로 계산해요. 분배표를 고쳐 다시 올려도 돼요. 같은 종류는 가장 새 파일을 씁니다.</p>
-    <div class="filebox todaydrop" id="todayDrop">
-      <strong>파일을 여기에 놓거나</strong> <input type="file" id="todayFiles" accept=".xlsx,.xls" multiple>
-      <span class="help">분배표 · RAW · 톡이즈 · 사용자(WM_사용자) · 근태(없으면 공용폴더에서 읽어요)</span>
-    </div>
-    <div id="todayLog"></div>
+    <p class="help">파일은 맨 위 상자에 한꺼번에 놓아요(분배표 · RAW · 톡이즈 · 사용자 · 근태 · 부킹). 어느 탭에서 놓아도 되고, 같은 종류는 가장 새 파일을 씁니다. 분배표를 고쳐 다시 올려도 돼요.</p>
     <h3>확인</h3>
     <div id="todayChecks"></div>
     <div id="todayNumbers"></div>
     <div id="todayProblems"></div>
     <div id="todayInflow"><div id="todayInflowMsg"></div><div id="todayAlloc"></div></div>
     <details id="todayCoeff"><summary>계수 조정</summary><div id="todayCoeffBox"></div></details>
-    <h3>결과 파일</h3>
-    <p class="help">광고비 현황표와 로우 광고비를 공용폴더 일자 폴더(00 DB_분배/YYMMDD)에 저장해요. 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고 원본은 _자동백업에 복사해 둡니다.</p>
-    <div class="row"><button id="btnTodayMake">결과 파일 만들기</button></div>
-    <div id="todayFileResult"></div>
+    <p class="help">결과 파일은 맨 위 [결과 파일 만들기]로 만들어요. 광고비 현황표, 로우 광고비, 특수매체 단가를 공용폴더 일자 폴더(00 DB_분배/YYMMDD)에 저장하고, 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고 원본은 _자동백업에 복사해 둡니다.</p>
     <h3>보고</h3>
     <div class="row">
       <label>뇌새김 <input type="text" class="num" id="tAdNoe"></label>
@@ -146,9 +153,9 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
   <!-- ① RAW 단가 -->
   <section class="tab" id="tab-raw">
     <h2>① RAW 단가</h2>
-    <div class="filebox" id="fb-raw"></div>
+    <div class="filebox hidebox" id="fb-raw"></div><p class="help using" data-for="fb-raw"></p>
     <div id="roundBox"></div>
-    <div class="filebox" id="fb-talkis"></div>
+    <div class="filebox hidebox" id="fb-talkis"></div><p class="help using" data-for="fb-talkis"></p>
     <div id="talkisBox"></div>
     <h3>분배일 슬롯의 상품·비중·유입 DB</h3>
     <p class="help">날마다 넣는 값이에요. 유입 DB는 직접 넣어요. RAW 분배 수는 참고로만 보여 줍니다. 비중을 비우면 100%로 봅니다. RAW에 전일 슬롯 행이 있으면 그 슬롯도 함께 보여 줘요. 슬롯과 광고비는 ⑤ 설정의 부킹에서 옵니다.</p>
@@ -182,10 +189,10 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
     <h2>② 광고비·이전계약</h2>
     <h3>근태 명단</h3>
     <p class="help">소속(일반, 제2외국어, 톡이즈)을 정하는 데 써요. 공용폴더가 연결돼 있으면 이번 달 파일을 바로 읽습니다.</p>
-    <div class="filebox" id="fb-roster"></div>
+    <div class="filebox hidebox" id="fb-roster"></div><p class="help using" data-for="fb-roster"></p>
     <h3>오후 예상</h3>
-    <p class="help">오늘 분배표(예상)를 올려요. 13시(영), 오후 일반 같은 열을 읽어 상담원별 오후 광고비를 만듭니다. 예상 수량은 고칠 수 있어요.</p>
-    <div class="filebox" id="fb-plan"></div>
+    <p class="help">맨 위에 올린 오늘 분배표를 써요. 13시(영), 오후 일반 같은 열을 읽어 상담원별 오후 광고비를 만듭니다. 예상 수량은 고칠 수 있어요.</p>
+    <div class="filebox hidebox" id="fb-plan"></div><p class="help using" data-for="fb-plan"></p>
     <div id="planBox"></div>
     <h3>상담원별 광고비</h3>
     <div id="exportBox"></div>
@@ -208,8 +215,8 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
   <!-- ③ 계수·목표 -->
   <section class="tab" id="tab-coeff">
     <h2>③ 계수·목표</h2>
-    <p class="help">②에서 올린 오늘 분배표를 그대로 써요. 여기서 올려도 됩니다. 기준표 수식에 들어 있는 계수가 기본값이에요.</p>
-    <div class="filebox" id="fb-coeffplan"></div>
+    <p class="help">맨 위에 올린 오늘 분배표를 써요. 기준표 수식에 들어 있는 계수가 기본값이에요.</p>
+    <div class="filebox hidebox" id="fb-coeffplan"></div><p class="help using" data-for="fb-coeffplan"></p>
     <div id="coeffSource"></div>
     <h3>등급별 계수</h3>
     <p class="help">계수는 그날 정하는 값이에요. 바꿀 때마다 아래 합계와 센터 목표가 바로 바뀝니다. [합계 맞추기]는 등급 사이 비율은 두고 전체를 같은 배수로 늘리거나 줄여요.</p>
@@ -221,24 +228,22 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
     <div id="coeffCenters"></div>
     <div id="coeffWarnings"></div>
     <h3>결과 파일</h3>
-    <p class="help">공용폴더가 연결돼 있으면 일자 폴더(00 DB_분배/YYMMDD)에 바로 저장해요. 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고, 덮어쓰기 전 원본은 00 DB_분배/_자동백업에 복사해 둡니다. 연결하지 않았으면 현황표와 이전계약 파일은 내려받기로 대신해요. 로우 광고비는 고객 정보가 들어 있어 공용폴더에 연결해야만 만들 수 있어요.</p>
-    <div class="row">
-      <button id="btnMakeStatus">광고비 현황표 만들기</button>
-      <button id="btnMakeRaw">로우 광고비 만들기</button>
-      <button class="ghost" id="btnAddPrevSheet">이전계약 시트 추가</button>
-    </div>
-    <div class="row" id="fileFallback">
-      <label>이전계약 기대값 파일 <input type="file" id="prevBookFile" accept=".xlsx"></label>
-    </div>
-    <p class="help">[이전계약 시트 추가]는 밤 작업이 시트를 못 만들었을 때만 써요. 밤 작업은 마감 파일이 들어오면 저절로 시트를 더합니다.</p>
+    <p class="help">계수를 맞췄으면 맨 위 [결과 파일 만들기]를 누르면 돼요. 광고비 현황표, 로우 광고비, 특수매체 단가를 한 번에 만들어요.</p>
+    <details><summary>이전계약 시트 추가 (밤 작업이 시트를 못 만들었을 때만)</summary>
+      <p class="help">밤 작업은 마감 파일이 들어오면 저절로 시트를 더해요. 못 만든 날만 여기서 더해요.</p>
+      <div class="row"><button class="ghost" id="btnAddPrevSheet">이전계약 시트 추가</button></div>
+      <div class="row" id="fileFallback">
+        <label>이전계약 기대값 파일 <input type="file" id="prevBookFile" accept=".xlsx"></label>
+      </div>
+    </details>
     <div id="fileResult"></div>
   </section>
 
   <!-- ④ 보고 -->
   <section class="tab" id="tab-report">
     <h2>④ 보고</h2>
-    <p class="help">③ 계수·목표에서 계산한 센터 목표로 바로 만들어요. 엑셀에서 손본 현황표(_광고비 파일)를 올리면 그 값으로도 만들 수 있어요.</p>
-    <div class="filebox" id="fb-status"></div>
+    <p class="help">③ 계수·목표에서 계산한 센터 목표로 바로 만들어요. 엑셀에서 손본 현황표(_광고비 파일)를 아래 접힌 칸에 올리면 그 값으로도 만들 수 있어요.</p>
+    <details><summary>엑셀에서 손본 현황표(_광고비 파일) 값으로 보고 만들기 (필요할 때만)</summary><div class="filebox" id="fb-status"></div></details>
     <div id="statusMsg"></div>
     <h3>광고비(만원 계산 전 원 단위)</h3>
     <div class="row">
@@ -287,8 +292,8 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
       <p class="help">바탕화면의 가장 새 네이버_부킹_현황_*.xlsx를 저절로 불러와요(감시 프로그램이 10분마다 가져다 둡니다).</p>
       <div class="box"><div class="row"><span id="bookingFeedMsg">부킹 파일을 확인하는 중…</span> <button class="ghost small" id="btnBookingFeed">다시 불러오기</button></div></div>
       <h3>직접 올리기</h3>
-      <p class="help">저절로 안 들어왔거나 다른 파일을 쓸 때 올려요.</p>
-      <div class="filebox" id="fb-booking"></div>
+      <p class="help">저절로 안 들어왔거나(인터넷 주소로 열었을 때 등) 다른 파일을 쓸 때는 맨 위 파일 상자에 부킹 파일을 놓아요.</p>
+      <div class="filebox hidebox" id="fb-booking"></div><p class="help using" data-for="fb-booking"></p>
       <div id="bookingSource"></div>
       <div id="bookingSummary"></div>
       <div id="bookingWarnings"></div>
@@ -323,6 +328,10 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
       </div>
     </div>
     <div class="sub" id="sub-base">
+      <h3>다른 PC와 설정 나누기</h3>
+      <p class="help">[설정 올리기]를 누르면 ID 매핑, 아래 설정, 온마 광고비 글, 부킹 슬롯, 슬롯 상품·비중·유입 DB, 수기 단가를 공용폴더(00 DB_분배/_도구설정)에 저장해요.
+        다른 PC는 공용폴더를 연결할 때 더 새 설정이 있으면 저절로 가져가요. 상담원 이름·ID는 들어가고 고객 정보는 들어가지 않아요.</p>
+      <div class="row"><button id="btnSyncPush">설정 올리기</button> <span class="help" id="syncStatus"></span></div>
       <p class="help">칸을 비우면 기본값을 씁니다.</p>
       <div class="grid2" id="settingsForm"></div>
       <h3>공휴일</h3>
@@ -374,6 +383,7 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
 <script src="src/uilogic.js"></script>
 <script src="src/store.js"></script>
 <script src="src/fsaccess.js"></script>
+<script src="src/sync.js"></script>
 <script src="src/ui-core.js"></script>
 <script src="src/ui-input.js"></script>
 <script src="src/ui-output.js"></script>

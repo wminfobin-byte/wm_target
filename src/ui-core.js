@@ -151,8 +151,50 @@ async function connectFolder() {
   try { const h = await M.fsaccess.connect(); if (h) { S.fsRoot = h; S.fsPending = null; await afterFolder(); } }
   catch (e) { alert(e.message); }
 }
+// ---------- 설정 동기화(공용폴더 00 DB_분배/_도구설정) ----------
+const syncPath = () => U.DIST_DIR + '/' + M.sync.DIR + '/' + M.sync.FILE;
+const syncTime = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+async function syncMeta() { return (await M.store.get('settings', M.sync.META_KEY)) || null; }
+async function renderSyncStatus() {
+  const el = $('#syncStatus'); if (!el) return;
+  const m = await syncMeta();
+  el.textContent = !S.fsRoot ? '공용폴더를 연결하면 올리고 받을 수 있어요.'
+    : m ? (m.from === 'push' ? '이 PC에서 ' + syncTime(m.at) + '에 올렸어요.' : syncTime(m.at) + '에 올린 설정을 받았어요.') : '아직 올리거나 받은 적이 없어요.';
+}
+async function pushSync() {
+  if (!S.fsRoot) { alert('공용폴더를 먼저 연결해 주세요.'); return; }
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { alert('공용폴더 쓰기 권한을 받지 못했어요.'); return; }
+  const dump = {};
+  for (const s of M.sync.STORES) dump[s] = await M.store.all(s);
+  const at = Date.now();
+  const file = M.sync.pack(dump, at);
+  await M.fsaccess.ensureDir(S.fsRoot, U.DIST_DIR + '/' + M.sync.DIR);
+  await M.fsaccess.writeFile(S.fsRoot, syncPath(), new TextEncoder().encode(JSON.stringify(file)), { overwrite: true });
+  await M.store.put('settings', { key: M.sync.META_KEY, at, from: 'push' });
+  const c = M.sync.counts(file);
+  toast('설정을 공용폴더에 올렸어요(ID ' + c.idMap + '명, 슬롯 ' + c.slots + '개, 온마 광고비 글 ' + c.posts + '개)');
+  renderSyncStatus();
+}
+// 공용폴더를 연결할 때: 올라간 설정이 이 PC가 마지막으로 올리거나 받은 것보다 새것이면 저절로 가져온다
+async function pullSync() {
+  if (!S.fsRoot) return false;
+  let file;
+  try { file = M.sync.parse(new TextDecoder().decode(await M.fsaccess.readFile(S.fsRoot, syncPath()))); }
+  catch (e) { if (e && e.name !== 'NotFoundError') console.warn('설정 파일을 읽지 못했어요', e); return false; }
+  if (!M.sync.shouldApply(file, await syncMeta())) return false;
+  const data = M.sync.unpack(file, { at: file.savedAt, from: 'pull' });
+  for (const s of M.sync.STORES) await M.store.replaceAll(s, data[s]);
+  await loadStored(); await loadPrevDay();
+  const tc = await M.store.get('settings', 'talkisClass');
+  if (tc && tc.map) S.savedTalkisClass = Object.assign({}, tc.map);
+  toast('공용폴더에서 ' + syncTime(file.savedAt) + '에 올린 설정을 가져왔어요');
+  return true;
+}
+
 async function afterFolder() {
   folderUi();
+  try { if (await pullSync()) { if (S.setSub === 'base' && S.tab === 'settings') renderSettings(); } } catch (e) { console.error(e); toast('설정을 가져오지 못했어요: ' + e.message); }
+  renderSyncStatus().catch(() => {});
   S.dailyFor = null;
   try { await refreshDailyBoxes(); } catch (e) { console.error(e); }
   if (!S.roster.length) { try { await loadRosterFromFolder(); } catch (e) { console.warn(e); } }
@@ -291,6 +333,7 @@ function clearOverrides(prefix) { S.overrides = new Map([...S.overrides].filter(
 const RENDER = {};
 function rerender() {
   try { renderNewHireBanner(); } catch (e) { console.error(e && e.message); }
+  try { if (typeof renderTop === 'function') renderTop(); } catch (e) { console.error(e && e.message); }
   try { (RENDER[S.tab] || (() => {}))(); } catch (e) { console.error(e); toast('화면 오류: ' + e.message); }
 }
 function showTab(name) {
@@ -339,6 +382,7 @@ function renderSettings() {
   rows.push('<tr><td><input type="text" id="newLabelCode" placeholder="상품 코드" size="10"></td><td><input type="text" id="newLabelName" placeholder="라벨"></td></tr>');
   $('#labelForm').innerHTML = table(['상품 코드', '보고 라벨'], rows);
   renderIdMap();
+  renderSyncStatus().catch(() => {});
 }
 async function saveSettings() {
   const out = {};
@@ -410,6 +454,7 @@ async function addIdEntry(name, id, group) {
 
 function wireSettings() {
   $('#btnSettingsSave').onclick = saveSettings;
+  $('#btnSyncPush').onclick = () => pushSync().catch(e => { console.error(e); alert('설정을 올리지 못했어요: ' + e.message); });
   $('#btnSettingsReset').onclick = async () => {
     if (!confirm('설정을 모두 기본값으로 되돌릴까요?')) return;
     S.saved = {}; await M.store.put('settings', { key: 'main' }); renderSettings(); toast('기본값으로 되돌렸어요');

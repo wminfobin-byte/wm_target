@@ -83,9 +83,10 @@ function renderCoeffInputs() {
     '<div class="box"><div class="kgrid"><strong>' + esc(BRAND_NAMES[brand]) + '</strong>' +
     Object.keys(K_LABELS[brand]).map(g => '<label>' + esc(K_LABELS[brand][g]) + ' <input type="text" data-k="' + brand + '|' + esc(g) + '" value="' + esc(kText(k[brand][g])) + '"></label>').join('') +
     '</div><div class="row"><span class="sumline" data-sum="' + brand + '"></span>' +
-    '<button class="ghost small" data-fit="' + brand + '">합계 맞추기</button><span class="help" data-fitmsg="' + brand + '"></span></div></div>').join('') +
+    '<span class="help" data-fitmsg="' + brand + '"></span></div></div>').join('') +
     '<div id="personalBox"></div>' +
-    '<div class="row"><button class="ghost small" id="btnKReset">분배표 계수로 되돌리기</button></div>';
+    '<div class="row"><button id="btnFitAll" data-fit="all">세 브랜드 합계 한꺼번에 맞추기</button>' +
+    '<button class="ghost small" id="btnKReset">분배표 계수로 되돌리기</button></div>';
   renderPersonal();
 }
 // 등급 계수와 다른 사람(개인 계수 유지) 줄과 사람별 [등급 값으로 맞추기]
@@ -164,16 +165,21 @@ function onKInput(ev) {
   clearTimeout(onKInput._t);
   onKInput._t = setTimeout(renderCoeffResults, 150);
 }
+// [세 브랜드 합계 한꺼번에 맞추기](2026-12-01 사용자 요청): 브랜드마다 차례로 같은 배수 맞추기를 하고 한 번 그린다
 function onFit(brand) {
   clearTimeout(onKInput._t);
-  const v = coeffNow();
-  const f = U.fitBrand(S.coeffSheet.persons, { k: S.coeffK, talkisClass: S.talkisClass, ads: v && v.ads, prev: v && v.prev.exp.final }, brand);
-  const msg = document.querySelector('[data-fitmsg="' + brand + '"]');
-  if (!f) { msg.textContent = '맞출 수 없음'; return; }
-  S.coeffK = f.k;
+  const brands = brand === 'all' ? ['뇌새김', '제2외국어', '톡이즈'] : [brand];
+  const msgs = {};
+  for (const b of brands) {
+    const v = coeffNow();
+    const f = U.fitBrand(S.coeffSheet.persons, { k: S.coeffK, talkisClass: S.talkisClass, ads: v && v.ads, prev: v && v.prev.exp.final }, b);
+    if (!f) { msgs[b] = '맞출 수 없음'; continue; }
+    S.coeffK = f.k;
+    msgs[b] = '× ' + f.scale.toFixed(4) + ' 곱했어요';
+  }
   renderCoeffInputs();
   renderCoeffResults();
-  document.querySelector('[data-fitmsg="' + brand + '"]').textContent = '× ' + f.scale.toFixed(4) + ' 곱했어요';
+  for (const [b, t] of Object.entries(msgs)) { const el = document.querySelector('[data-fitmsg="' + b + '"]'); if (el) el.textContent = t; }
 }
 async function onTalkisClass(ev) {
   const id = ev.target.dataset && ev.target.dataset.tcls;
@@ -359,8 +365,6 @@ UI_INIT.push(() => {
     if (up) { const [id, col] = up.split('|'); dropPersonal(S.coeffK.personal, id, col); renderPersonal(); renderCoeffResults(); }
   });
   $('#talkisClassBox').addEventListener('change', onTalkisClass);
-  $('#btnMakeStatus').onclick = guard(() => makeStatusFile());
-  $('#btnMakeRaw').onclick = guard(() => makeRawFile());
   $('#btnAddPrevSheet').onclick = guard(addPrevSheet);
   UI_DATE_RESET.push(() => { S.coeffSheet = null; S.coeffFor = null; S.coeffLast = null; fileMsg(''); });
   // 저장해 둔 톡이즈 갈래: 늦게 읽혀도 이미 읽은 분배표에 다시 얹는다

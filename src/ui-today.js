@@ -59,7 +59,27 @@ async function onTodayFiles(fileList) {
     T.files = OC.applyLoaded(T.files, loaded);
     T.log = { loaded, notes };
   } finally { T.busy = false; }
+  renderTodayLog(); // 파일 상자는 맨 위에 있어 어느 탭에서든 읽은 결과를 보여 준다
   rerender();
+}
+
+// ---------- 맨 위 줄: 쓰고 있는 입력 한눈에, 탭 안 '쓰는 파일' 줄 ----------
+function renderTop() {
+  const tag = (ok, label, title) => '<span class="tag ' + (ok === true ? 'ok' : ok === 'opt' ? '' : 'bad') + '" title="' + esc(title || '') + '">' + (ok === true ? '✓ ' : '') + esc(label) + '</span>';
+  const eff = effectivePost();
+  $('#topFiles').innerHTML = [
+    tag(!!S.planName, '분배표', S.planName), tag(!!S.rawName, 'RAW', S.rawName), tag(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName),
+    tag(S.slots.length > 0, '부킹', bookingSourceText(S.bookingSource) || ''), tag(S.idMap.length > 0, 'ID 매핑', S.idMap.length + '명'),
+    tag(!!eff, '온마 광고비', eff ? eff.start + '~' + eff.end : ''), tag(S.rosterName ? true : 'opt', '근태', S.rosterName || '없으면 기준표 그룹'),
+  ].join('');
+  const using = {
+    'fb-raw': S.rawName, 'fb-talkis': S.talkisName, 'fb-roster': S.rosterName, 'fb-plan': S.planName, 'fb-coeffplan': S.planName,
+    'fb-booking': S.slots.length ? bookingSourceText(S.bookingSource) || '저장된 슬롯 ' + S.slots.length + '개' : '',
+  };
+  for (const el of $$('.using[data-for]')) {
+    const n = using[el.dataset.for];
+    el.textContent = n ? '쓰는 파일: ' + n + ' · 바꾸려면 맨 위 상자에 새 파일을 놓아요' : '아직 파일이 없어요. 맨 위 상자에 놓아요.';
+  }
 }
 function renderTodayLog() {
   const l = T.log;
