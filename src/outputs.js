@@ -140,8 +140,10 @@
     };
     const ct = opts.centerTargets || centersFor(finalVals, Math.round(sum(Object.values(finalVals).map(num))));
     const ctBase = opts.centerTargetsBase || centersFor(baseVals);
+    // 오늘 일하지 않는 사람의 이전계약 비율·비중 칸을 0으로(coeff.readSheet가 고른 칸)
+    const zeroCellsFor = L => [].concat(...persons.map(p => (p.zeroShare || []).map(c => ({ ref: L.col(c) + p.row, v: 0 }))));
 
-    await xp.setCells(book, STATUS, kCellsFor(L).concat(prevCells(finalVals, L), centerCells(ct, L)));
+    await xp.setCells(book, STATUS, kCellsFor(L).concat(zeroCellsFor(L), prevCells(finalVals, L), centerCells(ct, L)));
     // 기준표 (2): 기준표를 복사하고 이전계약에 원래 기대값(base)을 넣는다
     if (!book.sheets[STATUS_COPY]) {
       await xp.cloneSheet(book, STATUS, STATUS_COPY, { after: STATUS });
@@ -149,7 +151,7 @@
     } else {
       // 이미 있던 기준표 (2)는 열 배치를 따로 확인한다
       const L2 = await checked(STATUS_COPY);
-      await xp.setCells(book, STATUS_COPY, kCellsFor(L2).concat(prevCells(baseVals, L2), centerCells(ctBase, L2)));
+      await xp.setCells(book, STATUS_COPY, kCellsFor(L2).concat(zeroCellsFor(L2), prevCells(baseVals, L2), centerCells(ctBase, L2)));
     }
     xp.markFullCalc(book);
     return xp.save(book);

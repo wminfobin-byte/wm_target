@@ -160,6 +160,7 @@
     if (o.centerError) add('센터 목표를 만들지 못했어요: ' + o.centerError, 'coeff');
     if (o.centerWarning) add(o.centerWarning, 'coeff');
     if (o.unresolved) add('계수를 알 수 없는 칸이 ' + o.unresolved + '명 있어요. 분배표 값을 그대로 써요.', 'coeff');
+    if (o.blankAtt && o.blankAtt.length) add('근태가 빈칸인 ' + o.blankAtt.length + '명(' + o.blankAtt.join(', ') + ')은 이전계약 비율을 그대로 썼어요. 오늘 쉬는 사람이면 분배표를 고쳐 다시 올려 주세요.', 'coeff');
     return out;
   }
 

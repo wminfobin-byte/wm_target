@@ -19,6 +19,8 @@
   const BRAND_GROUPS = { 뇌새김: Object.keys(DEFAULTS.뇌새김), 제2외국어: Object.keys(DEFAULTS.제2외국어) };
 
   const txt = v => (v == null ? '' : String(v).trim());
+  // 오늘 일하는 근태(오전·오후 반차 포함). 이 밖의 근태(연차·장기공석 등)는 이전계약을 받지 않는다.
+  const WORKING = /출근|지각|오전|오후|조퇴/;
   const numOf = c => (c && c.t === 'n' && typeof c.v === 'number' && isFinite(c.v) ? c.v : 0);
 
   // 열마다 식 모양. 계수는 두 번째 캡처이고, 원래 식이면 1이다.
@@ -65,12 +67,13 @@
     for (const c of ['CA', 'CB', 'CG', 'CI', 'CJ', 'CO', 'CP']) cols[c] = L.col(c);
     const at = ref => ws[L.ref(ref)];       // 논리 칸 주소 → 실제 칸
     const n = ref => numOf(at(ref));
-    const warnings = [], persons = [];
+    const warnings = [], persons = [], zeroed = [], blankAtt = [];
     for (let r = L.firstRow; r <= L.lastRow; r++) {
       const id = txt(at('BY' + r) && at('BY' + r).v);
       if (!id) continue;
+      const att = txt(ws['G' + r] && ws['G' + r].v);
       const p = {
-        row: r, id,
+        row: r, id, att,
         group: txt(ws['I' + r] && ws['I' + r].v),
         center: txt(ws['A' + r] && ws['A' + r].v),
         team: txt(ws['B' + r] && ws['B' + r].v),
@@ -78,6 +81,19 @@
         share: { BZ: n('BZ' + r), CM: n('CM' + r), CS: n('CS' + r) },
         k: {}, kind: {}, cached: {}, cols,
       };
+      // 오늘 일하지 않는 사람(근태가 출근·지각·오전·오후·조퇴가 아님)은 이전계약 비율·비중을 0으로(2026-12-01 사용자 규칙)
+      // 근태가 빈칸이면 건드리지 않고 알린다(사용자가 판단, 2026-12-01)
+      if (!att) {
+        const z = Object.keys(p.share).filter(c => p.share[c]);
+        if (z.length) blankAtt.push(id + '(' + z.map(c => L.ref(c + r) + ' ' + p.share[c]).join(', ') + ')');
+      } else if (!WORKING.test(att)) {
+        const z = Object.keys(p.share).filter(c => p.share[c]);
+        if (z.length) {
+          for (const c of z) p.share[c] = 0;
+          p.zeroShare = z;
+          zeroed.push({ id, att: att || '(빈칸)', refs: z.map(c => L.ref(c + r)) });
+        }
+      }
       for (const col of ['CB', 'CJ', 'CP']) {
         const x = parseK(col, at(col + r), r, warnings, forms, L.ref(col + r));
         p.k[col] = x.k; p.kind[col] = x.kind; p.cached[col] = x.cached;
@@ -85,7 +101,8 @@
       persons.push(p);
     }
     const prevTotals = { BY104: n('BY104'), CK104: n('CK104'), CT104: n('CT104') };
-    return { persons, prevTotals, warnings, offset: L.offset, cols };
+    // blankAtt: 근태가 빈칸인데 비율·비중이 있는 사람('ID(칸 값, …)'). 화면에서 사용자에게 판단을 묻는다.
+    return { persons, prevTotals, warnings, offset: L.offset, cols, zeroed, blankAtt };
   }
 
   function mode(values) {

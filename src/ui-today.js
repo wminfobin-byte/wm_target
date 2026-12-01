@@ -121,6 +121,7 @@ function problemsHtml(c, v) {
     layoutError: S.planWb ? S.coeffError : '',
     centerError: v && !v.centers ? v.centerError : '', centerWarning: v && v.centerWarning ? v.centerWarning : '',
     unresolved: v ? v.unresolved.length : 0,
+    blankAtt: S.coeffSheet && S.coeffSheet.blankAtt,
   });
   return list.map(p => '<div class="msg bad">' + esc(p.text) + ' <button class="ghost small" data-goto="' + esc(p.tab + (p.sub ? '|' + p.sub : '')) + '">자세히</button></div>').join('');
 }

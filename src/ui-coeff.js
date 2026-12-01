@@ -143,6 +143,12 @@ function renderCoeffResults() {
   let html = '';
   if (v.unresolved.length) html += '<div class="msg bad">계수를 알 수 없는 칸 ' + v.unresolved.reduce((s, u) => s + u.cols.length, 0) + '개: ' +
     v.unresolved.map(u => esc(u.id) + '(' + (u.refs || u.cols.map(c => c + u.row)).map(esc).join(', ') + ')').join(', ') + '. 이 칸은 분배표 값을 그대로 쓰고, 결과 파일에서도 수식을 바꾸지 않아요.</div>';
+  const zr = S.coeffSheet.zeroed || [];
+  if (zr.length) html += '<div class="msg ok">오늘 일하지 않는 ' + zr.length + '명은 이전계약 비율을 0으로 계산하고 결과 파일에도 0으로 적어요: ' +
+    zr.map(z => esc(z.id) + '(' + esc(z.att) + ', ' + z.refs.map(esc).join('·') + ')').join(', ') + '</div>';
+  const ba = S.coeffSheet.blankAtt || [];
+  if (ba.length) html += '<div class="msg warn">근태(G열)가 빈칸인 ' + ba.length + '명은 이전계약 비율·비중을 그대로 썼어요: ' + ba.map(esc).join(', ') +
+    '. 오늘 쉬는 사람이면 분배표 근태를 채우거나 비율을 0으로 바꾼 뒤 다시 올려 주세요.</div>';
   if (warn.length) html += '<details' + (v.unresolved.length ? '' : ' open') + '><summary>분배표 경고 ' + warn.length + '건</summary><ul>' + warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></details>';
   $('#coeffWarnings').innerHTML = html;
 }
