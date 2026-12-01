@@ -42,8 +42,27 @@ function coeffSheet() {
   return S.coeffSheet;
 }
 
-// 이전계약: ② 계산이 있으면 그 값(변경·원래), 없으면 분배표 이전계약 칸
+// 휴일 근무(2026-12-01 사용자 규칙): 이전계약 = 브랜드마다 출근자 수 ÷ 2. 분배일이 토·일·⑤ 공휴일이면 저절로 켜지고,
+// 오늘 작업의 칸으로 날마다 바꿀 수 있다(settings 'holidayWork' = {날짜: true|false}, 저절로 정한 값과 같으면 지운다).
+function holidayAuto() { return !!S.distDate && M.booking.isWeekend(S.distDate, cfg().holidays); }
+function holidayNow() { const o = S.holidayWork && S.holidayWork[S.distDate]; return typeof o === 'boolean' ? o : holidayAuto(); }
+async function setHoliday(on) {
+  S.holidayWork = Object.assign({}, S.holidayWork);
+  if (on === holidayAuto()) delete S.holidayWork[S.distDate]; else S.holidayWork[S.distDate] = on;
+  try { await M.store.put('settings', { key: 'holidayWork', map: S.holidayWork }); } catch (e) { console.error(e); }
+  rerender();
+}
+function holidayPrevNow() { const sh = coeffSheet(); return sh ? M.coeff.holidayPrev(sh.persons) : null; }
+// 센터 목표에서 맞출 이전계약 합: 휴일 근무면 출근자 ÷ 2 합(반올림), 아니면 요청 건수(60)
+function prevTarget() {
+  if (holidayNow()) { const h = holidayPrevNow(); if (h) return Math.round(h.total); }
+  return requestedPrev();
+}
+const holidayText = h => '뇌새김 ' + h.counts.뇌새김 + '명 · 제2외국어 ' + h.counts.제2외국어 + '명 · 톡이즈 ' + h.counts.톡이즈 + '명 ÷ 2';
+
+// 이전계약: 휴일 근무면 출근자 ÷ 2, ② 계산이 있으면 그 값(변경·원래), 없으면 분배표 이전계약 칸
 function coeffPrev() {
+  if (holidayNow()) { const h = holidayPrevNow(); if (h) return { src: 'holiday', exp: { final: h.final, base: null }, counts: h.counts }; }
   if (S.prev) return { src: 'calc', exp: M.prevcontract.expectation(S.prev.days, requestedPrev()) };
   const t = S.coeffSheet ? S.coeffSheet.prevTotals : { BY104: 0, CK104: 0, CT104: 0 };
   return { src: 'sheet', exp: { final: { 뇌새김: t.BY104, 제2외국어: t.CK104, 톡이즈: t.CT104 }, base: null } };
@@ -58,7 +77,7 @@ function coeffNow() {
   const hasRows = !!(c && (c.rows.length || c.aftRows.length));
   const ads = U.coeffAds(c && c.agg, sh.persons, hasRows);
   const prev = coeffPrev();
-  const view = U.coeffView({ persons: sh.persons, k: S.coeffK, talkisClass: S.talkisClass, ads, prev: prev.exp.final, requested: requestedPrev() });
+  const view = U.coeffView({ persons: sh.persons, k: S.coeffK, talkisClass: S.talkisClass, ads, prev: prev.exp.final, requested: prevTarget() });
   return Object.assign(view, { calc: c, hasRows, ads, prev });
 }
 
@@ -120,7 +139,7 @@ function renderCoeffResults() {
   const src = [];
   src.push('<span class="tag ok">' + esc(S.planName) + '</span>');
   src.push(v.hasRows ? '<span class="tag">광고비: ② 계산 값</span>' : '<span class="tag warn">광고비: 분배표에 붙어 있던 값(②에서 RAW·톡이즈를 올리면 그 값으로 바뀌어요)</span>');
-  src.push(v.prev.src === 'calc' ? '<span class="tag">이전계약: ② 계산 (요청 ' + esc(requestedPrev()) + '건)</span>' : '<span class="tag warn">이전계약: 분배표 칸 값(②에서 이전계약을 계산하면 그 값으로 바뀌어요)</span>');
+  src.push(v.prev.src === 'holiday' ? '<span class="tag warn">이전계약: 휴일 근무 (' + esc(holidayText(v.prev)) + ')</span>' : v.prev.src === 'calc' ? '<span class="tag">이전계약: ② 계산 (요청 ' + esc(requestedPrev()) + '건)</span>' : '<span class="tag warn">이전계약: 분배표 칸 값(②에서 이전계약을 계산하면 그 값으로 바뀌어요)</span>');
   $('#coeffSource').innerHTML = '<div class="row">' + src.join(' ') + '</div>';
   for (const l of v.lines) {
     const el = document.querySelector('[data-sum="' + l.brand + '"]');
@@ -135,7 +154,7 @@ function renderCoeffResults() {
       '<td class="n">' + f2(v.res.centers[n].prev) + '</td><td class="n"><strong>' + v.centers[n].prev + '</strong></td><td class="n"><strong>' + v.centers[n].total + '</strong></td></tr>');
     rows.push('<tr class="hi"><td colspan="2"><strong>합계</strong></td><td></td><td class="n"><strong>' + v.total.day + '</strong></td><td></td><td class="n"><strong>' + v.total.prev + '</strong></td><td class="n"><strong>' + v.total.total + '</strong></td></tr>');
     $('#coeffCenters').innerHTML = table(['브랜드', '센터', { t: '일계약(계산)', cls: 'n' }, { t: '일계약', cls: 'n' }, { t: '이전계약(계산)', cls: 'n' }, { t: '이전계약', cls: 'n' }, { t: '목표', cls: 'n' }], rows) +
-      '<p class="help">목표(실계약)는 센터마다 일계약+이전계약 계산값의 합을 반올림한 값이에요. 이전계약은 반올림한 합이 요청 ' + esc(requestedPrev()) + '건이 되도록 무조건 맞추고(넘치면 소수가 작은 센터에서 1 빼고, 모자라면 소수가 큰 센터에 1 더함), 일계약 = 목표 − 이전계약이에요.</p>' +
+      '<p class="help">목표(실계약)는 센터마다 일계약+이전계약 계산값의 합을 반올림한 값이에요. 이전계약은 반올림한 합이 ' + (v.prev.src === 'holiday' ? '휴일 근무 출근자 ÷ 2 합 ' : '요청 ') + esc(prevTarget()) + '건이 되도록 무조건 맞추고(넘치면 소수가 작은 센터에서 1 빼고, 모자라면 소수가 큰 센터에 1 더함), 일계약 = 목표 − 이전계약이에요.</p>' +
       (v.centerWarning ? '<div class="msg warn">' + esc(v.centerWarning) + '</div>' : '');
   } else $('#coeffCenters').innerHTML = errBox('센터 목표를 만들지 못했어요: ' + v.centerError);
   // 경고: 기준표 읽기, 계수 모름
@@ -180,6 +199,7 @@ function onFit(brand) {
   renderCoeffInputs();
   renderCoeffResults();
   for (const [b, t] of Object.entries(msgs)) { const el = document.querySelector('[data-fitmsg="' + b + '"]'); if (el) el.textContent = t; }
+  return msgs;
 }
 async function onTalkisClass(ev) {
   const id = ev.target.dataset && ev.target.dataset.tcls;
@@ -247,7 +267,7 @@ function outputCheckNow(which) {
   const chk = U.outputChecks({
     status: !!which.status, raw: !!which.raw,
     hasPlan: !!(S.planBuf && v), idMapCount: S.idMap.length, hasRows: !!(c.rows.length || c.aftRows.length),
-    prevCalc: !!(v && v.prev.src === 'calc'), centers: !!(v && v.centers), centerError: v ? v.centerError : '',
+    prevCalc: !!(v && (v.prev.src === 'calc' || v.prev.src === 'holiday')), centers: !!(v && v.centers), centerError: v ? v.centerError : '',
     centerWarning: v ? v.centerWarning : '', unresolved: v ? v.unresolved.length : 0,
     planDate: S.planName ? U.planDateWarning(S.planName, S.distDate) : '',
     rawDate: S.rawName ? M.oneclick.dateMismatch('RAW', S.rawName, S.distDate) : '',

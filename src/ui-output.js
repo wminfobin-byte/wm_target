@@ -293,7 +293,7 @@ async function renderReport() {
   const ads = { 뇌새김: U.parseNum($('#adNoe').value) || 0, 제2외국어: U.parseNum($('#adLang').value) || 0, 톡이즈: U.parseNum($('#adTalkis').value) || 0 };
   const slotLabel = $('#slotLabel').value.trim();
   // 올린 현황표 값은 사람이 적은 센터 목표라 요청 건수에 맞추지 않고 그대로 쓴다
-  const req = pick.src === 'status' ? undefined : requestedPrev();
+  const req = pick.src === 'status' ? undefined : prevTarget();
   try {
     const rw = M.reports.roundCenters(pick.centers, req).warning;
     $('#targetBox').innerHTML = (rw ? '<div class="msg warn">' + esc(rw) + '</div>' : '') + outBox('outTarget', M.reports.targetReport({ centers: pick.centers, ads, slotLabel, requested: req }), '목표 보고');

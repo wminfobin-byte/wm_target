@@ -491,11 +491,13 @@
   }
 
   // ③ 계산이 오늘 ② 값으로 된 것인지: ② 광고비 행이 있고 이전계약도 ②에서 계산했어야 한다
-  function coeffFresh(v) { return !!(v && v.hasRows && v.prev && v.prev.src === 'calc'); }
+  // 이전계약은 ② 계산 값이거나 휴일 근무(출근자 ÷ 2)여야 새 값이다
+  const prevFresh = v => !!(v && v.prev && (v.prev.src === 'calc' || v.prev.src === 'holiday'));
+  function coeffFresh(v) { return !!(v && v.hasRows && prevFresh(v)); }
   function coeffStaleText(v) {
     const why = [];
     if (!v.hasRows) why.push('광고비(RAW·톡이즈)');
-    if (!(v.prev && v.prev.src === 'calc')) why.push('이전계약');
+    if (!prevFresh(v)) why.push('이전계약');
     return '③ 계산 값을 쓰려면 ②에서 먼저 계산해 주세요: ' + why.join(', ') + '. 지금 ③ 값은 분배표에 붙어 있던 지난 값이라 이 값으로는 보고 문구를 만들지 않았어요.';
   }
 

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일일 목표 광고비 사용설명서</title>
+<link rel="icon" type="image/png" href="favicon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f6f9; --card: #fff; --ink: #1d2433; --sub: #5b6475; --line: #d9dee7;
+  --pri: #2457c5; --pri-soft: #e6edfb; --ok: #1d7a46; --ok-soft: #e3f4ea;
+  --warn: #9a5b00; --warn-soft: #fff3dc; --bad: #b42318; --bad-soft: #fde8e6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sans-serif; font-size: 14px; line-height: 1.7; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid; grid-template-columns: 200px 1fr; gap: 28px; }
+nav.toc { position: sticky; top: 16px; align-self: start; font-size: 13px; }
+nav.toc a { display: block; color: var(--sub); text-decoration: none; padding: 3px 0; }
+nav.toc a:hover { color: var(--pri); }
+main { min-width: 0; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.lead { color: var(--sub); margin: 0 0 24px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+h3 { font-size: 14px; margin: 16px 0 6px; }
+p { margin: 6px 0; }
+ol, ul { margin: 6px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+b { font-weight: 700; }
+.btn { display: inline-block; border: 1px solid var(--pri); color: var(--pri); background: var(--pri-soft); border-radius: 5px; padding: 0 7px; font-size: 13px; white-space: nowrap; }
+.note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 8px 12px; border-radius: 4px; margin: 10px 0; }
+.ok { background: var(--ok-soft); border-left: 3px solid var(--ok); padding: 8px 12px; border-radius: 4px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--bg); font-weight: 500; }
+code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; word-break: break-all; }
+a { color: var(--pri); }
+@media (max-width: 720px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <a href="#first">처음 한 번</a>
+  <a href="#daily">매일 하는 순서</a>
+  <a href="#auto">저절로 되는 것</a>
+  <a href="#rules">계산 규칙</a>
+  <a href="#reports">보고 문구</a>
+  <a href="#tabs">탭별 설명</a>
+  <a href="#trouble">이럴 땐 이렇게</a>
+</nav>
+<main>
+<h1>일일 목표 광고비 사용설명서</h1>
+<p class="lead">분배표와 RAW를 넣으면 상담원별 광고비, 이전계약, 센터 목표를 계산하고 결과 파일과 보고 문구까지 만들어 주는 도구예요.<br>
+주소: <a href="https://wminfobin-byte.github.io/wm_target/">https://wminfobin-byte.github.io/wm_target/</a></p>
+
+<section id="first">
+<h2>처음 한 번</h2>
+<ol>
+  <li>도구 주소를 Chrome이나 Edge로 열어요.</li>
+  <li>맨 위 <span class="btn">공용폴더 연결</span>을 누르고 Y: 드라이브의 <b>700_영업관리실</b> 폴더를 골라요. 읽기·쓰기 허락 창이 뜨면 허락해요.</li>
+  <li>연결되면 공용폴더에 있는 설정(ID 매핑, 정가표, 부킹 슬롯, 보고 이름 등)을 저절로 가져와요. 따로 내려받을 건 없어요.</li>
+</ol>
+<p>다음부터는 도구를 열면 공용폴더 연결이 이어져요. 브라우저가 다시 허락을 물으면 한 번 눌러 주면 돼요.</p>
+<div class="note">고객 이름·연락처가 든 파일(RAW, 톡이즈)은 브라우저에 저장하지 않고 이 컴퓨터 밖으로 보내지도 않아요. 필요할 때마다 공용폴더나 올린 파일에서 다시 읽어요.</div>
+</section>
+
+<section id="daily">
+<h2>매일 하는 순서</h2>
+<p>대부분 <b>오늘 작업</b> 탭 하나에서 끝나요.</p>
+<ol>
+  <li><b>분배일 확인.</b> 맨 위 분배일이 오늘 분배하는 날인지 봐요. 바꾸면 그날 일자 폴더(<code>00 DB_분배/YYMMDD</code>) 파일을 저절로 다시 불러와요.</li>
+  <li><b>파일 놓기.</b> 맨 위 <span class="btn">파일을 여기에 놓기</span> 상자에 파일을 한꺼번에 끌어다 놓아요. 종류는 이름을 보고 알아서 나눠요.
+    <ul>
+      <li>분배표 <code>DB 분배 현황표_YYYY_MM_DD.xlsx</code></li>
+      <li>RAW <code>일반 DB 분배 RAW_YYYY_MM_DD.xlsx</code></li>
+      <li>톡이즈 <code>톡이즈_DB분배_….xlsx</code></li>
+      <li>필요할 때만: 사용자(<code>WM_사용자_….xls</code>), 근태, 부킹</li>
+    </ul>
+    분배표를 고쳐서 다시 놓아도 돼요. 같은 종류는 가장 새 파일을 써요.</li>
+  <li><b>확인 표 보기.</b> 입력마다 ✓가 붙었는지 봐요. 빨간 띠가 있으면 그 안내대로 고치고, <span class="btn">자세히</span>를 누르면 해당 탭으로 가요.</li>
+  <li><b>유입 DB 넣기.</b> 유입 DB가 빈 슬롯이 있으면 오늘 작업 화면에 표가 바로 나와요. 숫자를 넣으면 다시 계산해요.</li>
+  <li><b>합계 맞추기.</b> <span class="btn">세 브랜드 합계 한꺼번에 맞추기</span>를 눌러 뇌새김·제2외국어·톡이즈 계수 합계를 광고비 일계약 합계에 맞춰요.</li>
+  <li><b>휴일 근무 확인.</b> 토·일·공휴일이면 <b>휴일 근무</b> 칸이 저절로 켜져요. 평일인데 휴일 근무를 하거나 그 반대면 칸을 직접 바꿔요. 바꾼 값은 그날만 적용돼요.</li>
+  <li><b>결과 파일 만들기.</b> 맨 위 <span class="btn">결과 파일 만들기</span>를 눌러요. 어느 탭에서 눌러도 돼요. 광고비 현황표, 로우 광고비, 특수매체 단가를 그날 일자 폴더에 저장해요. 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고, 원본은 <code>_자동백업</code>에 복사해 둬요.</li>
+  <li><b>보고 문구 복사.</b> 오늘 작업 아래쪽 보고 칸에서 문구를 복사해 붙여 넣어요.</li>
+</ol>
+<div class="ok">결과 파일을 만든 뒤 새로고침하거나 다른 PC에서 열어도, 공용폴더만 연결하면 그날 분배표·RAW·톡이즈를 일자 폴더에서 다시 불러와요.</div>
+</section>
+
+<section id="auto">
+<h2>저절로 되는 것</h2>
+<table>
+  <tr><th>무엇</th><th>어떻게</th></tr>
+  <tr><td>온마 광고비 글</td><td>감시 프로그램이 메터모스트 [WM]DB성과공유방의 성과 공유 글을 10분마다 가져와 공용폴더 <code>_자동백업</code>에 둬요. 도구는 열 때와 공용폴더를 연결할 때 읽어요.</td></tr>
+  <tr><td>부킹 파일</td><td>바탕화면의 가장 새 <code>네이버_부킹_현황_*.xlsx</code>를 감시 프로그램이 같은 방식으로 옮겨 둬요.</td></tr>
+  <tr><td>RAW 양식 누적 단가</td><td>새 온마 광고비 글이 오면 감시 프로그램이 <code>00 DB_분배/일반 DB 분배 RAW_YYYY_MM_.xlsx</code>의 '누적 단가' 시트를 채우고 메터모스트 DM으로 알려 줘요. 맨 위 <span class="btn">RAW 양식 받기</span>로 이 양식을 내려받을 수 있어요(분배일이 속한 달 양식).</td></tr>
+  <tr><td>설정 나누기</td><td><span class="btn">결과 파일 만들기</span>가 끝나면 설정을 공용폴더에 올려요. 다른 PC는 공용폴더를 연결할 때 더 새 설정이 있으면 가져가요. 설정만 바꾼 날은 ⑤ 설정에서 <span class="btn">설정 올리기</span>를 눌러요.</td></tr>
+  <tr><td>밤 이전계약 시트</td><td>CMS 마감이 끝나면 감시 프로그램이 이전계약 기대값 파일에 다음 날 시트를 더해요.</td></tr>
+</table>
+<div class="note">감시 프로그램은 영업관리팀 PC에서 돌아요. 그 PC가 꺼져 있으면 그 사이에 올라온 온마 광고비 글과 부킹 파일은 들어오지 않아요. 그럴 땐 ⑤ 설정에서 글을 직접 붙여 넣거나 부킹 파일을 직접 올려요.</div>
+</section>
+
+<section id="rules">
+<h2>계산 규칙</h2>
+<h3>이전계약</h3>
+<ul>
+  <li>평일은 세 브랜드 합이 <b>60건</b>이 되도록 나눠요(최근 고객관리 기록으로 기대값을 내고 60에 맞춤).</li>
+  <li>휴일 근무일은 브랜드마다 <b>그날 출근자 수 ÷ 2</b>예요. 출근자는 근태가 출근·지각·오전·오후·조퇴인 사람이에요.</li>
+  <li>근태가 출근·지각·오전·오후·조퇴가 아닌 사람은 이전계약 비율(뇌새김)·비중(제2외국어·톡이즈)을 0으로 계산하고 결과 파일에도 0으로 써요.</li>
+  <li>출근했지만 받은 DB(개인당 총계)가 0인 사람도 0이에요.</li>
+  <li>근태 칸이 빈 사람은 건드리지 않고 빨간 띠로 알려 줘요. 보고 판단해 주세요.</li>
+</ul>
+<h3>센터 목표</h3>
+<ul>
+  <li>목표(실계약) = 센터마다 일계약 + 이전계약 계산값의 합을 반올림한 값이에요.</li>
+  <li>이전계약은 반올림한 합이 평일 60건(휴일은 출근자 ÷ 2 합)이 되도록 맞춰요.</li>
+  <li>일계약 = 목표 − 이전계약이에요.</li>
+</ul>
+<h3>광고비 단가</h3>
+<ul>
+  <li>분배일에는 이틀 전까지 끝난 온마 광고비 글 중 가장 최근 글의 월 누적 단가를 써요.</li>
+  <li>타임보드·스페셜은 부킹 슬롯의 정가·미판·무상 구분대로 계산해요. 토·일·공휴일 정가는 주말 정가예요.</li>
+</ul>
+</section>
+
+<section id="reports">
+<h2>보고 문구</h2>
+<table>
+  <tr><th>보고</th><th>내용</th></tr>
+  <tr><td>목표 보고</td><td>광고비 합계와 브랜드·센터별 목표(일계약/이전계약)</td></tr>
+  <tr><td>현황판 목표</td><td>현황판에 옮겨 적을 센터별 숫자</td></tr>
+  <tr><td>오전 분배 현황 보고</td><td>그룹별 오전 분배 항목. 항목 이름은 분배표 분류명 행을 ⑤ 설정 '보고 이름'으로 바꿔 써요.</td></tr>
+  <tr><td>추가 분배 보고</td><td>그룹마다 <b>그룹 오후 일반 N개</b> 한 줄. 오후에 받은 그룹만 나와요.</td></tr>
+  <tr><td>분배 현황 재보고</td><td>오전+오후 그룹별 개수와 하루 총량</td></tr>
+</table>
+<ul>
+  <li>12/01 분배부터 뇌새김 영어 A·B·C그룹은 보고에서 <b>W그룹·N그룹·H그룹</b>으로 나와요.</li>
+  <li>뇌새김 영어와 톡이즈는 사람마다 다르게 분배해서, 오후 줄 개수는 오후에 DB를 받은 사람들의 평균(반올림)이에요. 제2외국어는 출근자 중 가장 많은 사람이 받은 개수예요.</li>
+  <li>분류명이 보고 이름표에 없으면 그 항목은 보고에서 빠지고 빨간 글로 알려 줘요. ⑤ 설정 '보고 이름'에 <code>분류명 | 보고 이름</code>으로 한 줄 넣고 <span class="btn">설정 저장</span>을 눌러요. 같은 보고 이름을 준 분류명은 더해서 나와요.</li>
+</ul>
+</section>
+
+<section id="tabs">
+<h2>탭별 설명</h2>
+<p>평소에는 오늘 작업만 쓰고, 숫자를 따져 볼 때 다른 탭을 열어요.</p>
+<table>
+  <tr><th>탭</th><th>하는 일</th></tr>
+  <tr><td>오늘 작업</td><td>확인 표, 광고비·이전계약 합계, 합계 맞추기·휴일 근무, 문제 안내, 보고 문구</td></tr>
+  <tr><td>① RAW 단가</td><td>RAW 행마다 붙은 단가, 슬롯별 상품·비중·유입 DB 입력, 미매칭 행 확인, 특수매체 수기 단가</td></tr>
+  <tr><td>② 광고비·이전계약</td><td>상담원별 광고비, 오후 예상, 이전계약 기대값 계산</td></tr>
+  <tr><td>③ 계수·목표</td><td>등급별 계수 조정, 톡이즈 사람별 갈래, 센터 목표 표</td></tr>
+  <tr><td>④ 보고</td><td>보고 문구 원본과 광고비 칸, 손본 현황표를 올려 그 값으로 보고 만들기</td></tr>
+  <tr><td>⑤ 설정</td><td>온마 광고비 글, 부킹 슬롯, 기본값, 공휴일, 보고 이름, ID 매핑, 설정 올리기</td></tr>
+</table>
+</section>
+
+<section id="trouble">
+<h2>이럴 땐 이렇게</h2>
+<h3>신규 입사자 ID가 있다고 멈췄어요</h3>
+<p>RAW에 있는 상담원 ID가 분배표 기준표나 ID 매핑에 없을 때예요. 빨간 띠의 안내를 따라요.</p>
+<ul>
+  <li>기준표에 없는 ID: 분배표 기준표에 그 사람을 넣고 분배표를 다시 놓아요.</li>
+  <li>기준표에는 있고 ID 매핑에만 없는 ID: "기준표가 바뀌었어요" 띠에서 <span class="btn">반영</span>을 눌러요. 사용자 파일(<code>WM_사용자_….xls</code>)을 맨 위 상자에 놓아도 돼요.</li>
+</ul>
+<h3>온마 광고비나 부킹이 안 들어와요</h3>
+<p>공용폴더가 연결됐는지 먼저 봐요. 연결돼 있는데도 안 되면 감시 프로그램이 꺼져 있을 수 있어요. ⑤ 설정에서 글을 붙여 넣거나 부킹 파일을 직접 올려요.</p>
+<h3>계수 합계가 빨갛게 보여요</h3>
+<p>계수 합계와 광고비 일계약 합계 차이가 0.5 이상이라는 뜻이에요. <span class="btn">세 브랜드 합계 한꺼번에 맞추기</span>를 눌러요.</p>
+<h3>보고 문구가 안 나와요</h3>
+<p>확인 표에 '없음'이 남아 있거나, ②에서 광고비·이전계약 계산이 아직 안 된 경우예요. 화면에 뜬 안내대로 파일을 넣거나 기다리면 돼요. 휴일 근무일은 ② 이전계약 계산 없이도 나와요.</p>
+<h3>오후 반차·연차인 사람의 이전계약이 0이 됐어요</h3>
+<p>규칙대로예요. 근태가 출근·지각·오전·오후·조퇴가 아니면 0이에요. 근태가 잘못 적혀 있으면 분배표 G열을 고쳐 다시 놓아요.</p>
+<h3>새로고침했더니 톡이즈만 비었어요</h3>
+<p>결과 파일을 만들기 전이면 톡이즈 원본은 바탕화면에만 있어서 다시 놓아야 해요. 결과 파일을 만든 뒤에는 로우 광고비 파일에서 다시 읽어요.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

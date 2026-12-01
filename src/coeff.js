@@ -251,5 +251,18 @@
     return { persons: rows, sums, centers, warnings };
   }
 
-  return { readSheet, groupDefaults, compute, fitScale, roundCenters, kOf, DEFAULTS, BRAND_CENTERS };
+  // 휴일 근무 이전계약(2026-12-01 사용자 규칙): 브랜드마다 그날 출근자 수 ÷ 2. 출근자 = 근태가 출근·지각·오전·오후·조퇴인 사람(센터로 브랜드를 정함).
+  // 반환 {final: {브랜드: 값}, counts: {브랜드: 명}, total: 세 브랜드 합(반올림 전)}
+  function holidayPrev(persons) {
+    const counts = { 뇌새김: 0, 제2외국어: 0, 톡이즈: 0 };
+    for (const p of persons || []) {
+      if (!WORKING.test(p.att || '')) continue;
+      for (const b of Object.keys(BRAND_CENTERS)) if (BRAND_CENTERS[b].includes(p.center)) counts[b]++;
+    }
+    const final = {};
+    for (const b of Object.keys(counts)) final[b] = counts[b] / 2;
+    return { final, counts, total: (counts.뇌새김 + counts.제2외국어 + counts.톡이즈) / 2 };
+  }
+
+  return { readSheet, groupDefaults, compute, fitScale, roundCenters, kOf, holidayPrev, DEFAULTS, BRAND_CENTERS };
 });

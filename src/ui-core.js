@@ -505,6 +505,8 @@ async function loadStored() {
   S.manualPrices = await M.store.all('manualPrices');
   S.bookingSource = (await M.store.get('settings', 'bookingSource')) || null; // 부킹 슬롯 출처(바탕화면 파일 | 직접 올림)
   S.idMap = (await M.store.all('idMap')).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const hw = await M.store.get('settings', 'holidayWork'); // 휴일 근무를 손으로 바꾼 날 {날짜: true|false}
+  S.holidayWork = (hw && hw.map) || {};
 }
 
 async function init() {
@@ -525,3 +527,20 @@ async function init() {
 }
 window.UI_INIT = [];
 document.addEventListener('DOMContentLoaded', () => { init().catch(e => console.error(e)); });
+
+// 우측 위 [RAW 양식 받기](2026-12-01 사용자 요청): 공용폴더 00 DB_분배의 그달 '일반 DB 분배 RAW_YYYY_MM_.xlsx'를 내려받는다.
+// 감시 프로그램이 온마 광고비 누적 단가를 채워 두는 양식이다. 그달 파일이 없으면 가장 최근 달 양식.
+const RAW_FORM_RE = /^일반 DB 분배 RAW_\d{4}_\d{2}_\.xlsx$/;
+function rawFormName(names, distDate) {
+  const want = '일반 DB 분배 RAW_' + String(distDate || '').slice(0, 7).replace('-', '_') + '_.xlsx';
+  const forms = names.filter(n => RAW_FORM_RE.test(n)).sort();
+  return forms.includes(want) ? want : forms[forms.length - 1] || null;
+}
+async function downloadRawForm() {
+  if (!S.fsRoot) { toast('먼저 공용폴더를 연결해 주세요'); return; }
+  const name = rawFormName(await M.fsaccess.listFiles(S.fsRoot, U.DIST_DIR), S.distDate);
+  if (!name) { toast('공용폴더 00 DB_분배에 RAW 양식(일반 DB 분배 RAW_YYYY_MM_.xlsx)이 없어요'); return; }
+  downloadBlob(await M.fsaccess.readFile(S.fsRoot, U.DIST_DIR + '/' + name), name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  toast(name + '을 내려받았어요');
+}
+UI_INIT.push(() => { $('#btnRawForm').onclick = () => { downloadRawForm().catch(e => { console.error(e); toast('RAW 양식을 받지 못했어요: ' + e.message); }); }; });

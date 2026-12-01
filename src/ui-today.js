@@ -153,6 +153,8 @@ function checklistHtml(c) {
   rows.push(ck(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName ? esc(S.talkisName) + ' · 분배일 행 ' + S.talkisRows.length + '개' + (OC.isOutputTalkis(S.talkisName) ? ' <span class="tag warn">결과 파일(로우 광고비)의 ' + esc(S.talkisSheet) + ' 시트</span>' : '') : '올려 주세요'));
   const rosterSrc = S.rosterName ? (T.files.roster && T.files.roster.name === S.rosterName ? '올린 파일' : '공용폴더') : '';
   rows.push(ck(S.rosterName ? true : 'opt', '근태', S.rosterName ? esc(S.rosterName) + ' (' + rosterSrc + ')' : '없으면 기준표 그룹으로 소속을 정해요'));
+  const hol = holidayNow() ? holidayPrevNow() : null;
+  if (hol) { rows.push(ck(true, '이전계약', '휴일 근무: ' + esc(holidayText(hol)) + ' = ' + hol.total + '건')); return table(['', '입력', '파일·출처'], rows); }
   const prevDetail = S.prev ? '고객관리 ' + esc(S.prev.days.map(d => d.date.slice(5)).join(', ')) + ' · 요청 ' + esc(requestedPrev()) + '건'
     : (T.prevError ? '계산하지 못했어요 <button class="ghost small" data-prevretry="1">다시</button>' : S.fsRoot ? (T.prevTried === S.distDate ? '공용폴더에서 계산하는 중…' : '아직 계산 전') : '공용폴더를 연결하면 저절로 계산해요');
   rows.push(ck(!!S.prev, '이전계약', prevDetail));
@@ -161,11 +163,21 @@ function checklistHtml(c) {
 function numbersHtml(c, prev) {
   const card = (k, v, sub) => '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="k">' + sub + '</div>' : '') + '</div>';
   const t = c && c.agg && (c.rows.length || c.aftRows.length) ? c.agg.totals : null;
-  const f = prev && prev.src === 'calc' ? prev.exp.final : null; // 분배표에 붙어 있던 지난 값은 보여 주지 않는다
+  const f = prev && (prev.src === 'calc' || prev.src === 'holiday') ? prev.exp.final : null; // 분배표에 붙어 있던 지난 값은 보여 주지 않는다
   const prevSum = f ? f.뇌새김 + f.제2외국어 + f.톡이즈 : null;
   return '<div class="cards">' +
     card('뇌새김 광고비', t ? won(t.일반) : '-') + card('제2외국어(실제) 광고비', t ? won(t.제2외국어실제) : '-') + card('톡이즈 광고비', t ? won(t.톡이즈) : '-') +
     card('이전계약 합계', f ? prevSum.toFixed(2) : '-', f ? '뇌새김 ' + f.뇌새김.toFixed(2) + ' · 제2외국어 ' + f.제2외국어.toFixed(2) + ' · 톡이즈 ' + f.톡이즈.toFixed(2) : '') + '</div>';
+}
+// 합계 맞추기·휴일 근무 줄(2026-12-01 사용자 요청): ③ [세 브랜드 합계 한꺼번에 맞추기]와 같은 버튼, 휴일 근무 칸
+function prevRowHtml(v) {
+  const auto = holidayAuto(), on = holidayNow();
+  return '<div class="row">' +
+    '<button id="btnTodayFit"' + (v ? '' : ' disabled') + '>세 브랜드 합계 한꺼번에 맞추기</button>' +
+    (T.fitMsg ? '<span class="help">' + esc(T.fitMsg) + '</span>' : '') +
+    '<label><input type="checkbox" id="chkHoliday"' + (on ? ' checked' : '') + '> 휴일 근무 (이전계약 = 브랜드별 출근자 ÷ 2)</label>' +
+    '<span class="help">' + (auto ? '토·일·공휴일이라 저절로 켜져요' : '평일이라 저절로 꺼져요') + (on !== auto ? ' · 오늘은 직접 바꿨어요' : '') + '</span>' +
+    '</div>';
 }
 function problemsHtml(c, v) {
   const um = c ? U.unmatchedSummary(c.priced, c.aftRows) : { count: 0 };
@@ -173,7 +185,7 @@ function problemsHtml(c, v) {
   const list = OC.problems({
     distDate: S.distDate, idMapCount: S.idMap.length, hasPost: !!effectivePost(), hasBooking: S.slots.length > 0,
     planName: S.planName, rawName: S.rawName, talkisName: S.talkisName, talkisRows: S.talkisRows.length,
-    hasPrev: !!S.prev, connected: !!S.fsRoot, prevError: T.prevError,
+    hasPrev: !!S.prev || holidayNow(), connected: !!S.fsRoot, prevError: T.prevError,
     newHire: nh.blocked ? nh.text : '', unmatched: um.count ? um.text : '',
     planDate: S.planName ? U.planDateWarning(S.planName, S.distDate) : '',
     rawDate: S.rawName ? OC.dateMismatch('RAW', S.rawName, S.distDate) : '',
@@ -236,6 +248,7 @@ async function renderToday() {
   try { v = coeffNow(); } catch (e) { console.error(e && e.message); }
   $('#todayChecks').innerHTML = checklistHtml(c);
   $('#todayNumbers').innerHTML = numbersHtml(c, v ? v.prev : (S.prev ? coeffPrev() : null));
+  $('#todayPrevRow').innerHTML = prevRowHtml(v);
   $('#todayProblems').innerHTML = problemsHtml(c, v);
   renderTodayInflow(c);
   $('#todayCoeffBox').innerHTML = coeffBoxHtml(v);
@@ -309,4 +322,19 @@ UI_INIT.push(() => {
     if (d.goto) { const [name, sub] = d.goto.split('|'); showTab(name); if (sub) showSub(sub); window.scrollTo(0, 0); }
   });
   UI_DATE_RESET.push(() => { T.prevError = ''; T.log = null; $('#todayFileResult').innerHTML = ''; });
+});
+
+UI_INIT.push(() => {
+  $('#todayPrevRow').addEventListener('click', ev => {
+    if (!ev.target.closest('#btnTodayFit')) return;
+    const msgs = onFit('all') || {};
+    T.fitMsg = Object.entries(msgs).map(([b, t]) => b + ' ' + t).join(' · ');
+    rerender();
+  });
+  $('#todayPrevRow').addEventListener('change', ev => {
+    if (ev.target.id !== 'chkHoliday') return;
+    T.fitMsg = '';
+    setHoliday(ev.target.checked).catch(e => toast(e.message));
+  });
+  UI_DATE_RESET.push(() => { T.fitMsg = ''; });
 });

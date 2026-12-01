@@ -26,6 +26,9 @@ nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 24px 0; }
 nav button { font: inherit; font-size: 14px; padding: 6px 16px; border: 1px solid var(--line); border-bottom: none; border-radius: 10px 10px 0 0; background: #e9edf3; color: var(--sub); cursor: pointer; }
 nav button.on { background: var(--card); color: var(--pri); font-weight: 700; }
 nav .navsep { align-self: center; margin: 0 4px 0 14px; color: var(--sub); font-size: 12px; }
+.toplinks { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.btnlink { display: inline-block; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; color: inherit; text-decoration: none; font-size: 13px; background: var(--card); }
+.btnlink:hover { border-color: var(--sub); }
 .toprow { flex-basis: 100%; display: flex; gap: 12px; align-items: stretch; }
 .toprow .todaydrop { flex: 1; margin: 0; padding: 8px 14px; justify-content: flex-start; }
 .toprow .todaydrop strong { font-size: 14px; }
@@ -107,6 +110,7 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
   <label>분배일 <input type="date" id="distDate"></label>
   <div class="folder"><span id="folderStatus">공용폴더 연결 안 됨 (Y: 드라이브의 700_영업관리실 폴더를 골라요)</span> <button class="ghost small" id="btnFolder">공용폴더 연결</button></div>
   <span class="tag">고객 정보는 이 컴퓨터 밖으로 나가지 않아요</span>
+  <div class="toplinks"><button class="ghost small" id="btnRawForm">RAW 양식 받기</button><a class="btnlink" href="help.html" target="_blank" rel="noopener">사용설명서</a></div>
   <!-- 어느 탭에서나: 파일 올리기 하나, 결과 파일 만들기 하나(2026-12-01 사용자 요청) -->
   <div class="toprow">
     <div class="filebox todaydrop" id="todayDrop">
@@ -136,6 +140,7 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
     <h3>확인</h3>
     <div id="todayChecks"></div>
     <div id="todayNumbers"></div>
+    <div id="todayPrevRow"></div>
     <div id="todayProblems"></div>
     <div id="todayInflow"><div id="todayInflowMsg"></div><div id="todayAlloc"></div></div>
     <details id="todayCoeff"><summary>계수 조정</summary><div id="todayCoeffBox"></div></details>
@@ -335,7 +340,7 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
       <p class="help">칸을 비우면 기본값을 씁니다.</p>
       <div class="grid2" id="settingsForm"></div>
       <h3>공휴일</h3>
-      <p class="help">한 줄에 하나씩 <b>YYYY-MM-DD | 쉬는 까닭</b>으로 넣어요(까닭은 빼도 돼요). 공휴일 정가는 주말 정가로 봅니다.</p>
+      <p class="help">한 줄에 하나씩 <b>YYYY-MM-DD | 쉬는 까닭</b>으로 넣어요(까닭은 빼도 돼요). 공휴일 정가는 주말 정가로 봅니다. 분배일이 토·일이거나 여기 넣은 날이면 오늘 작업의 [휴일 근무]가 저절로 켜져 이전계약이 브랜드별 출근자 ÷ 2가 돼요.</p>
       <textarea id="setHolidays" rows="6" placeholder="2026-12-25 | 성탄절"></textarea>
       <h3>보고 이름</h3>
       <p class="help">분배표 분류명 행(J열부터, 오늘 파일은 95행) 글자를 분배 현황 보고에 쓸 이름으로 바꿔요. 한 줄에 하나씩 <b>분류명 | 보고 이름</b>으로 넣어요.
