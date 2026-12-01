@@ -100,10 +100,10 @@
     ['japer 하위', '일본어 하위(3~5계열)'], ['일TB 하위', '일본어 하위(3~5계열)'],
     ['jauni', '유니클로'], ['JLPT', 'JLPT'], ['JLPT 상위', 'JLPT'], ['JLPT 하위', 'JLPT'],
     ['브검', '브랜드 검색'], ['브랜드 검색 + ML 0계열', '브랜드 검색+0계열'], ['브검 + ML 0계열', '브랜드 검색+0계열'],
-    ['더위크 타임보드', '더위크 타임보드'],
     ['ML 0계열', '0계열'], ['0계열', '0계열'], ['ML 1계열', '1계열'], ['1계열', '1계열'], ['ML 2계열', '2계열'], ['2계열', '2계열'],
     ['ML 2-5계열', '2~5계열'], ['ML 3계열', '3계열'], ['3계열', '3계열'], ['ML 4계열', '4계열'], ['4계열', '4계열'],
     ['ML 5계열', '5계열'], ['5계열', '5계열'], ['ML 6계열', '6계열'], ['6계열', '6계열'],
+    ['더위크 타임보드', '더위크 타임보드'], // 일반 줄 맨 뒤 항목
     ['톡이즈', '톡이즈'], ['오후 일반', '오후 일반'],
   ];
   const nameKey = v => txt(v).replace(/\s+/g, '').toLowerCase();
@@ -431,19 +431,13 @@
     }).filter(s => s.rep || s.repPm);
   }
 
-  // 타임보드·스페셜 같은 슬롯 DB는 일반 줄에 넣지 않고 그룹 줄을 따로 쓴다('W그룹 더위크 타임보드 8개', 2026-12-01 사용자 요청)
-  const isSlotName = n => /타임보드|스페셜/.test(n);
-  // 오전 그룹 줄(여러 줄일 수 있다). 항목은 분류명 행 글자를 보고 이름으로 바꿔 더한 것.
+  // 오전 그룹 줄. 항목은 분류명 행 글자를 보고 이름으로 바꿔 더한 것.
+  // 타임보드도 일반 줄 안의 항목으로 쓴다('W그룹 일반 24개 → …, 더위크 타임보드 : 8개', 2026-12-01 사용자 확인)
   function groupLine(s, cols, table, distDate) {
     const total = sum(s.rep), lab = groupLabel(s, distDate);
     if (s.brand === '톡이즈') return lab + ' 일반 ' + total + '개 → 톡이즈 : 계열 랜덤 ' + s.rep[0] + '개';
-    const items = itemsOf(s.rep, cols.am, table, false);
-    const slots = items.filter(([k]) => isSlotName(k)), gen = items.filter(([k]) => !isSlotName(k));
-    const genTotal = total - sum(slots.map(x => x[1]));
-    const L = [];
-    if (genTotal > 0) L.push(lab + ' 일반 ' + genTotal + '개' + (gen.length ? ' → ' + gen.map(([k, v]) => k + ' : ' + v + '개').join(', ') : ''));
-    for (const [k, v] of slots) L.push(lab + ' ' + k + ' ' + v + '개');
-    return L.join('\n');
+    const parts = itemsOf(s.rep, cols.am, table, false).map(([k, v]) => k + ' : ' + v + '개');
+    return lab + ' 일반 ' + total + '개' + (parts.length ? ' → ' + parts.join(', ') : '');
   }
 
   function brandTotals(persons, field) {
