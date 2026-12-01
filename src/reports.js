@@ -495,21 +495,39 @@
   // 오후 추가 분배 보고 두 개: added(그룹별 오후 줄 + 추가 총량), recap(그룹별 오전+오후와 하루 총량). 오후 배분이 없으면 null.
   // 오후 줄은 그룹마다 한 줄. 오후 항목(보고 이름)이 하나면 'W그룹 오후 일반 7개'(이름에 '오후'가 없으면 앞에 붙임),
   // 여럿이면 오전 줄처럼 'W그룹 오후 8개 → 오후 일반 : 3개, 6계열 : 5개'.
+  // 12/01부터 뇌새김 영어·톡이즈는 사람마다 다르게(차등) 분배해서 오후 줄은 오후 DB를 받은 사람들의 평균(반올림)으로 쓴다(2026-12-01 사용자 결정).
+  // 제2외국어는 그대로 대표값(출근자 최빈).
+  const AVG_PM_FROM = '2026-12-01';
+  const usesAvgPm = (s, distDate) => !!distDate && distDate >= AVG_PM_FROM && (s.brand === '뇌새김' || s.brand === '톡이즈');
+  // 반환 {vec(열별 평균, 반올림 전), n(사람별 오후 합의 평균 반올림)}. 받은 사람이 없으면 n 0
+  function avgPm(list) {
+    const got = list.filter(p => sum(p.pm || []) > 0);
+    if (!got.length) return { vec: [], n: 0 };
+    const len = Math.max(...got.map(p => p.pm.length)), vec = [];
+    for (let i = 0; i < len; i++) vec.push(got.reduce((t, p) => t + (p.pm[i] || 0), 0) / got.length);
+    return { vec, n: Math.round(got.reduce((t, p) => t + sum(p.pm), 0) / got.length) };
+  }
+  // 그룹의 오후 줄 값: {vec, n}
+  function pmOf(s, persons, distDate) {
+    if (usesAvgPm(s, distDate)) return avgPm(persons.filter(p => p.group === s.group));
+    return { vec: s.repPm || [], n: sum(s.repPm || []) };
+  }
+
   function afternoonReports({ persons, names, distDate }) {
     const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
     if (brandSum(pm) <= 0) return null;
     const sums = groupSummary(persons), cols = colsOf(persons), table = nameTable(names);
     const A = [];
     for (const s of sums) {
-      const n = sum(s.repPm || []);
+      const { vec, n } = pmOf(s, persons, distDate);
       if (n <= 0) continue;
-      const items = itemsOf(s.repPm, cols.pm, table, true), lab = groupLabel(s, distDate);
+      const items = itemsOf(vec, cols.pm, table, true).map(([k, v]) => [k, Math.round(v)]).filter(([, v]) => v > 0), lab = groupLabel(s, distDate);
       if (items.length === 1 && items[0][1] === n) A.push(lab + ' ' + (/오후/.test(items[0][0]) ? items[0][0] : '오후 ' + items[0][0]) + ' ' + n + '개');
       else A.push(lab + ' 오후 ' + n + '개' + (items.length ? ' → ' + items.map(([k, v]) => k + ' : ' + v + '개').join(', ') : ''));
     }
     A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     const R = ['추가 분배로 인한 금일 분배 현황 재보고 드립니다.', ''];
-    for (const s of sums) { const n = sum(s.rep || []) + sum(s.repPm || []); if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개'); }
+    for (const s of sums) { const n = sum(s.rep || []) + pmOf(s, persons, distDate).n; if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개'); }
     const fin = { 뇌새김: am.뇌새김 + pm.뇌새김, 제2외국어: am.제2외국어 + pm.제2외국어, 톡이즈: am.톡이즈 + pm.톡이즈 };
     R.push('', '총 ' + comma(brandSum(fin)) + '개(' + brandText(fin) + ') 분배 완료 되었습니다.');
     return { added: A.join('\n'), recap: R.join('\n') };

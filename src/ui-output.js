@@ -313,7 +313,7 @@ async function renderReport() {
     const sum = a => (a || []).reduce((s, x) => s + x, 0);
     $('#groupBox').innerHTML = '<h4>그룹별 대표 배분</h4>' + table(['그룹', '브랜드', { t: '대표 오전', cls: 'n' }, { t: '대표 오후', cls: 'n' }, { t: '대표와 다른 사람', cls: 'n' }],
       gs.map(g => '<tr class="' + (g.outliers ? 'check' : '') + '"><td>' + esc(g.label) + '</td><td>' + esc(g.brand) + '</td><td class="n">' + sum(g.rep) + '</td><td class="n">' + sum(g.repPm) + '</td><td class="n">' + (g.outliers ? g.outliers + '명' : '-') + '</td></tr>')) +
-      '<p class="help">대표와 다른 사람은 반차 등으로 배분이 다른 상담원이에요. 보고에는 대표값을 씁니다.</p>';
+      '<p class="help">대표와 다른 사람은 반차 등으로 배분이 다른 상담원이에요. 보고에는 대표값을 쓰고, 뇌새김 영어·톡이즈 오후 줄만 오후 DB를 받은 사람들의 평균(반올림)을 써요.</p>';
   }
   saveDay({ slotLabel }).catch(console.error);
 }
