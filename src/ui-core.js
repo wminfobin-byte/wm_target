@@ -151,7 +151,7 @@ async function connectFolder() {
   try { const h = await M.fsaccess.connect(); if (h) { S.fsRoot = h; S.fsPending = null; await afterFolder(); } }
   catch (e) { alert(e.message); }
 }
-// ---------- 설정 동기화(공용폴더 00 DB_분배/_도구설정) ----------
+// ---------- 설정 동기화(공용폴더 00 DB_분배/_자동백업) ----------
 const syncPath = () => U.DIST_DIR + '/' + M.sync.DIR + '/' + M.sync.FILE;
 const syncTime = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 async function syncMeta() { return (await M.store.get('settings', M.sync.META_KEY)) || null; }
@@ -199,6 +199,7 @@ async function afterFolder() {
   renderSyncStatus().catch(() => {});
   S.dailyFor = null;
   try { await refreshDailyBoxes(); } catch (e) { console.error(e); }
+  if (typeof autoLoadDayFiles === 'function') autoLoadDayFiles().catch(e => console.error(e));
   if (!S.roster.length) { try { await loadRosterFromFolder(); } catch (e) { console.warn(e); } }
   rerender();
 }
@@ -319,6 +320,7 @@ async function setDistDate(date, byUser) {
   await loadPrevDay();
   try { await refreshDailyBoxes(); } catch (e) { console.error(e); }
   rerender();
+  if (typeof autoLoadDayFiles === 'function') autoLoadDayFiles().catch(e => console.error(e)); // 새 분배일 일자 폴더의 분배표·RAW
 }
 // 창에 다시 들어왔을 때 날짜가 바뀌었고 분배일을 직접 바꾼 적이 없으면 오늘로 바꿀지 묻는다
 function onWindowFocus() {

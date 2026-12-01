@@ -63,6 +63,46 @@ async function onTodayFiles(fileList) {
   rerender();
 }
 
+// ---------- 그날 파일을 공용폴더 일자 폴더에서 저절로(2026-12-01 사용자 요청) ----------
+// 새로고침하거나 다른 PC에서 열어도 그날 올렸던 분배표·RAW가 다시 들어오게. 고객 정보가 든 파일은 브라우저에 저장하지 않고
+// 공용폴더 일자 폴더(00 DB_분배/YYMMDD)에서 다시 읽는다. 이미 올린 종류는 건드리지 않는다.
+//   분배표: 결과 파일(_광고비)이 있으면 그것(고친 계수가 들어 있다), 없으면 원본
+//   톡이즈: 톡이즈_DB분배가 있으면 그것, 없으면 결과 파일(로우 광고비)의 톡이즈 자동 시트
+async function autoLoadDayFiles() {
+  if (!S.fsRoot || T.busy) return;
+  const date = S.distDate;
+  let dir, names;
+  try {
+    const folder = U.pickDayFolder(await M.fsaccess.listDirs(S.fsRoot, U.DIST_DIR), date); // 토요일은 YYMMDD_토요
+    if (!folder) return; // 일자 폴더가 아직 없음
+    dir = U.DIST_DIR + '/' + folder;
+    names = await M.fsaccess.listFiles(S.fsRoot, dir);
+  } catch (e) { return; }
+  const pick = {
+    plan: l => l.find(n => /광고비/.test(n)) || l[l.length - 1],
+    raw: l => l.find(n => /^일반 DB 분배 RAW_\d{4}_\d{2}_\d{2}\.xlsx$/.test(n)) || l[l.length - 1],
+    talkis: l => l.find(n => !OC.isOutputTalkis(n)) || l[l.length - 1],
+  };
+  const loaded = [];
+  for (const kind of ['raw', 'talkis', 'plan']) {
+    if (currentName(kind)) continue;
+    const list = U.pickDaily(names, kind);
+    if (!list.length) continue;
+    const name = pick[kind](list);
+    try {
+      const buf = await M.fsaccess.readFile(S.fsRoot, dir + '/' + name);
+      if (S.distDate !== date || currentName(kind)) return; // 그 사이 분배일이 바뀌었거나 직접 올렸으면 그만
+      await loadKind({ kind, name, buf });
+      loaded.push({ kind, name, by: 'folder', at: Date.now() });
+    } catch (e) { console.warn('일자 폴더 파일을 읽지 못했어요', name, e); }
+  }
+  if (!loaded.length) return;
+  T.files = OC.applyLoaded(T.files, loaded);
+  T.log = { loaded, notes: [], from: dir.split('/').pop() };
+  renderTodayLog();
+  rerender();
+}
+
 // ---------- 맨 위 줄: 쓰고 있는 입력 한눈에, 탭 안 '쓰는 파일' 줄 ----------
 function renderTop() {
   const tag = (ok, label, title) => '<span class="tag ' + (ok === true ? 'ok' : ok === 'opt' ? '' : 'bad') + '" title="' + esc(title || '') + '">' + (ok === true ? '✓ ' : '') + esc(label) + '</span>';
@@ -84,7 +124,7 @@ function renderTop() {
 function renderTodayLog() {
   const l = T.log;
   if (!l) { $('#todayLog').innerHTML = ''; return; }
-  const ok = l.loaded.map(x => '<div>✓ ' + esc(OC.KINDS[x.kind].label) + ': ' + esc(x.name) + (x.by === 'content' ? ' <span class="tag">내용으로 알아봄</span>' : '') + (x.kind === 'talkis' && OC.isOutputTalkis(x.name) ? ' <span class="tag warn">결과 파일의 톡이즈 자동 시트를 씀</span>' : '') + '</div>').join('');
+  const ok = (l.from ? '<div>공용폴더 ' + esc(l.from) + ' 폴더에서 그날 파일을 다시 불러왔어요</div>' : '') + l.loaded.map(x => '<div>✓ ' + esc(OC.KINDS[x.kind].label) + ': ' + esc(x.name) + (x.by === 'content' ? ' <span class="tag">내용으로 알아봄</span>' : '') + (x.kind === 'talkis' && OC.isOutputTalkis(x.name) ? ' <span class="tag warn">결과 파일의 톡이즈 자동 시트를 씀</span>' : '') + '</div>').join('');
   const bad = l.notes.map(x => '<div>' + esc(x.name) + ' · ' + esc(x.note) + '</div>').join('');
   $('#todayLog').innerHTML = (ok ? '<div class="msg ok">' + ok + '</div>' : '') + (bad ? '<div class="msg warn">' + bad + '</div>' : '');
 }
