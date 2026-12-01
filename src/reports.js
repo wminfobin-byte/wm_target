@@ -87,6 +87,62 @@
     const keys = names.map(canon);
     return AM_CANON.map(k => keys.reduce((a, x, j) => (x === k ? a.concat(j) : a), []));
   }
+  // 보고 이름표: 분류명 행 글자 → 보고에 쓰는 이름(2026-12-01 사용자 결정). 같은 이름을 준 열은 그룹마다 더해 한 항목으로 쓴다.
+  // 순서도 이 표 순서(처음 나오는 자리)를 따른다. ⑤ 설정의 '보고 이름'이 같은 글자를 덮어쓰거나 새 글자를 더한다.
+  // 표에 없는 글자는 보고에 넣지 않고 경고한다(이상한 코드가 보고에 그대로 나가지 않게). 'N시 …' 오후 슬롯 열은 글자 그대로 쓴다.
+  const DEFAULT_NAMES = [
+    ['O_HP_IN', '홈페이지'], ['shp_in', '홈페이지'], ['CHP_IN', '홈페이지'], ['fhp_in', '홈페이지'], ['jhp_in', '홈페이지'],
+    ['hp_in', '홈페이지'], ['홈페이지', '홈페이지'], ['제2외 홈피', '홈페이지'],
+    ['esper 상위', '스페인어 상위(0~2계열)'], ['esper 하위', '스페인어 하위(3~5계열)'],
+    ['중국어 상위', '중국어 상위(0~2계열)'], ['중국어 하위', '중국어 하위(3~5계열)'],
+    ['frper 상위', '프랑스어 상위(0~2계열)'], ['frper 하위', '프랑스어 하위(3~5계열)'],
+    ['japer 상위', '일본어 상위(0~2계열)'], ['일TB 상위', '일본어 상위(0~2계열)'],
+    ['japer 하위', '일본어 하위(3~5계열)'], ['일TB 하위', '일본어 하위(3~5계열)'],
+    ['jauni', '유니클로'], ['JLPT', 'JLPT'], ['JLPT 상위', 'JLPT'], ['JLPT 하위', 'JLPT'],
+    ['브랜드 검색 + ML 0계열', '브랜드 검색+0계열'],
+    ['ML 0계열', '0계열'], ['0계열', '0계열'], ['ML 1계열', '1계열'], ['1계열', '1계열'], ['ML 2계열', '2계열'], ['2계열', '2계열'],
+    ['ML 2-5계열', '2~5계열'], ['ML 3계열', '3계열'], ['3계열', '3계열'], ['ML 4계열', '4계열'], ['4계열', '4계열'],
+    ['ML 5계열', '5계열'], ['5계열', '5계열'], ['ML 6계열', '6계열'], ['6계열', '6계열'],
+    ['톡이즈', '톡이즈'], ['오후 일반', '오후 일반'],
+  ];
+  const nameKey = v => txt(v).replace(/\s+/g, '').toLowerCase();
+  // extra: [[글자, 보고 이름]] (설정). 반환 {get(글자) → 이름|null, rank(이름) → 순서}
+  function nameTable(extra) {
+    const map = new Map(), order = [];
+    // 기본표 자리에 덮어쓴 표로 만든다(이름을 바꾼 항목도 원래 분류명 자리 순서를 따른다)
+    for (const [k, v] of effectiveNames(extra)) {
+      const name = txt(v);
+      if (!nameKey(k) || !name) continue;
+      map.set(nameKey(k), name);
+      if (!order.includes(name)) order.push(name);
+    }
+    return { get: k => map.get(nameKey(k)) || null, rank: n => { const i = order.indexOf(n); return i < 0 ? order.length : i; } };
+  }
+  // '분류명 | 보고 이름' 줄 글 → {pairs, bad}
+  function parseNames(text) {
+    const pairs = [], bad = [];
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const bar = line.indexOf('|');
+      const k = bar < 0 ? '' : line.slice(0, bar).trim(), v = bar < 0 ? '' : line.slice(bar + 1).trim();
+      if (!k || !v) { bad.push(line); continue; }
+      pairs.push([k, v]);
+    }
+    return { pairs, bad };
+  }
+  // 설정 화면용: 기본표에 저장값을 덮어쓴 전체 표(기본 순서, 새 글자는 뒤)
+  function effectiveNames(saved) {
+    const out = DEFAULT_NAMES.map(p => p.slice());
+    for (const [k, v] of saved || []) {
+      const i = out.findIndex(p => nameKey(p[0]) === nameKey(k));
+      if (i < 0) out.push([k, v]); else out[i] = [out[i][0], v];
+    }
+    return out;
+  }
+  // 저장용: 기본표와 다른 줄만(기본표가 바뀌어도 사용자가 고친 줄만 남는다)
+  const savedNames = pairs => (pairs || []).filter(([k, v]) => !DEFAULT_NAMES.some(([dk, dv]) => nameKey(dk) === nameKey(k) && dv === v));
+  const formatNames = pairs => (pairs || []).map(([k, v]) => k + ' | ' + v).join('\n');
   const colLetter = i => layout.colLetter(i);
   const label = v => (typeof v === 'string' ? v.trim() : ''); // 분류명은 글자만(96행 BV·BW의 합계 숫자는 뺀다)
 
@@ -125,11 +181,7 @@
     const amNames = [];
     for (let c = COL_AM; c <= amEnd; c++) amNames.push(name(c));
     const amMap = amMapOf(amNames);
-    const warnings = [];
-    amNames.forEach((n, j) => {
-      const x = canon(n);
-      if (!AM_CANON.includes(x) && !AM_QUIET.includes(x)) warnings.push("오전 분류명 '" + n + "'(" + colLetter(COL_AM + j) + '열)은 분배 현황 보고 항목에 없어 그룹 합계에만 들어가요.');
-    });
+    const warnings = []; // 보고 이름표에 없는 분류명은 reportIssues가 알린다(설정 이름표를 알아야 해서)
 
     // 오후 블록: 빈 칸 뒤 첫 분류명부터 개인당 총계 앞 마지막 분류명까지
     let colPm = -1, pmEnd = -1;
@@ -152,7 +204,11 @@
       for (let i = 0; i < amN; i++) am.push(num(row[COL_AM + i]));
       for (let i = 0; i < pmN; i++) pm.push(num(row[colPm + i]));
       for (const c of unlabeled) if (num(row[c])) stray.add(c);
-      if (amBlank > amEnd && num(row[amBlank])) strayAm.add(amBlank);
+      if (amBlank > amEnd && num(row[amBlank])) {
+        // 12/01처럼 빈 칸에 그 사람 오전 합계를 적어 둔 칸이면 분배가 아니라서 0으로 둔다(두 번 세지 않게)
+        if (num(row[amBlank]) === sum(am.slice(0, amN - 1))) am[amN - 1] = 0;
+        else strayAm.add(amBlank);
+      }
       persons.push({ group, att: txt(row[COL_G]), id: txt(row[colId]), am, pm });
     }
     if (strayAm.size) warnings.push('분류명이 없는 ' + [...strayAm].map(colLetter).join(', ') + '열(오전 블록 끝 빈 칸)에 분배 값이 있어 오전 그룹 합계에만 들어갔어요(항목 줄에는 없음).');
@@ -163,6 +219,12 @@
     const colNames = { am: [], pm: [] };
     for (let i = 0; i < amN; i++) colNames.am.push(name(COL_AM + i));
     for (let i = 0; i < pmN; i++) colNames.pm.push(name(colPm + i));
+    // 보고 문구가 분류명 행 글자로 항목을 만들 때 쓴다(열 글자는 경고용)
+    const cols = {
+      am: colNames.am.map((label, i) => ({ label, col: colLetter(COL_AM + i) })),
+      pm: colNames.pm.map((label, i) => ({ label, col: colLetter(colPm + i) })),
+    };
+    Object.defineProperty(persons, 'cols', { value: cols, enumerable: false });
     return { persons, colNames, pmFirst: colPm, warnings };
   }
 
@@ -298,20 +360,48 @@
     return g ? g.brand : null;
   }
 
-  // 항목 묶음: 기준표 오전 열 인덱스(J=0)
-  const ITEMS = {
-    뇌새김: [
-      ['홈페이지', [0]], ['일본어 상위(0~2계열)', [15]], ['일본어 하위(3~5계열)', [16]],
-      ['0계열', [17]], ['1계열', [18]], ['2계열', [19]], ['3계열', [20]], ['4계열', [21]], ['5계열', [22, 23]],
-    ],
-    제2외국어: [
-      ['홈페이지', [14, 11, 8, 5]], ['스페인어 상위(0~2계열)', [6]], ['스페인어 하위(3~5계열)', [7]],
-      ['중국어 상위(0~2계열)', [9]], ['중국어 하위(3~5계열)', [10]],
-      ['프랑스어 상위(0~2계열)', [12]], ['프랑스어 하위(3~5계열)', [13]],
-      ['일본어 상위(0~2계열)', [15, 2]], ['일본어 하위(3~5계열)', [16, 3]],
-      ['유니클로', [1]], ['JLPT', [4]],
-    ],
-  };
+  // 12/01 분배표부터 뇌새김 영어 그룹 글자 A·B·C를 보고에서는 W·N·H그룹으로 부른다(2026-12-01 사용자 결정)
+  const NEW_GROUP_FROM = '2026-12-01';
+  const NEW_GROUP_LABEL = { A: 'W그룹', B: 'N그룹', C: 'H그룹' };
+  const groupLabel = (g, distDate) => (distDate && distDate >= NEW_GROUP_FROM && NEW_GROUP_LABEL[g.group || g.key]) || g.label;
+
+  // 열 목록: persons.cols(분류명 행에서 읽음). 직접 만든 사람 목록이면 11/27 모양(오전 AM_LABELS, 오후는 모두 '오후 일반')
+  function colsOf(persons) {
+    if (persons.cols) return persons.cols;
+    const n = f => Math.max(0, ...persons.map(p => (p[f] || []).length));
+    return {
+      am: Array.from({ length: n('am') }, (_, i) => ({ label: AM_LABELS[i] || '', col: colLetter(COL_AM + i) })),
+      pm: Array.from({ length: n('pm') }, () => ({ label: '오후 일반', col: '' })),
+    };
+  }
+  // 한 열의 보고 이름. 오후 슬롯('13시 …')은 글자 그대로. 이름표에 없으면 null.
+  const reportName = (table, label, pm) => table.get(label) || (pm && /^\s*\d{1,2}\s*시/.test(label) ? txt(label) : null);
+
+  // 벡터를 보고 이름별로 더한다. 반환 [[이름, 개수]](이름표 순서, 0은 뺀다)
+  function itemsOf(vec, list, table, pm) {
+    const m = new Map();
+    list.forEach((c, i) => {
+      const v = (vec || [])[i] || 0;
+      if (!v) return;
+      const nm = reportName(table, c.label, pm);
+      if (!nm) return;
+      m.set(nm, (m.get(nm) || 0) + v);
+    });
+    return [...m.entries()].map(([k, v], i) => ({ k, v, i })).sort((a, b) => table.rank(a.k) - table.rank(b.k) || a.i - b.i).map(x => [x.k, x.v]);
+  }
+
+  // 보고에서 빠지는 열: 이름표에 없는 분류명인데 값이 있는 열. 반환 경고 문구 목록
+  function reportIssues({ persons, names }) {
+    const table = nameTable(names), cols = colsOf(persons), out = [];
+    for (const f of ['am', 'pm']) {
+      cols[f].forEach((c, i) => {
+        if (!c.label || reportName(table, c.label, f === 'pm')) return;
+        if (!persons.some(p => (p[f] || [])[i])) return;
+        out.push("분류명 '" + c.label + "'(" + c.col + "열)의 보고 이름이 없어 보고 항목에서 빠졌어요(합계에는 들어가요). ⑤ 설정 > 보고 이름에 '" + c.label + " | 보고 이름'으로 적어 주세요.");
+      });
+    }
+    return out;
+  }
 
   // 출근자 중 가장 흔한 벡터(같은 빈도면 합이 큰 쪽). 대표가 없으면 null.
   function representative(list, field) {
@@ -340,17 +430,12 @@
     }).filter(s => s.rep || s.repPm);
   }
 
-  // amMap: 11/27 오전 번호 → 실제 번호들(parsePersons가 persons.amMap에 붙인다). 없으면 번호 그대로.
-  function groupLine(s, amMap) {
-    const total = sum(s.rep);
-    if (s.brand === '톡이즈') return s.label + ' 일반 ' + total + '개 → 톡이즈 : 계열 랜덤 ' + s.rep[0] + '개';
-    const parts = [];
-    for (const [name, idx] of ITEMS[s.brand]) {
-      const at = amMap ? [].concat(...idx.map(i => amMap[i])) : idx; // amMap이 없으면(직접 만든 사람 목록) 번호 그대로
-      const n = sum(at.map(i => s.rep[i] || 0));
-      if (n > 0) parts.push(name + ' : ' + n + '개');
-    }
-    return s.label + ' 일반 ' + total + '개' + (parts.length ? ' → ' + parts.join(', ') : '');
+  // 오전 그룹 줄. 항목은 분류명 행 글자를 보고 이름으로 바꿔 더한 것.
+  function groupLine(s, cols, table, distDate) {
+    const total = sum(s.rep), lab = groupLabel(s, distDate);
+    if (s.brand === '톡이즈') return lab + ' 일반 ' + total + '개 → 톡이즈 : 계열 랜덤 ' + s.rep[0] + '개';
+    const parts = itemsOf(s.rep, cols.am, table, false).map(([k, v]) => k + ' : ' + v + '개');
+    return lab + ' 일반 ' + total + '개' + (parts.length ? ' → ' + parts.join(', ') : '');
   }
 
   function brandTotals(persons, field) {
@@ -365,12 +450,13 @@
   const brandSum = t => t.뇌새김 + t.제2외국어 + t.톡이즈;
 
   // 오전 분배 현황 보고. 오후 배분이 있으면 '추가 예정'과 최종 예상만 붙이고, 그룹별 오후 줄은 추가 분배 보고로 뺀다.
-  function distributionReport({ persons }) {
-    const sums = groupSummary(persons);
+  // names: 설정의 보고 이름 [[분류명, 보고 이름]], distDate: 분배일(그룹 이름 W·N·H 전환)
+  function distributionReport({ persons, names, distDate }) {
+    const sums = groupSummary(persons), cols = colsOf(persons), table = nameTable(names);
     const L = ['금일 분배 현황 보고 드립니다.', ''];
     for (const brand of BRANDS) {
       L.push('[' + brand + ']');
-      for (const s of sums) if (s.brand === brand && s.rep && sum(s.rep) > 0) L.push(groupLine(s, persons.amMap || null));
+      for (const s of sums) if (s.brand === brand && s.rep && sum(s.rep) > 0) L.push(groupLine(s, cols, table, distDate));
       L.push('');
     }
     const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
@@ -384,20 +470,28 @@
   }
 
   // 오후 추가 분배 보고 두 개: added(그룹별 오후 줄 + 추가 총량), recap(그룹별 오전+오후와 하루 총량). 오후 배분이 없으면 null.
-  function afternoonReports({ persons, afternoonLabel }) {
+  // 오후 줄은 그룹마다 한 줄. 오후 항목(보고 이름)이 하나면 'W그룹 오후 일반 7개'(이름에 '오후'가 없으면 앞에 붙임),
+  // 여럿이면 오전 줄처럼 'W그룹 오후 8개 → 오후 일반 : 3개, 6계열 : 5개'.
+  function afternoonReports({ persons, names, distDate }) {
     const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
     if (brandSum(pm) <= 0) return null;
-    const sums = groupSummary(persons);
-    const label = afternoonLabel || '오후 일반';
+    const sums = groupSummary(persons), cols = colsOf(persons), table = nameTable(names);
     const A = [];
-    for (const s of sums) { const n = sum(s.repPm || []); if (n > 0) A.push(s.label + ' ' + label + ' ' + n + '개'); }
+    for (const s of sums) {
+      const n = sum(s.repPm || []);
+      if (n <= 0) continue;
+      const items = itemsOf(s.repPm, cols.pm, table, true), lab = groupLabel(s, distDate);
+      if (items.length === 1 && items[0][1] === n) A.push(lab + ' ' + (/오후/.test(items[0][0]) ? items[0][0] : '오후 ' + items[0][0]) + ' ' + n + '개');
+      else A.push(lab + ' 오후 ' + n + '개' + (items.length ? ' → ' + items.map(([k, v]) => k + ' : ' + v + '개').join(', ') : ''));
+    }
     A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     const R = ['추가 분배로 인한 금일 분배 현황 재보고 드립니다.', ''];
-    for (const s of sums) { const n = sum(s.rep || []) + sum(s.repPm || []); if (n > 0) R.push(s.label + ' ' + n + '개'); }
+    for (const s of sums) { const n = sum(s.rep || []) + sum(s.repPm || []); if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개'); }
     const fin = { 뇌새김: am.뇌새김 + pm.뇌새김, 제2외국어: am.제2외국어 + pm.제2외국어, 톡이즈: am.톡이즈 + pm.톡이즈 };
     R.push('', '총 ' + comma(brandSum(fin)) + '개(' + brandText(fin) + ') 분배 완료 되었습니다.');
     return { added: A.join('\n'), recap: R.join('\n') };
   }
 
-  return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary };
+  return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary,
+    reportIssues, parseNames, formatNames, effectiveNames, savedNames, DEFAULT_NAMES };
 });

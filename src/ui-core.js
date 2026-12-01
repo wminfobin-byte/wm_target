@@ -332,6 +332,7 @@ function renderSettings() {
     '<div class="setting"><div>' + esc(name) + '<small>기본 ' + esc(d[k].toLocaleString('ko-KR')) + (note ? ' · ' + esc(note) : '') + '</small></div>' +
     '<input type="text" class="num" data-set="' + k + '" value="' + esc(S.saved[k] != null ? S.saved[k] : '') + '" placeholder="' + esc(d[k]) + '"></div>').join('');
   $('#setHolidays').value = U.formatHolidays(S.saved.holidays, S.saved.holidayNotes);
+  $('#setReportNames').value = M.reports.formatNames(M.reports.effectiveNames(S.saved.reportNames));
   const labels = Object.assign({}, d.productLabels, S.saved.productLabels || {});
   const rows = Object.keys(labels).map(code =>
     '<tr><td>' + esc(code) + '</td><td><input type="text" data-label="' + esc(code) + '" value="' + esc((S.saved.productLabels || {})[code] || '') + '" placeholder="' + esc(d.productLabels[code] || '') + '"></td></tr>');
@@ -353,7 +354,11 @@ async function saveSettings() {
   }
   const hol = U.parseHolidays($('#setHolidays').value);
   if (hol.bad.length) bad.push('공휴일: 날짜를 읽지 못한 줄이 있어요(YYYY-MM-DD | 까닭으로 넣어 주세요): ' + hol.bad.join(', '));
+  const rn = M.reports.parseNames($('#setReportNames').value);
+  if (rn.bad.length) bad.push('보고 이름: 읽지 못한 줄이 있어요(분류명 | 보고 이름으로 넣어 주세요): ' + rn.bad.join(', '));
   if (bad.length) { alert('저장하지 않았어요.\n' + bad.join('\n')); return; }
+  const rnSave = M.reports.savedNames(rn.pairs);
+  if (rnSave.length) out.reportNames = rnSave;
   if (hol.dates.length) out.holidays = hol.dates;
   if (Object.keys(hol.notes).length) out.holidayNotes = hol.notes;
   const labels = {};

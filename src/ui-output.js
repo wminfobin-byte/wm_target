@@ -302,8 +302,11 @@ async function renderReport() {
   if (!persons) {
     $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만들어요.</p>'; $('#pmBox').innerHTML = $('#groupBox').innerHTML = '';
   } else {
-    $('#distBox').innerHTML = outBox('outDist', M.reports.distributionReport({ persons }), '오전 분배 현황 보고');
-    const pm = M.reports.afternoonReports({ persons, afternoonLabel: $('#afternoonLabel').value.trim() || '오후 일반' });
+    const ro = { persons, names: S.saved.reportNames || [], distDate: S.distDate };
+    const issues = M.reports.reportIssues(ro);
+    $('#distBox').innerHTML = (issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '') +
+      outBox('outDist', M.reports.distributionReport(ro), '오전 분배 현황 보고');
+    const pm = M.reports.afternoonReports(ro);
     $('#pmBox').innerHTML = pm ? outBox('outPmAdd', pm.added, '추가 분배 보고') + outBox('outPmRecap', pm.recap, '분배 현황 재보고')
       : '<p class="help">분배표에 오후 배분이 없어 추가 분배 보고는 만들지 않았어요.</p>';
     const gs = M.reports.groupSummary(persons);
@@ -321,7 +324,7 @@ UI_INIT.push(() => {
   $('#slotLabel').addEventListener('input', () => { slotLabelTouched = true; });
   $('#slotLabel').addEventListener('change', RENDER.report);
   for (const [id] of AD_FIELDS) $('#' + id).addEventListener('input', () => { S.adTouched[id] = true; });
-  for (const id of ['#adNoe', '#adLang', '#adTalkis', '#afternoonLabel']) $(id).addEventListener('change', RENDER.report);
+  for (const id of ['#adNoe', '#adLang', '#adTalkis']) $(id).addEventListener('change', RENDER.report);
   UI_DATE_RESET.push(() => { slotLabelTouched = false; $('#slotLabel').value = ''; $('#adUnmatched').innerHTML = ''; });
   $('#statusMsg').addEventListener('change', ev => { if (ev.target.name === 'reportSrc') { S.reportSrc = ev.target.value; RENDER.report(); } });
   $('#btnAdFromExport').onclick = async () => { if (!(await fillAds(true))) alert('②에서 광고비를 아직 계산하지 않았어요.'); RENDER.report(); };

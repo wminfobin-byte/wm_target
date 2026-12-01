@@ -69,7 +69,8 @@
         if (!product) { warnings.push(col + '열 "' + label + '"의 상품을 알 수 없어 건너뜁니다.'); continue; }
         columns.push({ col, label, kind: 'slot', hour, product, slotKind: /스페셜/.test(label) ? 'sp' : 'tb' });
       } else if (hasValues(i)) {
-        warnings.push(col + '열 "' + label + '"은 오후 예상 열이 아니어서 건너뜁니다.');
+        // 11/30처럼 오후에 '홈페이지'·'ML 6계열' 같은 일반 DB 열을 따로 둔 날: 오후 일반과 같은 건당 단가로 센다
+        columns.push({ col, label, kind: 'general' });
       }
     }
 
