@@ -518,6 +518,21 @@
     if (!idx.length) return list.some(p => sum(p.pm || []) > 0);
     return list.some(p => idx.some(i => (p.pm || [])[i] > 0));
   }
+  // 추가 분배 보고에 쓰는 슬롯 이름: 'W그룹 12시 타임보드 + 오후 일반 10개'처럼 언어 괄호는 뺀다(2026-12-02 사용자 요청).
+  // ④에서 고른 이름이 있으면 그걸, 없으면 그룹이 받은 오후 'N시' 열 이름에서 'N시 타임보드'(스페셜이면 'N시 스페셜')를 만든다.
+  const stripLang = t => String(t).replace(/\s*\([^)]*\)/g, '').trim();
+  function slotName(s, persons, slotLabels) {
+    const sl = slotLabels && slotLabels[s.brand];
+    if (sl) return gotSlot(s, persons) ? [...new Set(String(sl).split(/\s*,\s*(?![^()]*\))/).map(stripLang).filter(Boolean))].join(', ') : '';
+    const pmCols = colsOf(persons).pm, list = persons.filter(p => p.group === s.group), out = [];
+    pmCols.forEach((c, i) => {
+      const m = HOUR_LABEL.exec(c.label || '');
+      if (!m || !list.some(p => ((p.pm || [])[i] || 0) > 0)) return;
+      const nm = m[0].replace(/\s+/g, '') + ' ' + (/스페셜|special/i.test(c.label) ? '스페셜' : '타임보드');
+      if (!out.includes(nm)) out.push(nm);
+    });
+    return out.join(', ');
+  }
   function afternoonReports({ persons, distDate, slotLabels }) {
     const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
     if (brandSum(pm) <= 0) return null;
@@ -526,8 +541,8 @@
     for (const s of sums) {
       const n = pmOf(s, persons, distDate);
       if (n <= 0) continue;
-      const sl = slotLabels && slotLabels[s.brand];
-      A.push(groupLabel(s, distDate) + ' ' + (sl && gotSlot(s, persons) ? sl + ' + ' : '') + '오후 일반 ' + n + '개');
+      const sl = slotName(s, persons, slotLabels);
+      A.push(groupLabel(s, distDate) + ' ' + (sl ? sl + ' + ' : '') + '오후 일반 ' + n + '개');
     }
     A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     const R = ['추가 분배로 인한 금일 분배 현황 재보고 드립니다.', ''];
