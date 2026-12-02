@@ -206,6 +206,46 @@
     out[42] = { f: packageFormula('T' + rn), v: r };
     return out;
   }
+  // RAW에 함께 쌓은 톡이즈 행 → '톡이즈' 시트 한 행(2026-12-01 사용자 요청, 주말처럼 톡이즈 파일 없이 RAW 하나로 올린 날).
+  // 톡이즈 시트: B 번호, C 유입일시, D 이름, E 연령대, F·G 전화, I 코드, M 제품(코드)타입, N 상담원(이름), O 광고비, P 고유값·Q 매체 수식.
+  // RAW: A 차수, B 순번, C 아이디, D 고객명, E 연령대, F~H 전화, I 유입일, K 제품(코드)타입, L 코드, N 브랜드.
+  // 톡이즈 시트 Q열(매체): 12월 양식에 든 수식 그대로(홈페이지·브검 없이 gfa·메타·카카오·gdn·당근·틱톡)
+  const TZ_MEDIA = [['gfa', ['gfa']], ['메타', ['facebook', 'insta', 'meta']], ['카카오', ['kakao']], ['gdn', ['gdn']], ['당근', ['daan']], ['틱톡', ['tiktok']]];
+  const tzSheetMedia = code => { const c = String(code == null ? '' : code).toLowerCase(); const hit = TZ_MEDIA.find(([, ks]) => ks.some(k => c.includes(k))); return hit ? hit[0] : ''; };
+  function tzSheetMediaFormula(ref) {
+    let f = '""';
+    for (let i = TZ_MEDIA.length - 1; i >= 0; i--) {
+      const [name, ks] = TZ_MEDIA[i];
+      const cond = ks.length === 1 ? 'COUNTIF(' + ref + ',"*' + ks[0] + '*")' : 'OR(' + ks.map(k => 'COUNTIF(' + ref + ',"*' + k + '*")').join(',') + ')';
+      f = 'IF(' + cond + ',"' + name + '",' + f + ')';
+    }
+    return f;
+  }
+  // 유입일 칸 값(엑셀 날짜 숫자·Date·글자) → 'YYYY-MM-DD'(고유값 미리 계산용, 엑셀이 다시 계산한다)
+  function ymdText(v) {
+    let d = null;
+    if (v instanceof Date) d = v;
+    else if (typeof v === 'number' && isFinite(v)) d = new Date(Math.round((v - 25569) * 86400000));
+    else if (v) { const m = /(\d{4})[-./](\d{1,2})[-./](\d{1,2})/.exec(String(v)); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0'); }
+    if (!d || isNaN(d)) return '';
+    const p2 = n => String(n).padStart(2, '0');
+    return typeof v === 'number' ? d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) : d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  }
+  function tzRawSpec(row, rn, st, name, rawSheetRows) {
+    const src = srcOf(row, rawSheetRows);
+    const out = [];
+    out[1] = cellValue(src[1]);
+    out[2] = src[8] != null && st.date != null ? { v: cellValue(src[8]), s: st.date } : cellValue(src[8]);
+    out[3] = cellValue(src[3]); out[4] = cellValue(src[4]); out[5] = cellValue(src[5]); out[6] = cellValue(src[6]);
+    out[8] = cellValue(src[11]);
+    out[12] = cellValue(src[10]);
+    out[13] = name;
+    out[14] = amount(row.target);
+    const q = tzSheetMedia(src[11]);
+    out[15] = { f: 'TEXT(C' + rn + ',"yyyy-mm-dd")&"톡이즈"&Q' + rn + '&"톡이즈"', v: ymdText(src[8]) + '톡이즈' + q + '톡이즈' };
+    out[16] = { f: tzSheetMediaFormula('I' + rn), v: q };
+    return out;
+  }
   // 톡이즈 오후 예상 행: H OB명, T 단가, AM 수량, AN 금액(11/27 손입력 모양)
   function tzAftSpec(row, name, st) {
     const v = amount(row.target), q = num(row.qty);
@@ -231,14 +271,13 @@
     if (!book.sheets['제2외국어 실제']) await xp.cloneSheet(book, '제2외국어', '제2외국어 실제', { after: '제2외국어' });
 
     const raw = { 일반: [], 제2외국어: [] }, aft = { 일반: [], 제2외국어: [], 톡이즈: [] };
-    const talkisRawIds = new Set();
-    let talkisRawN = 0;
+    // K열·N열이 톡이즈인 RAW 행과 소속이 톡이즈인 상담원의 RAW 행은 톡이즈 시트로(2026-12-01 사용자 요청)
+    const rawTalkis = [];
     for (const r of opts.raw || []) {
       const b = bundleOf(r);
-      if (b === '톡이즈') { talkisRawN++; if (r.consultantId) talkisRawIds.add(r.consultantId); }
+      if (r.brand === '톡이즈' || b === '톡이즈') { rawTalkis.push(r); continue; }
       raw[b === '제2외국어' ? '제2외국어' : '일반'].push(r);
     }
-    if (talkisRawN) warnings.push('소속이 톡이즈인 상담원의 RAW 행 ' + talkisRawN + '건을 일반 시트에 넣었습니다(광고비 집계는 톡이즈로 잡힘): ' + [...talkisRawIds].join(', '));
     const noName = (opts.talkis || []).filter(r => bundleOf(r) === null).length;
     if (noName) warnings.push('톡이즈 행 ' + noName + '건은 OB명으로 상담원을 찾지 못했습니다. 톡이즈 자동 AN열에는 넣었지만 광고비 집계에서는 빠집니다.');
     for (const r of opts.afternoon || []) {
@@ -277,6 +316,25 @@
     if (noAftName.size) warnings.push('오후 예상 톡이즈 이름 없음: ' + [...noAftName].join(', ') + ' (H열에 ID를 넣었습니다. AS 합계 SUMIFS에 잡히지 않습니다)');
     await xp.replaceRows(book, '톡이즈 자동', 2, tz, { keepCols: ['AS', 'AT', 'AU', 'AV'] });
 
+    // RAW에 함께 쌓은 톡이즈 행은 '톡이즈' 시트에. 상담원 이름은 그 시트 T(이름)·V(ID) 목록에서 찾고, 없으면 ID 매핑 이름.
+    let tzSheetSum = false;
+    if (rawTalkis.length) {
+      if (!book.sheets['톡이즈']) throw new Error('양식에 시트가 없습니다: 톡이즈');
+      const texts = await xp.sheetTexts(book, '톡이즈');
+      const listName = new Map();
+      texts.forEach((r, i) => { if (i >= 1 && r[19] && r[21]) listName.set(String(r[21]).trim(), String(r[19]).trim()); });
+      const notInList = new Set();
+      const specs = rawTalkis.map((r, i) => {
+        let name = listName.get(String(r.consultantId || '').trim());
+        if (!name) { notInList.add(r.consultantId || '(ID 없음)'); name = names.get(r.consultantId) || r.consultantId || ''; }
+        return tzRawSpec(r, 2 + i, st, name, opts.rawSheetRows);
+      });
+      await xp.replaceRows(book, '톡이즈', 2, specs, { keepCols: ['T', 'U', 'V', 'W'] });
+      tzSheetSum = true;
+      warnings.push('RAW에 함께 올린 톡이즈 행 ' + rawTalkis.length + '건을 톡이즈 시트에 넣었습니다.');
+      if (notInList.size) warnings.push('톡이즈 시트 오른쪽 상담원 목록(T·V열)에 없는 ID: ' + [...notInList].join(', ') + ' (N열에 ID 매핑 이름을 넣었습니다. W 합계에 잡히지 않을 수 있어요)');
+    }
+
     // 상담원별 합계 목록: 라벨이 있는 행의 수식이 정해진 모양과 다르면 고쳐 쓴다(같은 칸은 그대로 둔다).
     // 11월 양식 톡이즈 자동 AV25에는 SUMIF($N:$N,AS25,$O:$O) 오타가 있다. 손작업 파일에서는 SUMIFS로 고쳐 쓴다.
     const sumList = async (sheet, labelCol, col, mk) => {
@@ -293,6 +351,7 @@
     };
     for (const n of ['일반', '제2외국어', '제2외국어 실제']) await sumList(n, 'T', 'U', r => 'SUMIF($C:$C,T' + r + ',$O:$O)');
     await sumList('톡이즈 자동', 'AS', 'AV', r => 'SUMIFS($AN:$AN,$H:$H,$AS' + r + ')');
+    if (tzSheetSum) await sumList('톡이즈', 'T', 'W', r => 'SUMIF($N:$N,T' + r + ',$O:$O)');
 
     xp.markFullCalc(book);
     return xp.save(book);

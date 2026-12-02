@@ -474,7 +474,8 @@
 
   // 오전 분배 현황 보고. 오후 배분이 있으면 '추가 예정'과 최종 예상만 붙이고, 그룹별 오후 줄은 추가 분배 보고로 뺀다.
   // names: 설정의 보고 이름 [[분류명, 보고 이름]], distDate: 분배일(그룹 이름 W·N·H 전환)
-  function distributionReport({ persons, names, distDate }) {
+  // slotLabel: ④ 오후 슬롯 이름(예: '13시 타임보드(영어)'). 있으면 '추가로 오후에 13시 타임보드(영어) + 일반 DB 분배 예정입니다.'(2026-12-02 사용자 요청)
+  function distributionReport({ persons, names, distDate, slotLabel }) {
     const sums = groupSummary(persons), cols = colsOf(persons), table = nameTable(names);
     const L = ['금일 분배 현황 보고 드립니다.', ''];
     for (const brand of BRANDS) {
@@ -485,7 +486,7 @@
     const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
     L.push('총 ' + comma(brandSum(am)) + '개(' + brandText(am) + ') 분배 완료 되었습니다.');
     if (brandSum(pm) > 0) {
-      L.push('', '추가로 오후에 일반 DB 분배 예정입니다.', '');
+      L.push('', '추가로 오후에 ' + (slotLabel ? slotLabel + ' + ' : '') + '일반 DB 분배 예정입니다.', '');
       const fin = { 뇌새김: am.뇌새김 + pm.뇌새김, 제2외국어: am.제2외국어 + pm.제2외국어, 톡이즈: am.톡이즈 + pm.톡이즈 };
       L.push('금일 최종 예상 : ' + comma(brandSum(fin)) + '개(' + brandText(fin) + ') 입니다.');
     }
@@ -506,7 +507,18 @@
   // 그룹의 오후 줄 개수
   const pmOf = (s, persons, distDate) => usesAvgPm(s, distDate) ? avgPm(persons.filter(p => p.group === s.group)) : sum(s.repPm || []);
 
-  function afternoonReports({ persons, distDate }) {
+  // slotLabels: 브랜드별 오후 슬롯 이름 {뇌새김: '13시 타임보드(영어)', 제2외국어: '13시 타임보드(일본어)'}.
+  // 그 브랜드 그룹이 오후 슬롯 DB도 받았으면 'W그룹 13시 타임보드(영어) + 오후 일반 8개'(2026-12-02 사용자 요청, 영어 슬롯은 영어 그룹에만).
+  // 받았는지: 그룹 사람 중 누가 'N시 …' 분류명 오후 열에 값이 있으면. 오후 열에 'N시' 분류명이 하나도 없으면 오후 DB를 받은 그룹이면 받은 것으로 본다.
+  const HOUR_LABEL = /\d{1,2}\s*시/;
+  function gotSlot(s, persons) {
+    const pmCols = colsOf(persons).pm;
+    const idx = pmCols.map((c, i) => (HOUR_LABEL.test(c.label || '') ? i : -1)).filter(i => i >= 0);
+    const list = persons.filter(p => p.group === s.group);
+    if (!idx.length) return list.some(p => sum(p.pm || []) > 0);
+    return list.some(p => idx.some(i => (p.pm || [])[i] > 0));
+  }
+  function afternoonReports({ persons, distDate, slotLabels }) {
     const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
     if (brandSum(pm) <= 0) return null;
     const sums = groupSummary(persons);
@@ -514,7 +526,8 @@
     for (const s of sums) {
       const n = pmOf(s, persons, distDate);
       if (n <= 0) continue;
-      A.push(groupLabel(s, distDate) + ' 오후 일반 ' + n + '개');
+      const sl = slotLabels && slotLabels[s.brand];
+      A.push(groupLabel(s, distDate) + ' ' + (sl && gotSlot(s, persons) ? sl + ' + ' : '') + '오후 일반 ' + n + '개');
     }
     A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     const R = ['추가 분배로 인한 금일 분배 현황 재보고 드립니다.', ''];

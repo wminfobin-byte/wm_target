@@ -218,6 +218,19 @@ function productsOfSlot(s) {
   if (!prods.length && S.plan) for (const col of S.plan.columns) if (col.kind === 'slot' && col.hour === +s.hour && col.slotKind === s.kind) prods.push(col.product);
   return prods;
 }
+// 브랜드별 오후 슬롯 이름: 고른 슬롯의 상품을 브랜드로 나눠(tw 영어 → 뇌새김, 일본어 등 언어 → 제2외국어, talkis → 톡이즈) 그 브랜드 상품만 붙인다
+function slotLabelsByBrand() {
+  const labels = cfg().productLabels, out = {};
+  const brandOfProduct = p => (/talkis/i.test(p) ? '톡이즈' : M.naver.isLangProduct(p) ? '제2외국어' : '뇌새김');
+  for (const el of $$('#slotLabelBox [data-lbl]:checked')) {
+    const s = S.slots.find(x => slotKey(x) === el.dataset.lbl);
+    if (!s) continue;
+    const by = {};
+    for (const p of productsOfSlot(s)) { const b = brandOfProduct(p); (by[b] = by[b] || []).push(p); }
+    for (const [b, ps] of Object.entries(by)) out[b] = (out[b] ? out[b] + ', ' : '') + U.slotLabel(s, ps, labels);
+  }
+  return out;
+}
 function computeSlotLabel() {
   const labels = cfg().productLabels;
   return $$('#slotLabelBox [data-lbl]:checked').map(el => {
@@ -302,7 +315,7 @@ async function renderReport() {
   if (!persons) {
     $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만들어요.</p>'; $('#pmBox').innerHTML = $('#groupBox').innerHTML = '';
   } else {
-    const ro = { persons, names: S.saved.reportNames || [], distDate: S.distDate };
+    const ro = { persons, names: S.saved.reportNames || [], distDate: S.distDate, slotLabel, slotLabels: slotLabelsByBrand() };
     const issues = M.reports.reportIssues(ro);
     $('#distBox').innerHTML = (issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '') +
       outBox('outDist', M.reports.distributionReport(ro), '오전 분배 현황 보고');

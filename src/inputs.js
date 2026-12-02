@@ -71,7 +71,9 @@
       const code = txt(r[11]);
       if (!code) continue;
       // _src: 원래 행 값(로우 광고비 파일 A~N열). 화면 메모리에서만 쓰고 저장하지 않는다.
-      out.push({ src: 'raw', round: txt(r[0]), consultantId: txt(r[2]), inflowAt: toDate(r[8]), code, brand: '뇌새김', _src: r });
+      // K열 제품(코드)타입이나 N열 브랜드에 '톡이즈'가 있으면 톡이즈 행(누적 단가가 없을 때 톡이즈 기본 단가, 2026-12-01 사용자 요청)
+      const brand = /톡이즈/.test(txt(r[10]) + ' ' + txt(r[13])) ? '톡이즈' : '뇌새김';
+      out.push({ src: 'raw', round: txt(r[0]), consultantId: txt(r[2]), inflowAt: toDate(r[8]), code, brand, _src: r });
     }
     return out;
   }

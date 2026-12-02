@@ -108,7 +108,7 @@ function renderTop() {
   const tag = (ok, label, title) => '<span class="tag ' + (ok === true ? 'ok' : ok === 'opt' ? '' : 'bad') + '" title="' + esc(title || '') + '">' + (ok === true ? '✓ ' : '') + esc(label) + '</span>';
   const eff = effectivePost();
   $('#topFiles').innerHTML = [
-    tag(!!S.planName, '분배표', S.planName), tag(!!S.rawName, 'RAW', S.rawName), tag(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName),
+    tag(!!S.planName, '분배표', S.planName), tag(!!S.rawName, 'RAW', S.rawName), tag((!!S.talkisName && S.talkisRows.length > 0) || rawTalkisCount() > 0, '톡이즈', S.talkisName || (rawTalkisCount() ? 'RAW에 함께 올림' : '')),
     tag(S.slots.length > 0, '부킹', bookingSourceText(S.bookingSource) || ''), tag(S.idMap.length > 0, 'ID 매핑', S.idMap.length + '명'),
     tag(!!eff, '온마 광고비', eff ? eff.start + '~' + eff.end : ''), tag(S.rosterName ? true : 'opt', '근태', S.rosterName || '없으면 기준표 그룹'),
   ].join('');
@@ -138,6 +138,9 @@ function autoPrev() {
   prevFromFolder().catch(e => { if (S.distDate === d) T.prevError = e.message; }).then(() => { if (S.tab === 'today') rerender(); });
 }
 
+// RAW에 함께 쌓은 톡이즈 행 수(고른 차수 안, K열·N열에 톡이즈). 주말처럼 톡이즈 파일 없이 RAW 하나로 올리는 날.
+const rawTalkisCount = () => S.rawAll.filter(r => r.brand === '톡이즈' && S.selectedRounds.has(r.round)).length;
+
 // ---------- 확인 목록 ----------
 const ck = (ok, label, detail) => '<tr><td class="ck">' + (ok === true ? '<span class="tag ok">✓</span>' : ok === 'opt' ? '<span class="tag">선택</span>' : '<span class="tag bad">없음</span>') + '</td><td>' + esc(label) + '</td><td>' + detail + '</td></tr>';
 const period = p => esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '');
@@ -150,7 +153,9 @@ function checklistHtml(c) {
   rows.push(ck(!!S.planName, '분배표', esc(S.planName || '올려 주세요')));
   const sel = S.rawAll.filter(r => S.selectedRounds.has(r.round)).length;
   rows.push(ck(!!S.rawName, 'RAW', S.rawName ? esc(S.rawName) + ' · ' + sel + '행' : '올려 주세요'));
-  rows.push(ck(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName ? esc(S.talkisName) + ' · 분배일 행 ' + S.talkisRows.length + '개' + (OC.isOutputTalkis(S.talkisName) ? ' <span class="tag warn">결과 파일(로우 광고비)의 ' + esc(S.talkisSheet) + ' 시트</span>' : '') : '올려 주세요'));
+  const rt = rawTalkisCount();
+  if (rt && !S.talkisRows.length) rows.push(ck(true, '톡이즈', 'RAW에 함께 올림 · 톡이즈 행 ' + rt + '개'));
+  else rows.push(ck(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName ? esc(S.talkisName) + ' · 분배일 행 ' + S.talkisRows.length + '개' + (OC.isOutputTalkis(S.talkisName) ? ' <span class="tag warn">결과 파일(로우 광고비)의 ' + esc(S.talkisSheet) + ' 시트</span>' : '') : '올려 주세요'));
   const rosterSrc = S.rosterName ? (T.files.roster && T.files.roster.name === S.rosterName ? '올린 파일' : '공용폴더') : '';
   rows.push(ck(S.rosterName ? true : 'opt', '근태', S.rosterName ? esc(S.rosterName) + ' (' + rosterSrc + ')' : '없으면 기준표 그룹으로 소속을 정해요'));
   const hol = holidayNow() ? holidayPrevNow() : null;
@@ -184,7 +189,7 @@ function problemsHtml(c, v) {
   const nh = newHireNow();
   const list = OC.problems({
     distDate: S.distDate, idMapCount: S.idMap.length, hasPost: !!effectivePost(), hasBooking: S.slots.length > 0,
-    planName: S.planName, rawName: S.rawName, talkisName: S.talkisName, talkisRows: S.talkisRows.length,
+    planName: S.planName, rawName: S.rawName, talkisName: S.talkisName, talkisRows: S.talkisRows.length, rawTalkis: rawTalkisCount(),
     hasPrev: !!S.prev || holidayNow(), connected: !!S.fsRoot, prevError: T.prevError,
     newHire: nh.blocked ? nh.text : '', unmatched: um.count ? um.text : '',
     planDate: S.planName ? U.planDateWarning(S.planName, S.distDate) : '',
