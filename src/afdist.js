@@ -73,6 +73,7 @@ const AF_POOLS={eng:{label:'영어',centers:['대전','유성']},tz:{label:'톡�
 const afEl=id=>document.getElementById(id);
 const afEsc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 let afCrdY=null, afCrdT=null, afHol=null;   // 톡이즈: 1-2 신용정보 보류(어제·오늘), 휴일 근무자
+let afHire=null;   // 근태보고 입사일 {names:{이름:'YYYY-MM-DD'}, src} — 톡이즈 신입 규칙용
 let afInflow=null;   // 실제 유입 DB(DB수) 파일 건수 {fileName,eng,tz,other,n,from,to} — 건수만, 고객정보 없음
 let afToday=null, afYest=null, afYestAuto=true, afFolderMsg='', afBusy=false, afBound=false;
 let afSheet=null;     // 현황표 {fileName, buf, sheetName, sheetPath, rows:[{r,name,bare,center,pool,vals:{col:n},att}], cols:[{c,addr,label,pools}], tot:{col|pool:n}}
@@ -397,6 +398,40 @@ async function afFindHoliday(prevISO,baseISO){
   }catch(e){console.warn('근태',e);return null;}
   return res;
 }
+// 입사일: 2-8 그룹표기엑셀/WM_근태보고_그룹_YYYYMM.xls 「입사일」 열(기준일 달 파일, 없으면 그 전 달)
+function afParseHireDate(v){
+  if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10);}
+  const s=String(v||'').trim();let m;
+  if((m=s.match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/)))return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;}
+  return '';
+}
+async function afFindHires(baseISO){
+  try{
+    const dir=await afSubDir(n=>n.startsWith('2-8'));if(!dir)return null;
+    const b=new Date(baseISO+'T00:00:00'),p=new Date(b.getFullYear(),b.getMonth()-1,1);
+    const yms=[baseISO.slice(0,4)+baseISO.slice(5,7),`${p.getFullYear()}${String(p.getMonth()+1).padStart(2,'0')}`];
+    for(const ym of yms){
+      let fh=null;for await(const [n,h] of dir.entries())if(h.kind==='file'&&n.includes('근태보고')&&n.includes(ym))fh=h;
+      if(!fh)continue;
+      const wb=XLSX.read(await (await fh.getFile()).arrayBuffer(),{type:'array'});
+      const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+      const h=(aoa[0]||[]).map(c=>String(c).trim()),ni=h.indexOf('이름'),hi=h.indexOf('입사일');
+      if(hi<0)continue;
+      const names={};
+      for(const r of aoa.slice(1)){const bn=afBare(String(r[ni>=0?ni:4]||''));const d=afParseHireDate(r[hi]);if(bn&&d)names[bn]=d;}
+      return {names,src:fh.name};
+    }
+  }catch(e){console.warn('입사일',e);}
+  return null;
+}
+// 신입 = 입사일부터 1개월이 지나지 않은 사람(입사 11/13 → 12/13까지)
+function afIsNewbie(bare,baseISO){
+  const d=afHire&&afHire.names[bare];if(!d)return false;
+  const t=new Date(d+'T00:00:00');const end=new Date(t.getFullYear(),t.getMonth()+1,t.getDate());
+  const iso=`${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-${String(end.getDate()).padStart(2,'0')}`;
+  return (baseISO||afBase())<=iso;
+}
 // 어제 계약 = 신청자관리(일마감) 담당자(N열)별 건수. 코드번호(R열)에 「IN」이 들어간 계약은 뺀다(IN·고객센터IN·고객지원_IN 등)
 //  15-7 실계약에는 IN 계약이 섞여 있어 2026-12-01부터 이 파일로 바꿨다(사용자 지정)
 function afParseCont(wb,fileName){
@@ -491,12 +526,14 @@ async function afRefreshYest(request){
   if(afBusy)return;
   if(request&&spDirHandle&&!await spVerifyPerm(spDirHandle,true)){afRender();return;}
   if(!afToday||!String(afToday.src||'').startsWith('끌어놓')){const t=await afFindTodayAuto(afBase());if(t){afToday=t;afSaveState();}}   // 직접 끌어놓은 파일이 우선
+  if(!afHire)afHire=await afFindHires(afBase());
   if(!afYestAuto&&afYest){afRender();return;}
   afBusy=true;afRender();
   try{
     afYest=await afFindYest(afBase());
     if(!afCrdY||afCrdY.src!=='올림'||!afYest||afCrdY.date!==afYest.date)afCrdY=afYest?await afFindCrd(afYest.date):null;   // 직접 올린 파일이 우선
     afHol=afYest?await afFindHoliday(afYest.date,afBase()):null;
+    afHire=await afFindHires(afBase());
     if(!afCrdT||(afCrdT.src!=='올림'&&afCrdT.date!==afBase())){const t=await afFindCrd(afBase());if(t)afCrdT=t;}
   }finally{afBusy=false;}
   afRender();
@@ -819,7 +856,9 @@ function afAllocate(){
     zero.forEach(r=>cols.forEach(c=>out.changes.set(c.letter+r.r,{old:r.vals[c.c],nw:0})));
     const cand=all.filter(r=>!AF_ZERO_GROUPS.has(r.grp.toUpperCase())&&!ex.has(r.bare)&&(!gs.size||gs.has(r.grp.toUpperCase()))&&(r.att||cols.some(c=>r.vals[c.c]>0))).map(r=>Object.assign({},r,pk==='tz'?afScoreTz(r.bare):afScoreOf(r.bare)));
     const MS=afMinScore(pk);
-    const elig=cand.filter(p=>p.score>=MS).sort((a,b)=>b.score-a.score||a.bare.localeCompare(b.bare,'ko'));
+    // 톡이즈 신입(입사 1개월 이내): 계약이 있어 대상이면 1/n 100%, 계약이 없어도 대상에 넣고 1/n의 50% (사용자 지정 2026-12-02)
+    if(pk==='tz')cand.forEach(p=>{p.newbie=afIsNewbie(p.bare);p.half=p.newbie&&p.score<MS;});
+    const elig=cand.filter(p=>p.score>=MS||p.half).sort((a,b)=>(a.half-b.half)||b.score-a.score||a.bare.localeCompare(b.bare,'ko'));
     // 나눌 수량 = 이번에 다시 쓰는 사람(대상 후보 + H그룹)에게 써놓은 값의 합 — 그대로 두는 사람 몫은 건드리지 않는다
     const touched=new Set(cand.map(p=>p.r).concat(zero.map(r=>r.r)));
     if(pk==='eng'&&afInflow&&afInflow.eng>0&&afInflow.units){out.pools[pk]=afAllocRoles(pk,cols,all,ex,out);continue;}
@@ -827,7 +866,7 @@ function afAllocate(){
     const infCol=infN>0?Math.max(0,cols.findIndex(c=>c.label.includes('오후'))):-1;   // 유입 DB는 구분 없이 「오후」 열(없으면 첫 대상 열)로
     const colTot=cols.map((c,ci)=>{const k=c.c+'|'+pk;return k in afTotOv?afTotOv[k]:ci===infCol?infN:all.filter(r=>touched.has(r.r)).reduce((s,r)=>s+r.vals[c.c],0);});
     const total=colTot.reduce((a,b)=>a+b,0);
-    elig.forEach(p=>p.one=1);
+    elig.forEach(p=>p.one=p.half?0.5:1);
     const tot=afLRM(total,elig,pk==='tz'?'one':'score');   // 톡이즈는 받을지만 점수로 정하고 수량은 1/n (사용자 지정 2026-12-02)
     // 톡이즈 휴일 근무자는 최소 1개 — 0개면 가장 많이 받은 사람(모두 1개면 휴일 근무 아닌 최저점자)에게서 1개 가져온다(합계 유지)
     if(pk==='tz')elig.forEach((p,i)=>{if(!p.hol||tot[i]>0)return;let m=-1;tot.forEach((v,j)=>{if(v>1&&(m<0||v>tot[m]))m=j;});
@@ -841,10 +880,10 @@ function afAllocate(){
       a.forEach((v,i)=>{by[i][c.c]=v;rem[i]-=v;});
     });
     elig.forEach((p,i)=>{p.total=tot[i];p.by=by[i];});
-    cand.filter(p=>p.score<MS).forEach(p=>{p.total=0;p.by={};cols.forEach(c=>p.by[c.c]=0);});
+    cand.filter(p=>p.score<MS&&!p.half).forEach(p=>{p.total=0;p.by={};cols.forEach(c=>p.by[c.c]=0);});
     cand.forEach(p=>cols.forEach(c=>out.changes.set(c.letter+p.r,{old:p.vals[c.c],nw:p.by[c.c]})));
     const notFound=cand.filter(p=>!p.found).map(p=>p.bare);
-    out.pools[pk]={infCol,infN,zero:zero.filter(r=>cols.some(c=>r.vals[c.c]>0)),cols,colTot,total,elig,MS,rest:cand.filter(p=>p.score<MS).sort((a,b)=>b.score-a.score||a.bare.localeCompare(b.bare,'ko')),S:elig.reduce((s,p)=>s+p.score,0),notFound};
+    out.pools[pk]={infCol,infN,zero:zero.filter(r=>cols.some(c=>r.vals[c.c]>0)),cols,colTot,total,elig,MS,rest:cand.filter(p=>p.score<MS&&!p.half).sort((a,b)=>b.score-a.score||a.bare.localeCompare(b.bare,'ko')),S:elig.reduce((s,p)=>s+p.score,0),notFound};
   }
   return out;
 }
@@ -892,7 +931,7 @@ function afRenderResult(){
     h+=`<div class="af-tots">${P.cols.map((c,i)=>{const k=c.c+'|'+pk;const ov=k in afTotOv;return `<label class="af-tot"><span>${c.letter} ${afEsc(c.label)}</span><input class="pv-input tg-in" type="number" min="0" style="width:80px;text-align:right${ov?';border-color:#4361ee':''}" value="${P.colTot[i]}" onchange="afSetTot('${k}',this.value)"> 건${!ov&&i===P.infCol?' <span class="tg-src">← 실제 유입 DB</span>':''}${ov?` <button class="pv-btn tg-x" title="현황표 합계로" onclick="afSetTot('${k}','')">↺</button>`:''}</label>`;}).join('')}</div>`;
     if(pk==='tz'){
       const hs=afHol?Object.keys(afHol.names):[];
-      h+=`<div class="tg-help">톡이즈 점수 = 어제(직전 영업일) 계약 + 오늘 오전 계약(신규·이전 DB 모두, IN 포함) + 1-2 고객관리 「신용정보 보류」, 합계 1건 이상이면 건수 비례. 신용정보 보류: 어제 ${afCrdY?afCrdY.n+'건':'<b>파일 없음</b>'} · 오늘 ${afCrdT?afCrdT.n+'건':'<b>파일 없음 — 오늘 1-2 고객관리를 끌어놓으세요</b>'}${afHol&&afHol.days.length?` · 휴일(${afHol.days.map(d=>d.slice(5)).join(', ')}) 근무 ${hs.length}명은 최소 1건으로 대상 포함`:''}</div>`;
+      h+=`<div class="tg-help">톡이즈 점수 = 어제(직전 영업일) 계약 + 오늘 오전 계약(신규·이전 DB 모두, IN 포함) + 1-2 고객관리 「신용정보 보류」, 합계 1건 이상이면 건수 비례. 신용정보 보류: 어제 ${afCrdY?afCrdY.n+'건':'<b>파일 없음</b>'} · 오늘 ${afCrdT?afCrdT.n+'건':'<b>파일 없음 — 오늘 1-2 고객관리를 끌어놓으세요</b>'}${afHol&&afHol.days.length?` · 휴일(${afHol.days.map(d=>d.slice(5)).join(', ')}) 근무 ${hs.length}명은 최소 1건으로 대상 포함`:''} · 신입(근태보고 입사일부터 1개월)은 계약이 있으면 1/n, 없어도 1/n의 50%${afHire?'':' <b>— 근태보고 입사일을 못 읽었어요</b>'}</div>`;
     }
     if(P.roleMode){
       const R=afRoles(),O=afOpts(),Q=P.parts,wi=afInflow.w,inp=(k,v,w)=>`<input class="pv-input tg-in" style="width:${w||60}px" value="${afEsc(v)}" onchange="afSetRole('${k}',this.value)">`;
@@ -917,9 +956,9 @@ function afRenderResult(){
       h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th>코디명</th><th>센터</th><th>그룹</th><th>어제 계약</th><th>${pk==='tz'?'오늘 오전<br>계약':'오늘 오전<br>일계약'}</th><th>점수</th>${P.cols.map(c=>`<th>${c.letter} ${afEsc(c.label)}<br><span class="tg-src">써놓은 값 → 변경</span></th>`).join('')}${multi?'<th>합계</th>':''}</tr>`;
       h+=`<tr class="tg-sum"><td>합계</td><td></td><td></td><td class="n">${list.reduce((s,p)=>s+p.yc,0)}</td><td class="n">${list.reduce((s,p)=>s+p.td,0)}</td><td class="n">${P.S}</td>${P.cols.map((c,i)=>`<td class="n">${list.reduce((s,p)=>s+p.vals[c.c],0)} → ${P.colTot[i]}</td>`).join('')}${multi?`<td class="n">${P.total}</td>`:''}</tr>`;
       for(const p of list){
-        const off=P.roleMode?!p.amt:p.score<(P.MS||AF_MIN_SCORE);
+        const off=P.roleMode?!p.amt:p.score<(P.MS||AF_MIN_SCORE)&&!p.half;
         const catTxt=P.catMode&&p.cat?P.cats.filter(x=>p.cat[x.key]).map(x=>`${x.label.replace('계열','')} ${p.cat[x.key]}`).join(' · '):'';
-        h+=`<tr class="${off?'tg-off':''}"><td><b>${afEsc(p.raw||p.bare)}</b>${p.hol?' <span class="tg-tag">휴일근무</span>':''}</td><td>${afEsc(p.center)}</td><td style="text-align:center">${afEsc(p.grp)}${p.role==='W'?` <span class="tg-src">오전 ${p.am}</span>`:''}${p.role?` <span class="tg-src">${p.role}${p.how?'·'+p.how:''}</span>`:''}</td><td class="n">${p.yc}</td><td class="n">${p.td}</td><td class="n"><b>${p.score}</b></td>${P.cols.map(c=>{const o=p.vals[c.c],n=p.by[c.c];return `<td class="n${n?' af-db':''}"><span class="tg-src">${o}</span> → <b>${n}</b>${catTxt?`<div class="tg-src" style="white-space:nowrap">${catTxt}</div>`:''}</td>`;}).join('')}${multi?`<td class="n af-db">${p.total}</td>`:''}</tr>`;
+        h+=`<tr class="${off?'tg-off':''}"><td><b>${afEsc(p.raw||p.bare)}</b>${p.hol?' <span class="tg-tag">휴일근무</span>':''}${p.newbie?` <span class="tg-tag">신입${p.half?' 50%':''}</span>`:''}</td><td>${afEsc(p.center)}</td><td style="text-align:center">${afEsc(p.grp)}${p.role==='W'?` <span class="tg-src">오전 ${p.am}</span>`:''}${p.role?` <span class="tg-src">${p.role}${p.how?'·'+p.how:''}</span>`:''}</td><td class="n">${p.yc}</td><td class="n">${p.td}</td><td class="n"><b>${p.score}</b></td>${P.cols.map(c=>{const o=p.vals[c.c],n=p.by[c.c];return `<td class="n${n?' af-db':''}"><span class="tg-src">${o}</span> → <b>${n}</b>${catTxt?`<div class="tg-src" style="white-space:nowrap">${catTxt}</div>`:''}</td>`;}).join('')}${multi?`<td class="n af-db">${p.total}</td>`:''}</tr>`;
       }
       h+='</table></div>';
     }
