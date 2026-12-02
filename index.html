@@ -127,6 +127,7 @@ input[type=file]::file-selector-button { font: inherit; font-size: 12px; margin-
 input[type=file]::file-selector-button:hover { background: var(--bg); border-color: #c7cdd8; }
 @media (max-width: 720px) { .toprow { flex-direction: column; } .toplinks { margin-left: 0; } header, main { padding-left: 16px; padding-right: 16px; } nav { margin: 12px 16px 0; max-width: calc(100% - 32px); } #topOut { padding: 0 16px; } section.tab { padding: 18px 16px; } .grid2 { grid-template-columns: 1fr; } }
 </style>
+<link rel="stylesheet" href="src/afdist.css">
 </head>
 <body>
 <header>
@@ -147,6 +148,7 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
 <div id="topOut"><div id="todayLog"></div><div id="todayFileResult"></div></div>
 <nav id="tabs">
   <button data-tab="today" class="on">오늘 작업</button>
+  <button data-tab="afternoon">오후 분배</button>
   <span class="navsep">자세히 보기</span>
   <button data-tab="raw">① RAW 단가</button>
   <button data-tab="export">② 광고비·이전계약</button>
@@ -181,6 +183,37 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
     <p class="help">[공유]를 누르면 목표 보고를 메터모스트 [WM]뇌새김 성과공유 채널에 올리고(* 표시는 빼요), CMS 5-4 현황판에 센터별 목표를 넣고 저장해요. 이 PC의 감시 프로그램이 대신 보내니 켜져 있어야 해요.</p>
     <div class="row"><label>보내는 사람 <input type="text" id="shareBy" maxlength="20" placeholder="이름"></label><button id="btnShare">공유</button> <span id="shareStatus" class="help"></span></div>
     <p class="help">하루(분배일)에 한 번만 보내져요. 누가 보냈는지는 결과 DM에 남아요.</p>
+  </section>
+
+  <!-- 오후 분배 (2026-12-02 wm_dash에서 이사 — src/afdist.js, src/afdist.css) -->
+  <section class="tab" id="tab-afternoon">
+<div id="page-afternoon">
+  <div class="container">
+    <div class="pv-card">
+      <div class="pv-head"><div><div class="pv-h1">오후 분배</div><div class="pv-h1-sub">오후 2시 추가 분배 · 영어(대전·유성): DB수 파일이 있으면 W·H·N 그룹 규칙, 없으면 어제 계약 ×1 + 오늘 오전 일계약 ×2(2점부터 점수 비례) · 톡이즈(송내·인천): 어제+오늘 계약·신용정보 보류 1건 이상이면 1/n</div></div></div>
+      <div class="af-srcs" id="afSrc"></div>
+      <div class="af-warn hidden" id="afWarn"></div>
+      <div class="tg-help" style="margin-top:10px">파일은 이 탭 아무 곳에나 끌어놓으면 됩니다 — 오늘 신청자관리(일마감), DB 분배 현황표 모두. 코드번호(R열)에 「IN」이 들어간 계약은 셈에서 뺍니다.</div>
+    </div>
+    <div class="pv-card">
+      <div class="pv-head"><div class="tg-h2">코디별 수량</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pv-btn" id="afCopyBtn" onclick="afCopy()">복사</button><button class="pv-btn" id="afExcelBtn" onclick="afDownloadExcel()">코디명·DB개수 엑셀</button><button class="pv-btn pv-dark" id="afSheetBtn" onclick="afDownloadSheet()">현황표 수정본 다운로드</button></div></div>
+      <div id="afResult" style="margin-top:8px"></div>
+    </div>
+    <div class="pv-card" id="afRoomCard" ondragover="event.preventDefault();event.stopPropagation();this.classList.add('af-room-drag');document.getElementById('page-afternoon').classList.remove('af-drag')" ondragleave="this.classList.remove('af-room-drag')" ondrop="afRoomDrop(event)">
+      <div class="pv-head"><div class="tg-h2">CMS 분배방 만들기 <span class="tg-src" style="font-weight:400">— 이 칸에 끌어놓아도 돼요</span></div>
+        <label class="pv-btn pv-dark" style="cursor:pointer">실제 분배 현황표 올리기<input type="file" accept=".xlsx" hidden onchange="afRoomFile(this.files[0]);this.value=''"></label></div>
+      <div class="tg-help">현황표의 <b>열 하나 = 방 하나</b>(96행 노란 칸 = 방 수량). 체크한 방을 이 PC의 자동화(cms_auto)가 CMS 15-2에서 만들어요 — 쓰는 등급 DB수 100 + 사람별 렌탈 비율 = 개수로 넣고, <b>다시계산한 분배 DB가 현황표 수량과 같고 사람별 개수도 모두 맞을 때만</b> 저장합니다. 같은 날짜·같은 제목 방이 있으면 건너뜁니다. DB 종류(분배지정DB)는 직접 넣으세요.</div>
+      <div id="afRooms" style="margin-top:8px"></div>
+    </div>
+    <div class="pv-card">
+      <details><summary style="cursor:pointer;font-size:13px;font-weight:700;color:#334155">제외 명단 (<span id="afExCnt"></span>명) — 대상 그룹이지만 오후 분배를 받지 않는 사람 </summary>
+        <div class="tg-help" style="margin-top:8px">이름을 띄어쓰기로 구분해 입력하세요(센터 표기 없이). 제외된 사람의 칸은 현황표에 써놓은 값 그대로 둡니다.</div>
+        <textarea id="afExText" class="pv-input" style="width:100%;height:70px;padding:8px 10px;box-sizing:border-box" onchange="afSaveExcludes(this.value)"></textarea>
+      </details>
+    </div>
+  </div>
+  <div id="afToast" class="pv-toast hidden" style="white-space:pre-line"></div>
+</div>
   </section>
 
   <!-- ① RAW 단가 -->
@@ -422,5 +455,6 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
 <script src="src/ui-output.js"></script>
 <script src="src/ui-coeff.js"></script>
 <script src="src/ui-today.js"></script>
+<script src="src/afdist.js"></script>
 </body>
 </html>
