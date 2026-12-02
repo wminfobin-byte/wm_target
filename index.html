@@ -148,7 +148,7 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
 <div id="topOut"><div id="todayLog"></div><div id="todayFileResult"></div></div>
 <nav id="tabs">
   <button data-tab="today" class="on">오늘 작업</button>
-  <button data-tab="afternoon">오후 분배</button>
+  <button data-tab="afternoon">분배표 작성</button>
   <span class="navsep">자세히 보기</span>
   <button data-tab="raw">① RAW 단가</button>
   <button data-tab="export">② 광고비·이전계약</button>
@@ -190,7 +190,7 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
 <div id="page-afternoon">
   <div class="container">
     <div class="pv-card">
-      <div class="pv-head"><div><div class="pv-h1">오후 분배</div><div class="pv-h1-sub">오후 2시 추가 분배 · 영어(대전·유성): DB수 파일이 있으면 W·H·N 그룹 규칙, 없으면 어제 계약 ×1 + 오늘 오전 일계약 ×2(2점부터 점수 비례) · 톡이즈(송내·인천): 어제+오늘 계약·신용정보 보류 1건 이상이면 1/n</div></div></div>
+      <div class="pv-head"><div><div class="pv-h1">분배표 작성</div><div class="pv-h1-sub">오후 2시 추가 분배 · 영어(대전·유성): DB수 파일이 있으면 W·H·N 그룹 규칙, 없으면 어제 계약 ×1 + 오늘 오전 일계약 ×2(2점부터 점수 비례) · 톡이즈(송내·인천): 어제+오늘 계약·신용정보 보류 1건 이상이면 1/n</div></div></div>
       <div class="af-srcs" id="afSrc"></div>
       <div class="af-warn hidden" id="afWarn"></div>
       <div class="tg-help" style="margin-top:10px">파일은 이 탭 아무 곳에나 끌어놓으면 됩니다 — 오늘 신청자관리(일마감), DB 분배 현황표 모두. 코드번호(R열)에 「IN」이 들어간 계약은 셈에서 뺍니다.</div>
