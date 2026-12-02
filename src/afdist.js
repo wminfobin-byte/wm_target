@@ -557,10 +557,12 @@ async function afRoomFile(f){
       let marker=false;
       // 「오후 일반」이 들어간 열(예: 「12시(영, 일) + 오후 일반」 — 12·13시 타임보드를 오후 일반과 함께 뿌리는 날) = 오후 합계 칸, 방 아님
       if(label.replace(/\s/g,'').includes('오후일반')){seg={key:'pm',name:label};segs.push(seg);return;}
-      if(/^\d{1,2}\s*시/.test(label)){seg={key:'h'+j,name:label};segs.push(seg);marker=true;}
+      // 회차 제목 열: 「12시 …」 또는 날짜가 붙은 「12/2 12시(영, 일)」. 왼쪽에 이런 열이 없으면 오전 일반 (2026-12-02 사용자 확인)
+      const bare=label.replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/,'');
+      if(/^\d{1,2}\s*시/.test(bare)){seg={key:'h'+j,name:bare};segs.push(seg);marker=true;}
       const total=typeof tot[j]==='number'?tot[j]:0;if(!total)return;
       const ps=people.map(r=>({name:String(r[nc]).trim(),n:typeof r[j]==='number'?r[j]:0})).filter(p=>p.n>0);
-      const title=marker?`${md} ${label}`:`${md} ${seg.name} ${label}`;
+      const title=marker?`${md} ${bare}`:`${md} ${seg.name} ${label}`;
       rooms.push({col:XLSX.utils.encode_col(j),label,seg:seg.key,segName:seg.name,title,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),on:false});
     });
     const used=segs.filter(g=>rooms.some(r=>r.seg===g.key));
