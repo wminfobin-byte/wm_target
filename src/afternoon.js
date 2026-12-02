@@ -35,6 +35,23 @@
     }
     return null;
   }
+  // 괄호 안에 상품이 여럿이면('12시(영, 일)') 모두. 하나라도 모르면 null.
+  function productsOf(label, productLabels) {
+    const m = /[(（]([^)）]+)[)）]/.exec(label);
+    if (!m) return null;
+    const out = [];
+    for (const tok of m[1].split(/[,，/·+]/).map(s => s.trim()).filter(Boolean)) {
+      const code = Object.keys(productLabels).find(c => String(productLabels[c]).startsWith(tok));
+      if (!code) return null;
+      if (!out.includes(code)) out.push(code);
+    }
+    return out.length ? out : null;
+  }
+  // 한 열을 여러 상품이 나눌 때 사람 몫: 상품 브랜드(일본어 등 언어 → 제2외국어, talkis → 톡이즈, 나머지 → 뇌새김)와 사람 그룹 브랜드가 같아야 한다
+  const brandOfProduct = p => (/talkis/i.test(p) ? '톡이즈' : naver.isLangProduct(p) ? '제2외국어' : '뇌새김');
+  const brandOfGroup = g => (g === '톡이즈' ? '톡이즈' : /^제2외국어/.test(g || '') ? '제2외국어' : '뇌새김');
+  const fits = (col, p) => !col.brand || brandOfGroup(p.group) === col.brand;
+  const keyOf = col => col.key || col.col;
 
   // 분배표(오늘자) 기준표의 오후 블록(11/27 AI~AW, 열이 밀린 날은 readBlock이 찾은 위치)을 열 정보와 사람별 수량으로 읽는다. 사람 행 파싱은 reports.readBlock을 쓴다.
   function readPlan(wb, settings) {
@@ -65,9 +82,12 @@
           warnings.push(col + '열 "' + label + '"은 오후 예상 시간대(' + st.afternoonCutoffHour + '시~' + st.afternoonLastHour + '시)가 아니어서 건너뜁니다.');
           continue;
         }
-        const product = productOf(label, labels);
-        if (!product) { warnings.push(col + '열 "' + label + '"의 상품을 알 수 없어 건너뜁니다.'); continue; }
-        columns.push({ col, label, kind: 'slot', hour, product, slotKind: /스페셜/.test(label) ? 'sp' : 'tb' });
+        const products = productsOf(label, labels);
+        if (!products) { warnings.push(col + '열 "' + label + '"의 상품을 알 수 없어 건너뜁니다.'); continue; }
+        const slotKind = /스페셜/.test(label) ? 'sp' : 'tb';
+        if (products.length === 1) columns.push({ col, label, kind: 'slot', hour, product: products[0], slotKind });
+        // 12시(영, 일)처럼 한 열에 두 상품(2026-12-02 사용자 설명): 상품마다 열 하나로 나누고 그 브랜드 그룹 사람 몫만 센다. 비중은 ①에서 손으로 넣는다.
+        else for (const product of products) columns.push({ col, key: col + ':' + product, tag: label + ' · ' + (labels[product] || product), label, kind: 'slot', hour, product, slotKind, brand: brandOfProduct(product) });
       } else if (hasValues(i)) {
         // 11/30처럼 오후에 '홈페이지'·'ML 6계열' 같은 일반 DB 열을 따로 둔 날: 오후 일반과 같은 건당 단가로 센다
         columns.push({ col, label, kind: 'general' });
@@ -96,7 +116,7 @@
     const allocs = ctx.allocs || [];
     const rows = [];
     const mk = (person, col, target, actual, rule, reason, slotId) => {
-      const r = { src: 'afternoon', consultantId: person.id, group: person.group, code: '오후예상:' + col.label, qty: person.counts[col.col], target, actual, rule, reason };
+      const r = { src: 'afternoon', consultantId: person.id, group: person.group, code: '오후예상:' + (col.tag || col.label), qty: person.counts[col.col], target, actual, rule, reason };
       if (slotId) r.slotId = slotId;
       return r;
     };
@@ -117,7 +137,7 @@
         warnings.push(cols.map(c => c.col + '열 "' + c.label + '"').join(', ') + ': 한 슬롯을 두 상품이 나눔 — 비중 입력 필요 (① RAW 단가의 슬롯 상품·비중 ' + id + ')');
     }
     for (const col of plan.columns) {
-      const people = plan.persons.filter(p => p.counts[col.col] > 0);
+      const people = plan.persons.filter(p => p.counts[col.col] > 0 && fits(col, p));
       if (!people.length) continue;
       if (col.kind === 'general') {
         for (const p of people) {
@@ -134,9 +154,14 @@
         for (const p of people) rows.push(mk(p, col, null, null, '미매칭', reason));
         continue;
       }
-      const given = expected[col.col];
-      const n = given === undefined || given === null ? sum(plan.persons.map(p => p.counts[col.col] || 0)) : Number(given);
+      const given = expected[keyOf(col)];
+      const n = given === undefined || given === null ? sum(people.map(p => p.counts[col.col] || 0)) : Number(given);
       const share = shareOf(col);
+      // 한 열을 두 상품이 나누는데 비중이 없으면 광고비를 두 번 세게 되니 계산하지 않는다
+      if (col.brand && share === null) {
+        for (const p of people) rows.push(mk(p, col, null, null, '미매칭', '비중 미입력(① 슬롯 상품·비중)'));
+        continue;
+      }
       const u = naver.slotUnitPrices({ cost, kind: col.slotKind, product: col.product, share: share === null ? 1 : share, inflowDb: n }, st);
       if (!u) {
         for (const p of people) rows.push(mk(p, col, null, null, '미매칭', '오후 예상 수량 없음'));
@@ -157,5 +182,5 @@
     return [...out].sort();
   }
 
-  return { readPlan, expectedRows, carriedSlotIdsOf, DEFAULTS };
+  return { readPlan, expectedRows, carriedSlotIdsOf, fits, keyOf, productsOf, DEFAULTS };
 });

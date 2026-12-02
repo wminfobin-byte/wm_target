@@ -30,12 +30,14 @@ function renderPlan(c) {
   if (!S.plan) { $('#planBox').innerHTML = '<p class="help">분배표를 올리지 않으면 오후 예상 없이 RAW와 톡이즈만 집계해요.</p>'; return; }
   const plan = S.plan;
   const rows = plan.columns.map(col => {
-    const colSum = plan.persons.reduce((s, p) => s + (p.counts[col.col] || 0), 0);
-    const people = plan.persons.filter(p => p.counts[col.col] > 0).length;
-    const mine = c.aftRows.filter(r => r.code === '오후예상:' + col.label);
+    // 한 열을 두 상품이 나누면(12시(영, 일)) 상품마다 그 브랜드 사람 몫만(afternoon.fits), 예상 수량 칸도 상품마다(afternoon.keyOf)
+    const fit = p => M.afternoon.fits(col, p), key = M.afternoon.keyOf(col);
+    const colSum = plan.persons.reduce((s, p) => s + (fit(p) ? p.counts[col.col] || 0 : 0), 0);
+    const people = plan.persons.filter(p => p.counts[col.col] > 0 && fit(p)).length;
+    const mine = c.aftRows.filter(r => r.code === '오후예상:' + (col.tag || col.label));
     const ok = mine.filter(r => r.rule !== '미매칭');
     const tTarget = ok.reduce((s, r) => s + r.target, 0), tActual = ok.reduce((s, r) => s + r.actual, 0);
-    const n = col.kind === 'slot' && S.expectedCounts[col.col] != null ? S.expectedCounts[col.col] : colSum;
+    const n = col.kind === 'slot' && S.expectedCounts[key] != null ? S.expectedCounts[key] : colSum;
     const countOf = id => (plan.persons.find(p => p.id === id) || { counts: {} }).counts[col.col] || 0;
     const assigned = ok.reduce((s, r) => s + countOf(r.consultantId), 0);
     const unitT = assigned ? tTarget / assigned : null, unitA = assigned ? tActual / assigned : null;
@@ -43,7 +45,7 @@ function renderPlan(c) {
     const kindTxt = col.kind === 'slot' ? col.hour + '시 ' + (col.slotKind === 'sp' ? '스페셜' : '타임보드') + ' ' + col.product : '오후 일반';
     return '<tr class="' + (bad ? 'check' : '') + '"><td>' + esc(col.col) + '</td><td>' + esc(col.label) + '</td><td>' + esc(kindTxt) + '</td>' +
       '<td class="n">' + colSum + ' (' + people + '명)</td>' +
-      '<td>' + (col.kind === 'slot' ? '<input type="text" class="narrow" data-expcol="' + esc(col.col) + '" value="' + esc(S.expectedCounts[col.col] != null ? S.expectedCounts[col.col] : '') + '" placeholder="' + colSum + '">' : '') + '</td>' +
+      '<td>' + (col.kind === 'slot' ? '<input type="text" class="narrow" data-expcol="' + esc(key) + '" value="' + esc(S.expectedCounts[key] != null ? S.expectedCounts[key] : '') + '" placeholder="' + colSum + '">' : '') + '</td>' +
       '<td class="n">' + won(unitT) + '</td><td class="n">' + (col.kind === 'slot' ? won(unitA) : '') + '</td><td class="n">' + won(tTarget) + '</td>' +
       '<td>' + (bad ? '<span class="tag bad">' + esc(bad.reason) + '</span>' : '') + (col.kind === 'slot' && n !== colSum ? ' <span class="tag">예상 ' + n + '건으로 계산</span>' : '') + '</td></tr>';
   });

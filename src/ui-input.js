@@ -210,6 +210,8 @@ function renderAllocInto(el, onlyIds) {
     const cost = slot ? M.booking.slotCost(slot, st) : null;
     const prods = new Set(S.allocs.filter(a => a.slotId === id).map(a => a.product));
     for (const p of Object.keys(counts[id] || {})) prods.add(p);
+    // 분배표 오후 열의 슬롯 상품도(12시(영, 일)이면 영어·일본어 둘 다 비중 칸이 생긴다)
+    if (S.plan) for (const col of S.plan.columns) if (col.kind === 'slot' && date === S.distDate && col.hour === +hour && col.slotKind === kind) prods.add(col.product);
     const prevTag = date < S.distDate ? (carried && carried.has(id) ? ' (전일 예상 반영, 0원)' : carried ? ' (전일 예상에 없음, 정상 단가)' : ' (전일 기록 없음, 정상 단가)') : '';
     const head = (date !== S.distDate ? date.slice(5) + ' ' : '') + hour + '시 ' + kind + (slot ? '' : ' (슬롯 없음)') + (slot && slot.check && !slot.confirmed ? ' (확인 필요)' : '') + prevTag +
       (bad[id] !== undefined ? ' (비중 합 ' + bad[id] + '%)' : '');
