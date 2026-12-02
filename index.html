@@ -179,7 +179,8 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
     <div id="todayReports"></div>
     <h3>공유</h3>
     <p class="help">[공유]를 누르면 목표 보고를 메터모스트 [WM]뇌새김 성과공유 채널에 올리고(* 표시는 빼요), CMS 5-4 현황판에 센터별 목표를 넣고 저장해요. 이 PC의 감시 프로그램이 대신 보내니 켜져 있어야 해요.</p>
-    <div class="row"><button id="btnShare">공유</button> <span id="shareStatus" class="help"></span></div>
+    <div class="row"><label>보내는 사람 <input type="text" id="shareBy" maxlength="20" placeholder="이름"></label><button id="btnShare">공유</button> <span id="shareStatus" class="help"></span></div>
+    <p class="help">하루(분배일)에 한 번만 보내져요. 누가 보냈는지는 결과 DM에 남아요.</p>
   </section>
 
   <!-- ① RAW 단가 -->

@@ -363,12 +363,15 @@ async function onShare() {
   const order = ['당산', '강동', '송내', '인천', '대전', '유성'];
   if (!message) { sayShare('bad', '목표 보고 문구가 아직 없어요'); return; }
   if (order.some(n => board[n] === undefined)) { sayShare('bad', '현황판 목표를 읽지 못했어요'); return; }
+  const by = $('#shareBy').value.trim();
+  if (!by) { sayShare('bad', '보내는 사람 이름을 적어 주세요'); $('#shareBy').focus(); return; }
+  try { localStorage.setItem('wmt.shareBy', by); } catch (e) { /* 저장 못 해도 보낸다 */ }
   if (!S.fsRoot) { sayShare('bad', '공용폴더를 먼저 연결해 주세요'); return; }
   if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { sayShare('bad', '공용폴더에 쓸 권한이 없어요'); return; }
   const boardLine = order.map(n => n + ' ' + board[n]).join(' · ');
-  if (!confirm('아래 내용을 보낼까요?\n\n[메터모스트 [WM]뇌새김 성과공유 채널]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았어요'); return; }
+  if (!confirm('아래 내용을 보낼까요? (보내는 사람: ' + by + ', 하루 한 번)\n\n[메터모스트 [WM]뇌새김 성과공유 채널]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았어요'); return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const req = { id, at: Date.now(), distDate: S.distDate, message, board, by: location.hostname };
+  const req = { id, at: Date.now(), distDate: S.distDate, message, board, by };
   await M.fsaccess.writeFile(S.fsRoot, shareDir() + SHARE_REQ, new TextEncoder().encode(JSON.stringify(req)), { overwrite: true });
   sayShare('', '감시 프로그램에 맡겼어요. 보내는 중…');
   $('#btnShare').disabled = true;
@@ -386,4 +389,5 @@ async function onShare() {
     sayShare('warn', '3분 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효해요)');
   } finally { $('#btnShare').disabled = false; }
 }
+UI_INIT.push(() => { try { $('#shareBy').value = localStorage.getItem('wmt.shareBy') || ''; } catch (e) { /* 없으면 빈칸 */ } });
 UI_INIT.push(() => { $('#btnShare').onclick = () => { onShare().catch(e => { console.error(e); sayShare('bad', '공유 오류: ' + e.message); $('#btnShare').disabled = false; }); }; });
