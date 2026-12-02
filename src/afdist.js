@@ -546,34 +546,47 @@ async function afRoomFile(f){
     let tr=-1,tb=-1;
     for(let i=Math.max(0,hr-5);i<hr;i++){const r=aoa[i]||[];let m=0;for(const j in sums)if(sums[j]&&r[j]===sums[j])m++;if(m>tb){tb=m;tr=i;}}
     const head=aoa[hr],tot=aoa[tr]||[];
-    const i12=head.findIndex(v=>typeof v==='string'&&/12시/.test(v));   // 12시 방 다음부터 = 오후 방(기본 체크)
+    // 구간 (2026-12-02 사용자 설명): J열부터 = 오전 일반 / 「N시 …」 열 = 그 시간 타임보드 방, 그 오른쪽 = 같은 시간 방들
+    //  / 「오후 일반」 열 = 오후 합계 칸(방 아님), 그 오른쪽 = 오후 방들
     const date=afTodayISO(),md=`${+date.slice(5,7)}/${+date.slice(8,10)}`;
-    const rooms=[];
+    const rooms=[],segs=[];
+    let seg={key:'am',name:'오전 일반'};segs.push(seg);
     head.forEach((lab,j)=>{
-      if(j<=nc||typeof lab!=='string'||!lab.trim())return;
+      if(j<9||typeof lab!=='string'||!lab.trim())return;   // J열(9)부터
+      const label=lab.replace(/\s+/g,' ').trim();
+      let marker=false;
+      // 「오후 일반」이 들어간 열(예: 「12시(영, 일) + 오후 일반」 — 12·13시 타임보드를 오후 일반과 함께 뿌리는 날) = 오후 합계 칸, 방 아님
+      if(label.replace(/\s/g,'').includes('오후일반')){seg={key:'pm',name:label};segs.push(seg);return;}
+      if(/^\d{1,2}\s*시/.test(label)){seg={key:'h'+j,name:label};segs.push(seg);marker=true;}
       const total=typeof tot[j]==='number'?tot[j]:0;if(!total)return;
       const ps=people.map(r=>({name:String(r[nc]).trim(),n:typeof r[j]==='number'?r[j]:0})).filter(p=>p.n>0);
-      const label=lab.replace(/\s+/g,' ').trim();
-      rooms.push({col:XLSX.utils.encode_col(j),label,title:`${md} 오후 일반 ${label}`,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),
-        on:i12>=0&&j>i12&&label!=='오후 일반'&&ps.reduce((a,p)=>a+p.n,0)===total});
+      const title=marker?`${md} ${label}`:`${md} ${seg.name} ${label}`;
+      rooms.push({col:XLSX.utils.encode_col(j),label,seg:seg.key,segName:seg.name,title,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),on:false});
     });
-    afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms};
+    const used=segs.filter(g=>rooms.some(r=>r.seg===g.key));
+    const pick=used.some(g=>g.key==='pm')?'pm':(used.length?used[used.length-1].key:'');   // 기본 = 오후 구간(없으면 맨 뒤 구간)
+    afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms,segs:used,seg:''};
+    afRoomSeg(pick);
+    return;
     afRenderRooms();
   }catch(e){afRoomPlan=null;const el=afEl('afRooms');if(el)el.innerHTML=`<div class="af-warn">⚠ ${afEsc(e.message)}</div>`;}
 }
 function afRoomSet(i,k,v){const r=afRoomPlan&&afRoomPlan.rooms[i];if(!r)return;r[k]=k==='on'?!!v:String(v);afRenderRooms();}
 function afRoomAll(v){if(!afRoomPlan)return;afRoomPlan.rooms.forEach(r=>r.on=!!v&&r.sum===r.total);afRenderRooms();}
+// 구간 고르기: 그 구간 방만 체크 (사람별 합계가 수량과 다른 방은 빼고)
+function afRoomSeg(key){const P=afRoomPlan;if(!P)return;P.seg=key;P.rooms.forEach(r=>r.on=(key==='*'||r.seg===key)&&r.sum===r.total);afRenderRooms();}
 function afRenderRooms(st){
   const el=afEl('afRooms');if(!el||!afRoomPlan)return;
   const P=afRoomPlan,on=P.rooms.filter(r=>r.on);
   const res={};(st&&st.results||[]).forEach(r=>res[r.title]=r);
   let h=`<div class="af-sum">${afEsc(P.fileName)} · 머리글 ${P.hr}행 · 수량 ${P.tr}행 · 방 ${P.rooms.length}개 중 <b>${on.length}개</b> 선택 (합계 ${on.reduce((a,r)=>a+r.total,0).toLocaleString()}건) · 날짜 ${afFmtD(P.date)}
     <button class="pv-btn tg-mini" onclick="afRoomAll(1)">전체 선택</button> <button class="pv-btn tg-mini" onclick="afRoomAll(0)">전체 해제</button></div>`;
-  h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th></th><th>열</th><th>제목 (CMS 방 이름)</th><th>현황표 수량</th><th>사람 수</th><th>사람별 합계</th><th>결과</th></tr>`;
+  if(P.segs&&P.segs.length)h+=`<div class="af-tots"><span class="af-tot">구간</span>${P.segs.map(g=>`<button class="pv-btn tg-mini${P.seg===g.key?' pv-dark':''}" onclick="afRoomSeg('${g.key}')">${afEsc(g.name)} (${P.rooms.filter(r=>r.seg===g.key).length})</button>`).join(' ')}</div>`;
+  h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th></th><th>열</th><th>구간</th><th>제목 (CMS 방 이름)</th><th>현황표 수량</th><th>사람 수</th><th>사람별 합계</th><th>결과</th></tr>`;
   P.rooms.forEach((r,i)=>{
     const x=res[r.title],bad=r.sum!==r.total;
     const out=!x?'':x.saved?'<b style="color:#16a34a">저장됨</b>':x.skip?`<span class="tg-src">${afEsc(x.skip)}</span>`:x.ok?`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`:`<b style="color:#dc2626">문제</b> <span class="tg-src">${afEsc([x.error,x.calc!=null?'CMS '+x.calc:'',x.missing&&x.missing.length?'이름 없음 '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':''].filter(Boolean).join(' · '))}</span>`;
-    h+=`<tr class="${r.on?'':'tg-off'}"><td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td><td>${r.col}</td>
+    h+=`<tr class="${r.on?'':'tg-off'}"><td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td><td>${r.col}</td><td>${afEsc(r.segName||'')}</td>
       <td><input class="pv-input" style="width:260px" value="${afEsc(r.title)}" onchange="afRoomSet(${i},'title',this.value)"></td><td class="n">${r.total}</td><td class="n">${r.people.length}</td>
       <td class="n">${bad?`<b style="color:#dc2626">${r.sum} ≠ ${r.total}</b>`:r.sum}</td><td>${out}</td></tr>`;
   });
