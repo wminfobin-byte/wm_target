@@ -343,3 +343,47 @@ UI_INIT.push(() => {
   });
   UI_DATE_RESET.push(() => { T.fitMsg = ''; });
 });
+
+// ---------- [공유](2026-12-02 사용자 요청): 목표 보고 → 메터모스트 성과공유 채널, 현황판 목표 → CMS 5-4 ----------
+// 도구는 토큰·계정을 못 쓰므로 공용폴더 _자동백업에 요청 파일을 남기고, 감시 프로그램(cms_auto/share_target.mjs)이 보내고 결과 파일을 남긴다.
+const SHARE_REQ = '목표공유_요청.json', SHARE_RES = '목표공유_결과.json';
+const shareDir = () => U.DIST_DIR + '/_자동백업/';
+const sayShare = (cls, text) => { const el = $('#shareStatus'); el.className = cls ? 'tag ' + cls : 'help'; el.textContent = text; };
+// 목표 보고에서 '*'만 뺀다(사용자 요청)
+const shareMessage = text => String(text || '').split('\n').map(l => l.replace(/\*\s?/g, '')).join('\n').trim();
+// 현황판 목표 문구('센터\t숫자' 줄) → {센터: 숫자}
+function shareBoard(text) {
+  const out = {};
+  for (const l of String(text || '').split('\n')) { const m = /^\s*(대전|유성|당산|강동|송내|인천)\s+(\d+)\s*$/.exec(l); if (m) out[m[1]] = +m[2]; }
+  return out;
+}
+async function onShare() {
+  const target = ($('#outTarget') || {}).value || '', boardText = ($('#outBoard') || {}).value || '';
+  const message = shareMessage(target), board = shareBoard(boardText);
+  const order = ['당산', '강동', '송내', '인천', '대전', '유성'];
+  if (!message) { sayShare('bad', '목표 보고 문구가 아직 없어요'); return; }
+  if (order.some(n => board[n] === undefined)) { sayShare('bad', '현황판 목표를 읽지 못했어요'); return; }
+  if (!S.fsRoot) { sayShare('bad', '공용폴더를 먼저 연결해 주세요'); return; }
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { sayShare('bad', '공용폴더에 쓸 권한이 없어요'); return; }
+  const boardLine = order.map(n => n + ' ' + board[n]).join(' · ');
+  if (!confirm('아래 내용을 보낼까요?\n\n[메터모스트 [WM]뇌새김 성과공유 채널]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았어요'); return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const req = { id, at: Date.now(), distDate: S.distDate, message, board, by: location.hostname };
+  await M.fsaccess.writeFile(S.fsRoot, shareDir() + SHARE_REQ, new TextEncoder().encode(JSON.stringify(req)), { overwrite: true });
+  sayShare('', '감시 프로그램에 맡겼어요. 보내는 중…');
+  $('#btnShare').disabled = true;
+  try {
+    for (let i = 0; i < 60; i++) { // 최대 3분
+      await new Promise(r => setTimeout(r, 3000));
+      let res = null;
+      try { res = JSON.parse(new TextDecoder().decode(await M.fsaccess.readFile(S.fsRoot, shareDir() + SHARE_RES))); } catch (e) { /* 아직 없음 */ }
+      if (!res || res.id !== id) continue;
+      if (res.error) { sayShare('bad', '보내지 않았어요: ' + res.error); return; }
+      const parts = [res.mm && res.mm.ok ? '메터모스트 올림' : '메터모스트 실패(' + (res.mm && res.mm.error) + ')', res.cms && res.cms.ok ? 'CMS 현황판 저장' : 'CMS 저장 실패(' + (res.cms && res.cms.error) + ')'];
+      sayShare(res.mm && res.mm.ok && res.cms && res.cms.ok ? 'ok' : 'bad', parts.join(' · '));
+      return;
+    }
+    sayShare('warn', '3분 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효해요)');
+  } finally { $('#btnShare').disabled = false; }
+}
+UI_INIT.push(() => { $('#btnShare').onclick = () => { onShare().catch(e => { console.error(e); sayShare('bad', '공유 오류: ' + e.message); $('#btnShare').disabled = false; }); }; });
