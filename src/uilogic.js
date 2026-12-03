@@ -552,6 +552,16 @@
     dates.sort();
     return { dates, notes, bad };
   }
+  // 공휴일 API(공용 파일 {날짜: 이름}) → ⑤ 설정에 바로 넣기(2026-12-03 사용자 요청). 오늘 이후 평일만, 설정에 없는 날만.
+  // { saved: 새 설정(바뀐 게 없으면 원래 객체), added: [넣은 날짜] }
+  function addApiHolidays(saved, items, today) {
+    const have = new Set((saved && saved.holidays) || []);
+    const added = Object.keys(items || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today && !have.has(d) && ![0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay())).sort();
+    if (!added.length) return { saved, added };
+    const notes = Object.assign({}, (saved && saved.holidayNotes) || {});
+    for (const d of added) if (items[d]) notes[d] = items[d];
+    return { saved: Object.assign({}, saved, { holidays: [...have, ...added].sort(), holidayNotes: notes }), added };
+  }
   const formatHolidays = (dates, notes) => (dates || []).slice().sort().map(d => (notes && notes[d] ? d + ' | ' + notes[d] : d)).join('\n');
 
   const outputConfirmText = asks => '결과 파일을 만들기 전에 확인해 주세요.\n\n' + asks.map(a => '· ' + a).join('\n') + '\n\n그대로 만들까요?';
@@ -563,7 +573,7 @@
     outputPaths, pickDayFolder, backupName, backupsToPrune, reportCenters, DIST_DIR,
     pickPrevDay, diffIdMap, mergeUsersIntoIdMap, idMapBanner, unmatchedSummary, unmatchedConfirmText, shareProblems, validShareText, shouldOfferToday,
     RATE_KEYS, normalizeRate, shareFromPercent, pickCum, computeChain,
-    parseHolidays, formatHolidays,
+    parseHolidays, formatHolidays, addApiHolidays,
     SETTINGS_DEFAULTS, stripEmpty, mergeSettings, parseNum, addDays, prevYm, inCurPrevMonth, slotId,
     slotRefOfRow, countRawBySlot, slotLabel, groupBy, RULES, ruleSummary, dateFromName, paths, pickDaily, ymd,
   };
