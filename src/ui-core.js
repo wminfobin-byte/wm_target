@@ -492,6 +492,23 @@ RENDER.settings = () => {
   else renderIdMap();
 };
 
+// ---------- 공휴일 API 자동 반영 (2026-12-03 사용자 요청) ----------
+// cms_auto가 공공데이터포털 특일정보에서 받아 올리는 공용 파일을 읽어, 오늘 이후 평일 공휴일 중 ⑤ 설정에 없는 날을 바로 넣는다.
+const SHARED_HOLIDAYS_URL = 'https://wminfobin-byte.github.io/wm_worklog/holidays.json';
+async function syncApiHolidays() {
+  let items;
+  try { const r = await fetch(SHARED_HOLIDAYS_URL, { cache: 'no-store' }); if (!r.ok) return; items = (await r.json()).items; }
+  catch (e) { console.warn('공휴일 공용 파일을 읽지 못했어요', e); return; }
+  const res = U.addApiHolidays(S.saved, items, todayStr());
+  if (!res.added.length) return;
+  S.saved = res.saved;
+  await M.store.put('settings', Object.assign({ key: 'main' }, S.saved));
+  if (S.planWb) S.plan = M.afternoon.readPlan(S.planWb, cfg());
+  toast('공휴일을 ⑤ 설정에 넣었어요: ' + res.added.map(d => d + (items[d] ? ' ' + items[d] : '')).join(', '));
+  if (S.setSub === 'base' && S.tab === 'settings') renderSettings();
+  rerender();
+}
+
 // ---------- 시작 ----------
 async function loadStored() {
   await M.store.open();
@@ -524,6 +541,7 @@ async function init() {
   try { await restoreFolder(); } catch (e) { console.error(e); folderUi(); }
   rerender();
   window.UI_READY = true;
+  syncApiHolidays().catch(e => console.error(e));
 }
 window.UI_INIT = [];
 document.addEventListener('DOMContentLoaded', () => { init().catch(e => console.error(e)); });
