@@ -600,16 +600,26 @@ async function afRoomFile(f){
       const total=typeof tot[j]==='number'?tot[j]:0;if(!total)return;
       const ps=people.map(r=>({name:String(r[nc]).trim(),n:typeof r[j]==='number'?r[j]:0})).filter(p=>p.n>0);
       const title=marker?`${md} ${bare}`:`${md} ${seg.name} ${label}`;
-      rooms.push({col:XLSX.utils.encode_col(j),label,seg:seg.key,segName:seg.name,title,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),on:false});
+      rooms.push({col:XLSX.utils.encode_col(j),label,seg:seg.key,segName:seg.name,marker,title,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),on:false});
     });
     const used=segs.filter(g=>rooms.some(r=>r.seg===g.key));
     const pick=used.some(g=>g.key==='pm')?'pm':(used.length?used[used.length-1].key:'');   // 기본 = 오후 구간(없으면 맨 뒤 구간)
-    afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms,segs:used,seg:''};
+    rooms.forEach(r=>r.batch=r.seg+'|'+(afBatchKey(r)||r.col));
+    afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms,segs:used,seg:'',done:new Set()};
     afRoomSeg(pick);
     return;
     afRenderRooms();
   }catch(e){afRoomPlan=null;const el=afEl('afRooms');if(el)el.innerHTML=`<div class="af-warn">⚠ ${afEsc(e.message)}</div>`;}
 }
+// 묶음 (2026-12-03 사용자 요청): 방을 한꺼번에 20개 만들면 헷갈리니 묶음 하나씩 만들고 확인 → 다음 묶음.
+//  같은 구간 안에서 「○○ 상위」「○○ 하위」 = 한 묶음(방은 두 개), 「ML …계열」 = 모두 한 묶음, 나머지(홈페이지·브검 등) = 방 하나가 한 묶음
+function afBatchKey(r){
+  if(r.marker)return '';
+  if(/^ML\s/i.test(r.label)&&/계열/.test(r.label))return 'ML';
+  const m=r.label.match(/^(.*\S)\s*(상위|하위)$/);
+  return m?'P:'+m[1]:'';
+}
+function afRoomBatch(i){const P=afRoomPlan;if(!P||!P.rooms[i])return;const b=P.rooms[i].batch;P.rooms.forEach(r=>r.on=r.batch===b&&r.sum===r.total);afRenderRooms();afRoomRequest(true);}
 function afRoomSet(i,k,v){const r=afRoomPlan&&afRoomPlan.rooms[i];if(!r)return;r[k]=k==='on'?!!v:String(v);afRenderRooms();}
 function afRoomAll(v){if(!afRoomPlan)return;afRoomPlan.rooms.forEach(r=>r.on=!!v&&r.sum===r.total);afRenderRooms();}
 // 구간 고르기: 그 구간 방만 체크 (사람별 합계가 수량과 다른 방은 빼고)
@@ -621,11 +631,15 @@ function afRenderRooms(st){
   let h=`<div class="af-sum">${afEsc(P.fileName)} · 머리글 ${P.hr}행 · 수량 ${P.tr}행 · 방 ${P.rooms.length}개 중 <b>${on.length}개</b> 선택 (합계 ${on.reduce((a,r)=>a+r.total,0).toLocaleString()}건) · 날짜 ${afFmtD(P.date)}
     <button class="pv-btn tg-mini" onclick="afRoomAll(1)">전체 선택</button> <button class="pv-btn tg-mini" onclick="afRoomAll(0)">전체 해제</button></div>`;
   if(P.segs&&P.segs.length)h+=`<div class="af-tots"><span class="af-tot">구간</span>${P.segs.map(g=>`<button class="pv-btn tg-mini${P.seg===g.key?' pv-dark':''}" onclick="afRoomSeg('${g.key}')">${afEsc(g.name)} (${P.rooms.filter(r=>r.seg===g.key).length})</button>`).join(' ')}</div>`;
-  h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th></th><th>열</th><th>구간</th><th>제목 (CMS 방 이름)</th><th>현황표 수량</th><th>사람 수</th><th>사람별 합계</th><th>결과</th></tr>`;
+  h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th>묶음</th><th></th><th>열</th><th>구간</th><th>제목 (CMS 방 이름)</th><th>현황표 수량</th><th>사람 수</th><th>사람별 합계</th><th>결과</th></tr>`;
+  if(st)(st.results||[]).forEach(r=>{if(r.saved)P.done.add(r.title);});
+  const busy0=st&&st.state==='running';
   P.rooms.forEach((r,i)=>{
     const x=res[r.title],bad=r.sum!==r.total;
-    const out=!x?'':x.saved?'<b style="color:#16a34a">저장됨</b>':x.skip?`<span class="tg-src">${afEsc(x.skip)}</span>`:x.ok?`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`:`<b style="color:#dc2626">문제</b> <span class="tg-src">${afEsc([x.error,x.calc!=null?'CMS '+x.calc:'',x.missing&&x.missing.length?'이름 없음 '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':''].filter(Boolean).join(' · '))}</span>`;
-    h+=`<tr class="${r.on?'':'tg-off'}"><td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td><td>${r.col}</td><td>${afEsc(r.segName||'')}</td>
+    const first=!i||P.rooms[i-1].batch!==r.batch,bs=P.rooms.filter(q=>q.batch===r.batch),bDone=bs.every(q=>P.done.has(q.title.trim()));
+    const bCell=first?`<td class="af-batch" rowspan="${bs.length}" style="vertical-align:middle;text-align:center">${bDone?'<b style="color:#16a34a">완료</b>':`<button class="pv-btn tg-mini pv-dark" ${busy0||bs.some(q=>q.sum!==q.total)?'disabled':''} onclick="afRoomBatch(${i})">방 ${bs.length}개 만들기</button><div style="margin-top:4px"><button class="pv-btn tg-mini" ${busy0?'disabled':''} onclick="afRoomChain(${i})" title="이 묶음부터 같은 구간 끝까지, 분배완료를 확인하며 차례로">여기부터 차례로</button></div>`}</td>`:'';
+    const out=!x?(P.done.has(r.title.trim())?'<b style="color:#16a34a">저장됨</b>':''):x.saved?'<b style="color:#16a34a">저장됨</b>':x.skip?`<span class="tg-src">${afEsc(x.skip)}</span>`:x.ok?`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`:`<b style="color:#dc2626">문제</b> <span class="tg-src">${afEsc([x.error,x.calc!=null?'CMS '+x.calc:'',x.missing&&x.missing.length?'이름 없음 '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':''].filter(Boolean).join(' · '))}</span>`;
+    h+=`<tr class="${r.on?'':'tg-off'}">${bCell}<td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td><td>${r.col}</td><td>${afEsc(r.segName||'')}</td>
       <td><input class="pv-input" style="width:260px" value="${afEsc(r.title)}" onchange="afRoomSet(${i},'title',this.value)"></td><td class="n">${r.total}</td><td class="n">${r.people.length}</td>
       <td class="n">${bad?`<b style="color:#dc2626">${r.sum} ≠ ${r.total}</b>`:r.sum}</td><td>${out}</td></tr>`;
   });
@@ -634,7 +648,7 @@ function afRenderRooms(st){
   h+=`<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
     <button class="pv-btn" ${on.length&&!busy?'':'disabled'} onclick="afRoomRequest(false)">확인만 (저장 안 함)</button>
     <button class="pv-btn pv-dark" ${on.length&&!busy?'':'disabled'} onclick="afRoomRequest(true)">CMS에 방 ${on.length}개 만들기</button>
-    <span class="tg-src">${st?(st.state==='running'?`⏳ 진행 중 ${(st.results||[]).length}/${on.length}`:st.state==='done'?`끝 — 저장 ${(st.results||[]).filter(r=>r.saved).length} · 확인 ${(st.results||[]).filter(r=>r.ok&&!r.saved).length} · 문제 ${(st.results||[]).filter(r=>!r.ok&&!r.skip).length} · 건너뜀 ${(st.results||[]).filter(r=>r.skip).length}`:st.state==='error'?'실패: '+afEsc(st.error||''):''):''}</span></div>`;
+    <span class="tg-src">${st&&st.chain&&st.state==='running'?`⏳ 차례로 ${st.chain.at}/${st.chain.of} 묶음 — ${st.chain.step==='wait'?'분배완료 기다리는 중: ':'만드는 중: '}${afEsc((st.chain.titles||[]).join(', '))} <button class="pv-btn tg-mini" onclick="afRoomStop()">멈추기</button>`:st?(st.state==='running'?`⏳ 진행 중 ${(st.results||[]).length}/${on.length}`:st.state==='done'?`끝 — 저장 ${(st.results||[]).filter(r=>r.saved).length} · 확인 ${(st.results||[]).filter(r=>r.ok&&!r.saved).length} · 문제 ${(st.results||[]).filter(r=>!r.ok&&!r.skip).length} · 건너뜀 ${(st.results||[]).filter(r=>r.skip).length}`:st.state==='error'?'실패: '+afEsc(st.error||''):''):''}</span></div>`;
   el.innerHTML=h;
 }
 async function afBridgeDir(){
@@ -672,24 +686,40 @@ async function afTzRequest(mode){   // 0 확인만, 2 저장 + 순차 분배 실
     },4000);
   }catch(e){alert('요청 실패: '+e.message);}
 }
-async function afRoomRequest(save){
+async function afRoomRequest(save,chain){
   const P=afRoomPlan;if(!P)return;
-  const rooms=P.rooms.filter(r=>r.on).map(r=>({title:r.title.trim(),total:r.total,people:r.people}));
+  const bOrder=[...new Set(P.rooms.map(r=>r.batch))];
+  const rooms=P.rooms.filter(r=>r.on).map(r=>({title:r.title.trim(),total:r.total,people:r.people,batch:bOrder.indexOf(r.batch)}));
   if(!rooms.length)return;
-  if(save&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방 ${rooms.length}개를 만들어요 (합계 ${rooms.reduce((a,r)=>a+r.total,0)}건).\n수량이 맞는 방만 저장됩니다. 진행할까요?`))return;
+  const nb=new Set(rooms.map(r=>r.batch)).size;
+  if(chain&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방을 묶음 ${nb}개(방 ${rooms.length}개)로 차례로 만들어요.\n한 묶음을 만들고, 15-2 목록에서 그 방이 모두 「분배완료」가 되면 다음 묶음을 만들어요.\n저장 못 한 방이 있거나 60분 넘게 분배완료가 안 되면 멈춰요. 진행할까요?`))return;
+  if(save&&!chain&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방 ${rooms.length}개를 만들어요 (합계 ${rooms.reduce((a,r)=>a+r.total,0)}건).\n수량이 맞는 방만 저장됩니다. 진행할까요?`))return;
   try{
     const dir=await afBridgeDir();
-    const req={date:P.date,save:!!save,by:(typeof authUser!=='undefined'&&authUser&&authUser.id)||'',at:Date.now(),rooms};
+    const req={date:P.date,save:!!save,chain:!!chain,by:(typeof authUser!=='undefined'&&authUser&&authUser.id)||'',at:Date.now(),rooms};
     const w=await (await dir.getFileHandle('cms_rooms_request.json',{create:true})).createWritable();
     await w.write(JSON.stringify(req));await w.close();
     afToast(save?'방 만들기 요청을 보냈어요 — 10초 안에 시작해요':'확인 요청을 보냈어요');
-    afRoomWatch(req.at);
+    P.chainAt=chain?req.at:0;
+    afRoomWatch(req.at,chain);
   }catch(e){alert('요청 실패: '+e.message);}
 }
-function afRoomWatch(at){
+// 이 묶음부터 같은 구간 끝까지 차례로 (이미 만든 묶음은 뺀다)
+function afRoomChain(i){
+  const P=afRoomPlan;if(!P||!P.rooms[i])return;const seg=P.rooms[i].seg;
+  const pick=P.rooms.filter((r,j)=>j>=i&&r.seg===seg&&!P.done.has(r.title.trim()));
+  const bad=pick.filter(r=>r.sum!==r.total);
+  if(bad.length){alert('사람별 합계가 수량과 다른 방이 있어요: '+bad.map(r=>r.title).join(', ')+'\n현황표를 고치고 다시 올려 주세요.');return;}
+  P.rooms.forEach(r=>r.on=pick.includes(r));afRenderRooms();afRoomRequest(true,true);
+}
+async function afRoomStop(){
+  const P=afRoomPlan;if(!P||!P.chainAt)return;
+  try{const dir=await afBridgeDir();const w=await (await dir.getFileHandle('cms_rooms_cancel.json',{create:true})).createWritable();await w.write(JSON.stringify({reqAt:P.chainAt,at:Date.now()}));await w.close();afToast('멈추기 요청을 보냈어요 — 지금 기다리는 묶음 다음은 만들지 않아요');}catch(e){alert('요청 실패: '+e.message);}
+}
+function afRoomWatch(at,chain){
   clearInterval(afRoomPoll);let n=0;
   afRoomPoll=setInterval(async()=>{
-    if(++n>180){clearInterval(afRoomPoll);return;}
+    if(++n>(chain?5400:180)){clearInterval(afRoomPoll);return;}
     try{
       const dir=await afBridgeDir();
       const st=JSON.parse(await (await (await dir.getFileHandle('cms_rooms_status.json')).getFile()).text());

@@ -15,6 +15,7 @@
 #page-afternoon .tg-tbl tr.tg-sum td{background:#eef1fe;font-weight:700}
 #page-afternoon .tg-tbl tr.tg-sub td{color:#64748b}
 #page-afternoon .tg-tbl tr.tg-off td{opacity:.45}
+#page-afternoon .tg-tbl tr.tg-off td.af-batch{opacity:1}
 #page-afternoon .tg-tbl tr.tg-good td{background:#ecfdf5}
 #page-afternoon .tg-tbl tr.tg-weak td{background:#fef2f2}
 #page-afternoon .tg-good-t{color:#047857;font-weight:700}.tg-weak-t{color:#b91c1c;font-weight:700}
