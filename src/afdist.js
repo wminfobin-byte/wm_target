@@ -607,15 +607,16 @@ async function afRoomFile(f){
     rooms.forEach(r=>r.batch=r.seg+'|'+(afBatchKey(r)||r.col));
     afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms,segs:used,seg:'',done:new Set()};
     afRoomSeg(pick);
+    afRoomResume();
     return;
     afRenderRooms();
   }catch(e){afRoomPlan=null;const el=afEl('afRooms');if(el)el.innerHTML=`<div class="af-warn">⚠ ${afEsc(e.message)}</div>`;}
 }
 // 묶음 (2026-12-03 사용자 요청): 방을 한꺼번에 20개 만들면 헷갈리니 묶음 하나씩 만들고 확인 → 다음 묶음.
-//  같은 구간 안에서 「○○ 상위」「○○ 하위」 = 한 묶음(방은 두 개), 「ML …계열」 = 모두 한 묶음, 나머지(홈페이지·브검 등) = 방 하나가 한 묶음
+//  같은 구간 안에서 「○○ 상위」「○○ 하위」 = 한 묶음(방은 두 개), 「…계열」(ML 유무 무관) = 모두 한 묶음, 나머지(홈페이지·브검 등) = 방 하나가 한 묶음
 function afBatchKey(r){
   if(r.marker)return '';
-  if(/^ML\s/i.test(r.label)&&/계열/.test(r.label))return 'ML';
+  if(/계열/.test(r.label))return 'ML';   // ML 0계열이든 그냥 2-5계열이든 계열 칸은 모두 한 묶음 (12-03)
   const m=r.label.match(/^(.*\S)\s*(상위|하위)$/);
   return m?'P:'+m[1]:'';
 }
@@ -715,6 +716,16 @@ function afRoomChain(i){
 async function afRoomStop(){
   const P=afRoomPlan;if(!P||!P.chainAt)return;
   try{const dir=await afBridgeDir();const w=await (await dir.getFileHandle('cms_rooms_cancel.json',{create:true})).createWritable();await w.write(JSON.stringify({reqAt:P.chainAt,at:Date.now()}));await w.close();afToast('멈추기 요청을 보냈어요 — 지금 기다리는 묶음 다음은 만들지 않아요');}catch(e){alert('요청 실패: '+e.message);}
+}
+// 파일을 새로 올리거나 새로고침해도 돌고 있는 작업(특히 차례로 만들기)의 상태 줄과 [멈추기]를 다시 붙인다 (12-03)
+async function afRoomResume(){
+  try{
+    const dir=await afBridgeDir();
+    const st=JSON.parse(await (await (await dir.getFileHandle('cms_rooms_status.json')).getFile()).text());
+    if(!afRoomPlan||st.state!=='running')return;
+    afRoomPlan.chainAt=st.chain?st.reqAt:0;
+    afRenderRooms(st);afRoomWatch(st.reqAt,!!st.chain);
+  }catch(e){}
 }
 function afRoomWatch(at,chain){
   clearInterval(afRoomPoll);let n=0;
