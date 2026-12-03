@@ -456,7 +456,8 @@
   // 타임보드도 일반 줄 안의 항목으로 쓴다('W그룹 일반 24개 → …, 더위크 타임보드 : 8개', 2026-12-01 사용자 확인)
   function groupLine(s, cols, table, distDate) {
     const total = sum(s.rep), lab = groupLabel(s, distDate);
-    if (s.brand === '톡이즈') return lab + ' 일반 ' + total + '개 → 톡이즈 : 계열 랜덤 ' + s.rep[0] + '개';
+    // 톡이즈는 어느 열에 써도 합계를 '계열 랜덤'으로(예전엔 첫 열만 읽어 다른 열에 쓴 날 0개가 됐음, 2026-12-03)
+    if (s.brand === '톡이즈') return lab + ' 일반 ' + total + '개 → 톡이즈 : 계열 랜덤 ' + total + '개';
     const parts = itemsOf(s.rep, cols.am, table, false).map(([k, v]) => k + ' : ' + v + '개');
     return lab + ' 일반 ' + total + '개' + (parts.length ? ' → ' + parts.join(', ') : '');
   }
