@@ -142,18 +142,18 @@
   // 오늘 작업 문제 목록(빨간 상자). o: 화면이 모은 값. 반환 [{text, tab, sub?}]
   function problems(o) {
     const out = [];
-    const add = (text, tab, sub) => out.push({ text, tab, sub });
-    if (!o.idMapCount) add('ID 매핑이 없어요. WM_사용자_….xls 파일을 함께 올려 주세요.', 'settings', 'base');
-    if (!o.hasPost) add('쓸 온마 광고비 글이 없어요(이틀 전까지 끝난 메터모스트 글). 누적 단가 없이 일괄 단가로 계산해요.', 'settings', 'post');
-    if (!o.hasBooking) add('부킹 슬롯이 없어요. 부킹 파일을 불러와 주세요.', 'settings', 'booking');
-    if (!o.planName) add('분배표(DB 분배 현황표_….xlsx)를 올려 주세요.', 'coeff');
-    if (!o.rawName) add('RAW(일반 DB 분배 RAW_….xlsx)를 올려 주세요.', 'raw');
+    const add = (text, tab, sub, miss) => out.push(miss ? { text, tab, sub, miss } : { text, tab, sub }); // miss: 입력이 아예 없음(오늘 작업 확인 목록에 이미 나와 화면에서 한 번만 보여 준다)
+    if (!o.idMapCount) add('ID 매핑이 없어요. WM_사용자_….xls 파일을 함께 올려 주세요.', 'settings', 'base', true);
+    if (!o.hasPost) add('쓸 온마 광고비 글이 없어요(이틀 전까지 끝난 메터모스트 글). 누적 단가 없이 일괄 단가로 계산해요.', 'settings', 'post', true);
+    if (!o.hasBooking) add('부킹 슬롯이 없어요. 부킹 파일을 불러와 주세요.', 'settings', 'booking', true);
+    if (!o.planName) add('분배표(DB 분배 현황표_….xlsx)를 올려 주세요.', 'coeff', undefined, true);
+    if (!o.rawName) add('RAW(일반 DB 분배 RAW_….xlsx)를 올려 주세요.', 'raw', undefined, true);
     // 톡이즈는 따로 올린 파일 또는 RAW에 함께 쌓은 행(K열·N열에 톡이즈, 주말 근무 날 등) 중 하나면 된다(2026-12-01 사용자 설명)
     if (o.rawTalkis) {
       if (o.talkisRows) add('RAW에 톡이즈 행 ' + o.rawTalkis + '개가 있는데 톡이즈 파일(' + o.talkisName + ')에도 분배일 행 ' + o.talkisRows + '개가 있어요. 같은 DB면 두 번 계산돼요. 둘 중 하나만 써 주세요.', 'raw');
-    } else if (!o.talkisName) add('톡이즈 분배(톡이즈_DB분배_….xlsx)를 올려 주세요. RAW에 톡이즈를 함께 쌓은 날이면 K열 제품(코드)타입이나 N열 브랜드에 톡이즈가 있어야 해요.', 'raw');
+    } else if (!o.talkisName) add('톡이즈 분배(톡이즈_DB분배_….xlsx)를 올려 주세요. RAW에 톡이즈를 함께 쌓은 날이면 K열 제품(코드)타입이나 N열 브랜드에 톡이즈가 있어야 해요.', 'raw', undefined, true);
     else if (!o.talkisRows) add('톡이즈 파일에 분배일 ' + o.distDate + ' 행이 없어요.', 'raw');
-    if (!o.hasPrev) add(o.prevError ? '이전계약을 계산하지 못했어요: ' + o.prevError : (o.connected ? '이전계약을 아직 계산하지 않았어요.' : '이전계약은 공용폴더를 연결하면 저절로 계산해요(또는 ②에서 파일로 계산).'), 'export');
+    if (!o.hasPrev) add(o.prevError ? '이전계약을 계산하지 못했어요: ' + o.prevError : (o.connected ? '이전계약을 아직 계산하지 않았어요.' : '이전계약은 공용폴더를 연결하면 저절로 계산해요(또는 ②에서 파일로 계산).'), 'export', undefined, !o.prevError);
     if (o.newHire) add(o.newHire, 'settings', 'base');
     if (o.unmatched) add(o.unmatched, 'raw');
     if (o.planDate) add(o.planDate, 'coeff');

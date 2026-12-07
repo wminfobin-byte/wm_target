@@ -506,6 +506,7 @@ async function afFindYest(base){
 // ── 화면 진입·끌어놓기 ──
 async function afOnShow(){
   if(!afBound)afBind();
+  afPane(afPaneNow());
   if(!afToday&&!afYest)afLoadState();
   await afRefreshYest(false);
 }
@@ -562,7 +563,7 @@ function afBind(){
   pg.addEventListener('dragenter',e=>{if(![...(e.dataTransfer.types||[])].includes('Files'))return;depth++;pg.classList.add('af-drag');});
   pg.addEventListener('dragleave',()=>{depth=Math.max(0,depth-1);if(!depth)pg.classList.remove('af-drag');});
   pg.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';});
-  pg.addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();depth=0;pg.classList.remove('af-drag');if(e.dataTransfer.files.length)await afIngest([...e.dataTransfer.files]);});
+  pg.addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();depth=0;pg.classList.remove('af-drag');if(e.dataTransfer.files.length){if(afPaneNow()==='rooms')afRoomFile(e.dataTransfer.files[0]);else await afIngest([...e.dataTransfer.files]);}});
 }
 // 톡이즈 신용정보 보류(1-2) 파일 — 분배일이 어제면 어제 칸, 오늘(기준일)이면 오늘 칸. 한 파일에 둘 다 있으면 나눠 넣는다
 function afApplyCrd(crd){
@@ -651,12 +652,13 @@ async function afRoomFile(f){
     const used=segs.filter(g=>rooms.some(r=>r.seg===g.key));
     const pick=!marks.length&&used.some(g=>g.key==='pm')?'pm':(used.length?used[used.length-1].key:'');   // 기본 = 오후 구간(색칠했거나 없으면 맨 뒤 구간)
     rooms.forEach(r=>r.batch=r.seg+'|'+(afBatchKey(r)||r.col));
+    afRoomErr='';afPane('rooms');
     afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms,segs:used,seg:'',done:new Set()};
     afRoomSeg(pick);
     afRoomResume();
     return;
     afRenderRooms();
-  }catch(e){afRoomPlan=null;const el=afEl('afRooms');if(el)el.innerHTML=`<div class="af-warn">⚠ ${afEsc(e.message)}</div>`;}
+  }catch(e){afRoomPlan=null;afRoomErr=e.message;afRenderRooms();}
 }
 // 묶음 (2026-12-03 사용자 요청): 방을 한꺼번에 20개 만들면 헷갈리니 묶음 하나씩 만들고 확인 → 다음 묶음.
 //  같은 구간 안에서 「○○ 상위」「○○ 하위」 = 한 묶음(방은 두 개), 「…계열」(ML 유무 무관) = 모두 한 묶음, 나머지(홈페이지·브검 등) = 방 하나가 한 묶음
@@ -668,34 +670,91 @@ function afBatchKey(r){
 }
 function afRoomBatch(i){const P=afRoomPlan;if(!P||!P.rooms[i])return;const b=P.rooms[i].batch;P.rooms.forEach(r=>r.on=r.batch===b&&r.sum===r.total);afRenderRooms();afRoomRequest(true);}
 function afRoomSet(i,k,v){const r=afRoomPlan&&afRoomPlan.rooms[i];if(!r)return;r[k]=k==='on'?!!v:String(v);afRenderRooms();}
-function afRoomAll(v){if(!afRoomPlan)return;afRoomPlan.rooms.forEach(r=>r.on=!!v&&r.sum===r.total);afRenderRooms();}
+function afRoomAll(v){const P=afRoomPlan;if(!P)return;P.rooms.forEach(r=>r.on=!!v&&r.sum===r.total&&(!P.seg||P.seg==='*'||r.seg===P.seg));afRenderRooms();}
 // 구간 고르기: 그 구간 방만 체크 (사람별 합계가 수량과 다른 방은 빼고)
 function afRoomSeg(key){const P=afRoomPlan;if(!P)return;P.seg=key;P.rooms.forEach(r=>r.on=(key==='*'||r.seg===key)&&r.sum===r.total);afRenderRooms();}
+// 화면 나누기 (2026-12-07): 「CMS 분배방 만들기」(하루 종일) / 「오후 수량 나누기」(오후 2시). 고른 쪽을 기억한다
+function afPane(p){
+  p=p==='calc'?'calc':'rooms';
+  try{localStorage.setItem('af_pane',p);}catch(e){}
+  const r=afEl('afPaneRooms'),c=afEl('afPaneCalc');
+  if(r)r.style.display=p==='rooms'?'':'none';
+  if(c)c.style.display=p==='calc'?'':'none';
+  document.querySelectorAll('#page-afternoon .af-pane-btn').forEach(b=>b.classList.toggle('on',b.dataset.pane===p));
+  if(p==='rooms')afRenderRooms();
+}
+function afPaneNow(){try{return localStorage.getItem('af_pane')==='calc'?'calc':'rooms';}catch(e){return 'rooms';}}
+let afRoomErr='';
+const afRoomPick=`<label class="pv-btn" style="cursor:pointer">파일 고르기<input type="file" accept=".xlsx" hidden onchange="afRoomFile(this.files[0]);this.value=''"></label>`;
+// 진행 상황 한 줄(큰 띠): 차례로 만들기 중이면 몇 번째 묶음·무엇을 기다리는지 + [멈추기]
+function afRoomBanner(st,onN){
+  if(!st)return '';
+  const res=st.results||[],n=k=>res.filter(k).length;
+  if(st.state==='running'&&st.chain){
+    const c=st.chain;
+    return `<div class="af-banner af-run"><div><b>⏳ 차례로 만드는 중 — ${c.at}/${c.of} 묶음</b><div class="af-banner-sub">${c.step==='wait'?'CMS에서 분배완료 기다리는 중':'방 만드는 중'}: ${afEsc((c.titles||[]).join(', '))}</div></div><button class="pv-btn" onclick="afRoomStop()">멈추기</button></div>`;
+  }
+  if(st.state==='running')return `<div class="af-banner af-run"><b>⏳ 방 만드는 중 ${res.length}/${onN}</b></div>`;
+  if(st.state==='error')return `<div class="af-banner af-bad"><div><b>멈췄어요</b><div class="af-banner-sub">${afEsc(st.error||'')}</div></div></div>`;
+  if(st.state==='done'){
+    const bad=n(r=>!r.ok&&!r.skip);
+    return `<div class="af-banner ${bad?'af-bad':'af-ok'}"><div><b>${bad?'끝났지만 문제 '+bad+'개':'✓ 끝'}</b><div class="af-banner-sub">저장 ${n(r=>r.saved)} · 확인 ${n(r=>r.ok&&!r.saved)} · 건너뜀 ${n(r=>r.skip)}${bad?' — 아래 표의 빨간 줄을 확인하세요':''}</div></div></div>`;
+  }
+  return '';
+}
 function afRenderRooms(st){
-  const el=afEl('afRooms');if(!el||!afRoomPlan)return;
-  const P=afRoomPlan,on=P.rooms.filter(r=>r.on);
+  const el=afEl('afRooms');if(!el)return;
+  if(!afRoomPlan){
+    el.innerHTML=`<div class="tg-h2">CMS 분배방 만들기</div>${afRoomErr?`<div class="af-warn">⚠ ${afEsc(afRoomErr)}</div>`:''}
+      <div class="af-drop"><b>오늘 분배 현황표를 여기에 끌어놓으세요</b><span>열 하나가 방 하나가 돼요. 색칠한 머리글 칸이 회차 제목이에요.</span>${afRoomPick}</div>`;
+    return;
+  }
+  const P=afRoomPlan;
+  if(st)P.lastSt=st;else st=P.lastSt;
+  if(st&&st.reqAt&&P.chainAt&&st.reqAt!==P.chainAt&&st.state!=='running')P.chainAt=0;
   const res={};(st&&st.results||[]).forEach(r=>res[r.title]=r);
-  let h=`<div class="af-sum">${afEsc(P.fileName)} · 머리글 ${P.hr}행 · 수량 ${P.tr}행 · 방 ${P.rooms.length}개 중 <b>${on.length}개</b> 선택 (합계 ${on.reduce((a,r)=>a+r.total,0).toLocaleString()}건) · 날짜 ${afFmtD(P.date)}
-    <button class="pv-btn tg-mini" onclick="afRoomAll(1)">전체 선택</button> <button class="pv-btn tg-mini" onclick="afRoomAll(0)">전체 해제</button></div>`;
-  if(P.segs&&P.segs.length)h+=`<div class="af-tots"><span class="af-tot">구간</span>${P.segs.map(g=>`<button class="pv-btn tg-mini${P.seg===g.key?' pv-dark':''}" onclick="afRoomSeg('${g.key}')">${afEsc(g.name)} (${P.rooms.filter(r=>r.seg===g.key).length})</button>`).join(' ')}</div>`;
-  h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th>묶음</th><th></th><th>열</th><th>구간</th><th>제목 (CMS 방 이름)</th><th>현황표 수량</th><th>사람 수</th><th>사람별 합계</th><th>결과</th></tr>`;
   if(st)(st.results||[]).forEach(r=>{if(r.saved)P.done.add(r.title);});
-  const busy0=st&&st.state==='running';
-  P.rooms.forEach((r,i)=>{
+  const busy=!!(st&&st.state==='running');
+  const show=P.rooms.map((r,i)=>({r,i})).filter(({r})=>!P.seg||P.seg==='*'||r.seg===P.seg);
+  const on=P.rooms.filter(r=>r.on);
+  const doneN=show.filter(({r})=>P.done.has(r.title.trim())).length;
+  // 다음 할 묶음 = 보이는 방 중 아직 안 끝난 첫 묶음
+  const next=(show.find(({r})=>!P.rooms.filter(q=>q.batch===r.batch).every(q=>P.done.has(q.title.trim())))||{}).r;
+  let h=`<div class="af-rhead"><div><div class="tg-h2" style="margin:0">CMS 분배방 만들기</div>
+      <div class="af-file">📄 ${afEsc(P.fileName)} · ${afFmtD(P.date)} · 방 ${P.rooms.length}개</div></div>
+    <div style="display:flex;gap:6px">${afRoomPick.replace('파일 고르기','다른 파일')}</div></div>`;
+  h+=afRoomBanner(st,on.length);
+  if(P.segs&&P.segs.length>1)h+=`<div class="af-segs">${P.segs.map(g=>{const rs=P.rooms.filter(r=>r.seg===g.key),d=rs.filter(r=>P.done.has(r.title.trim())).length;return `<button class="af-seg${P.seg===g.key?' on':''}" onclick="afRoomSeg('${g.key}')">${afEsc(g.name)} <span>${d}/${rs.length}</span></button>`;}).join('')}</div>`;
+  h+=`<div class="af-prog">이 회차 <b>${doneN}/${show.length}</b>개 완료${next&&!busy?` · 다음: <b>${afEsc(next.title)}</b>${P.rooms.filter(q=>q.batch===next.batch).length>1?' 외':''}`:''}</div>`;
+  const man=!!P.manual;
+  h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl af-rooms"><tr><th style="width:150px">만들기</th>${man?'<th></th>':''}<th>방 이름 (CMS)</th><th>수량</th><th>인원</th><th>상태</th></tr>`;
+  show.forEach(({r,i},k)=>{
     const x=res[r.title],bad=r.sum!==r.total;
-    const first=!i||P.rooms[i-1].batch!==r.batch,bs=P.rooms.filter(q=>q.batch===r.batch),bDone=bs.every(q=>P.done.has(q.title.trim()));
-    const bCell=first?`<td class="af-batch" rowspan="${bs.length}" style="vertical-align:middle;text-align:center">${bDone?'<b style="color:#16a34a">완료</b>':`<button class="pv-btn tg-mini pv-dark" ${busy0||bs.some(q=>q.sum!==q.total)?'disabled':''} onclick="afRoomBatch(${i})">방 ${bs.length}개 만들기</button><div style="margin-top:4px"><button class="pv-btn tg-mini" ${busy0?'disabled':''} onclick="afRoomChain(${i})" title="이 묶음부터 같은 구간 끝까지, 분배완료를 확인하며 차례로">여기부터 차례로</button></div>`}</td>`:'';
-    const out=!x?(P.done.has(r.title.trim())?'<b style="color:#16a34a">저장됨</b>':''):x.saved?'<b style="color:#16a34a">저장됨</b>':x.skip?`<span class="tg-src">${afEsc(x.skip)}</span>`:x.ok?`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`:`<b style="color:#dc2626">문제</b> <span class="tg-src">${afEsc([x.error,x.calc!=null?'CMS '+x.calc:'',x.missing&&x.missing.length?'이름 없음 '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':'',x.noMark&&x.noMark.length?'CMS 전일 결근 차감인데 H열에 50% 결근 표시 없음: '+x.noMark.join(', ')+' — 현황표를 반으로 줄였는지 확인':''].filter(Boolean).join(' · '))}</span>`;
-    h+=`<tr class="${r.on?'':'tg-off'}">${bCell}<td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td><td>${r.col}</td><td>${afEsc(r.segName||'')}</td>
-      <td><input class="pv-input" style="width:260px" value="${afEsc(r.title)}" onchange="afRoomSet(${i},'title',this.value)"></td><td class="n">${r.total}</td><td class="n">${r.people.length}</td>
-      <td class="n">${bad?`<b style="color:#dc2626">${r.sum} ≠ ${r.total}</b>`:r.sum}</td><td>${out}</td></tr>`;
+    const first=!k||show[k-1].r.batch!==r.batch,bs=P.rooms.filter(q=>q.batch===r.batch),bDone=bs.every(q=>P.done.has(q.title.trim()));
+    const isNext=next&&r.batch===next.batch,dis=busy||bs.some(q=>q.sum!==q.total);
+    const bCell=first?`<td class="af-batch${isNext&&!busy?' af-next':''}" rowspan="${bs.filter(q=>show.some(s=>s.r===q)).length}">${bDone?'<span class="af-done">✓ 완료</span>':
+      `<button class="pv-btn tg-mini${isNext?' pv-dark':''}" ${dis?'disabled':''} onclick="afRoomBatch(${i})">방 ${bs.length}개 만들기</button><button class="pv-btn tg-mini af-chain" ${busy?'disabled':''} onclick="afRoomChain(${i})" title="이 묶음부터 이 회차 끝까지, 분배완료를 확인하며 차례로">여기부터 차례로</button>`}</td>`:'';
+    const why=[];
+    if(bad)why.push(`사람별 합계 ${r.sum} ≠ 수량 ${r.total} — 현황표를 고쳐 다시 올려 주세요`);
+    let cls='',stTxt='';
+    if(P.done.has(r.title.trim())||(x&&x.saved)){cls='af-row-ok';stTxt='<span class="af-done">저장됨</span>';}
+    else if(x&&x.skip){stTxt=`<span class="tg-src">${afEsc(x.skip)}</span>`;}
+    else if(x&&x.ok){stTxt=`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`;}
+    else if(x){cls='af-row-bad';why.push(...[x.error,x.calc!=null?'CMS '+x.calc+' / 현황표 '+r.total:'',x.missing&&x.missing.length?'CMS에 없는 이름: '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':'',x.noMark&&x.noMark.length?'CMS 전일 결근 차감인데 H열에 50% 결근 표시 없음: '+x.noMark.join(', ')+' — 현황표를 반으로 줄였는지 확인':''].filter(Boolean));}
+    if(bad)cls='af-row-bad';
+    if(x&&x.adjusted&&x.adjusted.length)stTxt+=` <span class="tg-src" title="${afEsc(x.adjusted.join(', '))}">결근 보정 ${x.adjusted.length}명</span>`;
+    if(why.length)stTxt+=`<div class="af-why">${why.map(afEsc).join('<br>')}</div>`;
+    h+=`<tr class="${cls}${man&&!r.on?' tg-off':''}">${bCell}${man?`<td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td>`:''}
+      <td><input class="pv-input af-title" value="${afEsc(r.title)}" title="${afEsc(r.col+'열 · '+r.label)}" onchange="afRoomSet(${i},'title',this.value)"></td><td class="n">${r.total}</td><td class="n">${r.people.length}</td><td class="af-st">${stTxt}</td></tr>`;
   });
   h+='</table></div>';
-  const busy=st&&st.state==='running';
-  h+=`<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
-    <button class="pv-btn" ${on.length&&!busy?'':'disabled'} onclick="afRoomRequest(false)">확인만 (저장 안 함)</button>
-    <button class="pv-btn pv-dark" ${on.length&&!busy?'':'disabled'} onclick="afRoomRequest(true)">CMS에 방 ${on.length}개 만들기</button>
-    <span class="tg-src">${st&&st.chain&&st.state==='running'?`⏳ 차례로 ${st.chain.at}/${st.chain.of} 묶음 — ${st.chain.step==='wait'?'분배완료 기다리는 중: ':'만드는 중: '}${afEsc((st.chain.titles||[]).join(', '))} <button class="pv-btn tg-mini" onclick="afRoomStop()">멈추기</button>`:st?(st.state==='running'?`⏳ 진행 중 ${(st.results||[]).length}/${on.length}`:st.state==='done'?`끝 — 저장 ${(st.results||[]).filter(r=>r.saved).length} · 확인 ${(st.results||[]).filter(r=>r.ok&&!r.saved).length} · 문제 ${(st.results||[]).filter(r=>!r.ok&&!r.skip).length} · 건너뜀 ${(st.results||[]).filter(r=>r.skip).length}`:st.state==='error'?'실패: '+afEsc(st.error||''):''):''}</span></div>`;
+  h+=`<details class="af-more" ${man?'open':''} ontoggle="if(afRoomPlan){afRoomPlan.manual=this.open;if(this.open!==${man})afRenderRooms();}"><summary>직접 골라 만들기 · 확인만 해 보기</summary>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+      <button class="pv-btn tg-mini" onclick="afRoomAll(1)">이 회차 전체 선택</button><button class="pv-btn tg-mini" onclick="afRoomAll(0)">전체 해제</button>
+      <span class="tg-src">${on.length}개 선택 · ${on.reduce((a,r)=>a+r.total,0).toLocaleString()}건</span>
+      <button class="pv-btn" ${on.length&&!busy?'':'disabled'} onclick="afRoomRequest(false)">확인만 (저장 안 함)</button>
+      <button class="pv-btn pv-dark" ${on.length&&!busy?'':'disabled'} onclick="afRoomRequest(true)">CMS에 방 ${on.length}개 만들기</button>
+    </div></details>`;
   el.innerHTML=h;
 }
 async function afBridgeDir(){
@@ -999,6 +1058,7 @@ function afRenderSrc(){
   const w=[];
   if(afToday&&afToday.date!==afTodayISO())w.push(`오늘 오전 파일 날짜가 오늘이 아니에요 (${afFmtD(afToday.date)})`);
   if(!afToday)w.push('오늘 오전 파일이 아직 없어서 어제 계약만으로 계산하고 있어요');
+  {const d=afInflow&&String(afInflow.to||afInflow.from||'').slice(0,10);if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<afTodayISO())w.push(`실제 유입 DB 파일이 오늘 것이 아니에요 (${afFmtD(d)}) — 지우거나 오늘 DB수 파일을 올려 주세요`);}   // 지난 파일이 남아 있으면 모르고 쓰게 됨(12-07)
   if(afToday&&afYest&&afYest.date>=afToday.date)w.push('어제 파일 날짜가 오늘 파일보다 늦거나 같아요');
   if(afYest&&afIsOff(afYest.date))w.push(`어제 파일(${afFmtD(afYest.date)})이 주말·공휴일이에요`);
   const warn=afEl('afWarn');warn.innerHTML=w.map(x=>`<div>⚠ ${x}</div>`).join('');warn.classList.toggle('hidden',!w.length);

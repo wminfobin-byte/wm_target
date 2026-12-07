@@ -125,6 +125,43 @@ details ul { max-height: 300px; overflow: auto; font-size: 12px; }
 input[type=file] { color: var(--sub); }
 input[type=file]::file-selector-button { font: inherit; font-size: 12px; margin-right: 8px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--ink); cursor: pointer; transition: background .15s, border-color .15s; }
 input[type=file]::file-selector-button:hover { background: var(--bg); border-color: #c7cdd8; }
+/* 오늘 작업 단계 카드 (2026-12-07) */
+.td-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 14px; }
+.td-top h2 { margin: 0; }
+.td-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.td-steps a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 999px; background: var(--bg); color: var(--sub); text-decoration: none; font-size: 12px; font-weight: 500; border: 1px solid var(--line); }
+.td-steps a i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--line); font-size: 11px; }
+.td-steps a.ok { color: var(--ok); background: var(--ok-soft); border-color: #c9ecd6; }
+.td-steps a.ok i { background: var(--ok); border-color: var(--ok); color: #fff; }
+.td-steps a.bad { color: var(--bad); background: var(--bad-soft); border-color: #f6caca; }
+.td-steps a.bad i { background: var(--bad); border-color: var(--bad); color: #fff; }
+.td-step { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; margin: 12px 0; background: #fff; scroll-margin-top: 140px; }
+.td-step.ok { border-left: 4px solid var(--ok); }
+.td-step.bad { border-left: 4px solid var(--bad); }
+.td-sh { display: flex; align-items: center; gap: 10px; font-size: 15px; margin-bottom: 8px; }
+.td-num { width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+.td-step.ok .td-num { background: var(--ok); }
+.td-step.bad .td-num { background: var(--bad); }
+.td-sum { color: var(--sub); font-size: 13px; font-weight: 400; }
+.td-step.ok .td-sum { color: var(--ok); }
+.td-step.bad .td-sum { color: var(--bad); }
+.td-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 6px 0; }
+.td-ck { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfd; min-width: 0; }
+.td-ck .d { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; }
+.td-ck b { font-size: 14px; }
+.td-ck .ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-top: 1px; }
+.td-ck.ok .ic { background: var(--ok-soft); color: var(--ok); }
+.td-ck.opt .ic { background: var(--pri-soft); color: var(--pri); }
+.td-ck.bad { background: var(--bad-soft); border-color: #f6caca; }
+.td-ck.bad .ic { background: var(--bad); color: #fff; }
+.td-ck.bad .d { color: var(--bad); }
+.td-ck button { margin-top: 4px; }
+details.td-help { border: 0; padding: 0; margin: 8px 0 0; background: transparent; }
+details.td-help summary { color: var(--sub); font-weight: 400; font-size: 12px; }
+details.td-help p.help { margin: 6px 0 0; }
+/* 자세히 보기 탭은 한 단계 낮게 */
+nav button.sec { font-size: 13px; padding: 6px 12px; }
+.detail-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; margin: -6px 0 16px; background: var(--bg); border-radius: 10px; color: var(--sub); }
 @media (max-width: 720px) { .toprow { flex-direction: column; } .toplinks { margin-left: 0; } header, main { padding-left: 16px; padding-right: 16px; } nav { margin: 12px 16px 0; max-width: calc(100% - 32px); } #topOut { padding: 0 16px; } section.tab { padding: 18px 16px; } .grid2 { grid-template-columns: 1fr; } }
 </style>
 <link rel="stylesheet" href="src/afdist.css">
@@ -150,66 +187,90 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
   <button data-tab="today" class="on">오늘 작업</button>
   <button data-tab="afternoon">분배표 작성</button>
   <span class="navsep">자세히 보기</span>
-  <button data-tab="raw">① RAW 단가</button>
-  <button data-tab="export">② 광고비·이전계약</button>
-  <button data-tab="coeff">③ 계수·목표</button>
-  <button data-tab="report">④ 보고</button>
-  <button data-tab="settings">⑤ 설정</button>
+  <button data-tab="raw" class="sec">① RAW 단가</button>
+  <button data-tab="export" class="sec">② 광고비·이전계약</button>
+  <button data-tab="coeff" class="sec">③ 계수·목표</button>
+  <button data-tab="report" class="sec">④ 보고</button>
+  <button data-tab="settings" class="sec">⑤ 설정</button>
 </nav>
 <div id="idMapBanner"></div>
 <div id="newHireBanner"></div>
 <main>
   <!-- 오늘 작업: 파일을 한 번에 올리고 결과 파일·보고 문구까지 -->
   <section class="tab on" id="tab-today">
-    <h2>오늘 작업</h2>
-    <p class="help">파일은 맨 위 상자에 한꺼번에 놓아요(분배표 · RAW · 톡이즈 · 사용자 · 근태 · 부킹). 어느 탭에서 놓아도 되고, 같은 종류는 가장 새 파일을 씁니다. 분배표를 고쳐 다시 올려도 돼요.</p>
-    <h3>확인</h3>
-    <div id="todayChecks"></div>
-    <div id="todayNumbers"></div>
-    <div id="todayPrevRow"></div>
-    <div id="todayProblems"></div>
-    <div id="todayInflow"><div id="todayInflowMsg"></div><div id="todayAlloc"></div></div>
-    <details id="todayCoeff"><summary>계수 조정</summary><div id="todayCoeffBox"></div></details>
-    <p class="help">결과 파일은 맨 위 [결과 파일 만들기]로 만들어요. 광고비 현황표, 로우 광고비, 특수매체 단가를 공용폴더 일자 폴더(00 DB_분배/YYMMDD)에 저장하고, 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고 원본은 _자동백업에 복사해 둡니다.</p>
-    <h3>보고</h3>
-    <div class="row">
-      <label>뇌새김 <input type="text" class="num" id="tAdNoe"></label>
-      <label>제2외국어(실제) <input type="text" class="num" id="tAdLang"></label>
-      <label>톡이즈 <input type="text" class="num" id="tAdTalkis"></label>
-      <button class="ghost small" id="btnTodayAdFill">합계로 채우기</button>
+    <!-- 화면 정리 (2026-12-07): 할 일 순서대로 단계 카드. 맨 위 띠에서 어느 단계까지 됐는지 한눈에 -->
+    <div class="td-top"><h2>오늘 작업</h2><div id="todaySteps" class="td-steps"></div></div>
+    <div class="td-step" id="tdStep1">
+      <div class="td-sh"><span class="td-num">1</span><b>파일·입력 확인</b><span class="td-sum" id="tdSum1"></span></div>
+      <div id="todayChecks"></div>
+      <div id="todayProblems"></div>
+      <div id="todayInflow"><div id="todayInflowMsg"></div><div id="todayAlloc"></div></div>
+      <details class="td-help"><summary>파일은 어떻게 올리나요?</summary><p class="help">맨 위 상자에 한꺼번에 놓아요(분배표 · RAW · 톡이즈 · 사용자 · 근태 · 부킹). 어느 탭에서 놓아도 되고, 같은 종류는 가장 새 파일을 씁니다. 분배표를 고쳐 다시 올려도 돼요. 온마 광고비 글과 부킹은 감시 프로그램이 저절로 가져와요.</p></details>
     </div>
-    <div id="todayReports"></div>
-    <h3>공유</h3>
-    <p class="help">[공유]를 누르면 목표 보고를 메터모스트 [WM]뇌새김 성과공유 채널에 올리고(* 표시는 빼요), CMS 5-4 현황판에 센터별 목표를 넣고 저장해요. 이 PC의 감시 프로그램이 대신 보내니 켜져 있어야 해요.</p>
-    <div class="row"><label>보내는 사람 <input type="text" id="shareBy" maxlength="20" placeholder="이름"></label><button id="btnShare">공유</button> <span id="shareStatus" class="help"></span></div>
-    <p class="help">하루(분배일)에 한 번만 보내져요. 누가 보냈는지는 결과 DM에 남아요.</p>
+    <div class="td-step" id="tdStep2">
+      <div class="td-sh"><span class="td-num">2</span><b>광고비·이전계약</b><span class="td-sum" id="tdSum2"></span></div>
+      <div id="todayNumbers"></div>
+      <div id="todayPrevRow"></div>
+      <details id="todayCoeff"><summary>계수 조정</summary><div id="todayCoeffBox"></div></details>
+    </div>
+    <div class="td-step" id="tdStep3">
+      <div class="td-sh"><span class="td-num">3</span><b>결과 파일</b><span class="td-sum" id="tdSum3"></span></div>
+      <div class="row"><button id="btnTodayMake2">결과 파일 만들기</button><span class="help">맨 위 버튼과 같아요. 결과는 화면 맨 위에 나와요.</span></div>
+      <details class="td-help"><summary>무엇을 어디에 만드나요?</summary><p class="help">광고비 현황표, 로우 광고비, 특수매체 단가를 공용폴더 일자 폴더(00 DB_분배/YYMMDD)에 저장해요. 같은 이름 파일이 있으면 덮어쓸지 먼저 묻고 원본은 _자동백업에 복사해 둡니다.</p></details>
+    </div>
+    <div class="td-step" id="tdStep4">
+      <div class="td-sh"><span class="td-num">4</span><b>보고 문구</b><span class="td-sum" id="tdSum4"></span></div>
+      <div class="row">
+        <label>뇌새김 <input type="text" class="num" id="tAdNoe"></label>
+        <label>제2외국어(실제) <input type="text" class="num" id="tAdLang"></label>
+        <label>톡이즈 <input type="text" class="num" id="tAdTalkis"></label>
+        <button class="ghost small" id="btnTodayAdFill">합계로 채우기</button>
+      </div>
+      <div id="todayReports"></div>
+    </div>
+    <div class="td-step" id="tdStep5">
+      <div class="td-sh"><span class="td-num">5</span><b>공유</b><span class="td-sum" id="tdSum5"></span></div>
+      <div class="row"><label>보내는 사람 <input type="text" id="shareBy" maxlength="20" placeholder="이름"></label><button id="btnShare">공유</button> <span id="shareStatus" class="help"></span></div>
+      <details class="td-help"><summary>[공유]를 누르면 무엇을 하나요?</summary><p class="help">목표 보고를 메터모스트 [WM]뇌새김 성과공유 채널에 올리고(* 표시는 빼요), CMS 5-4 현황판에 센터별 목표를 넣고 저장해요. 이 PC의 감시 프로그램이 대신 보내니 켜져 있어야 해요. 하루(분배일)에 한 번만 보내지고, 누가 보냈는지는 결과 DM에 남아요.</p></details>
+    </div>
   </section>
 
   <!-- 오후 분배 (2026-12-02 wm_dash에서 이사 — src/afdist.js, src/afdist.css) -->
   <section class="tab" id="tab-afternoon">
 <div id="page-afternoon">
   <div class="container">
+    <!-- 화면 정리 (2026-12-07): 하루 종일 쓰는 「분배방 만들기」와 오후 2시에만 쓰는 「오후 수량 나누기」를 나눠 보여 준다 -->
+    <div class="af-panes" role="tablist">
+      <button class="af-pane-btn" data-pane="rooms" onclick="afPane('rooms')"><b>CMS 분배방 만들기</b><span>현황표 올리기 → 묶음 순서대로 방 만들기</span></button>
+      <button class="af-pane-btn" data-pane="calc" onclick="afPane('calc')"><b>오후 수량 나누기</b><span>오후 2시 · 코디별 오후 수량 → 현황표 수정본</span></button>
+    </div>
+    <div id="afPaneRooms">
+    <div class="pv-card" id="afRoomCard" ondragover="event.preventDefault();event.stopPropagation();this.classList.add('af-room-drag');document.getElementById('page-afternoon').classList.remove('af-drag')" ondragleave="this.classList.remove('af-room-drag')" ondrop="afRoomDrop(event)">
+      <div id="afRooms"></div>
+      <details class="af-more"><summary>어떻게 만들어지나요?</summary>
+        <div class="tg-help">현황표의 <b>열 하나 = 방 하나</b>예요. 이 PC의 자동화(cms_auto)가 CMS 15-2에서 방을 만들고, <b>다시계산한 분배 DB와 사람별 개수가 현황표와 모두 같을 때만</b> 저장해요. 같은 날짜·같은 제목 방이 있으면 건너뛰어요. 전일 결근 50% 차감은 H열에 '50% 결근' 표시가 있는 사람만 맞춰 넣어요. DB 종류(분배지정DB)는 직접 넣으세요. <a href="help.html#afdist" target="_blank">사용 설명서</a></div>
+      </details>
+    </div>
+    </div>
+    <div id="afPaneCalc">
     <div class="pv-card">
-      <div class="pv-head"><div><div class="pv-h1">분배표 작성</div><div class="pv-h1-sub">오후 2시 추가 분배 · 영어(대전·유성): DB수 파일이 있으면 W·H·N 그룹 규칙, 없으면 어제 계약 ×1 + 오늘 오전 일계약 ×2(2점부터 점수 비례) · 톡이즈(송내·인천): 어제+오늘 계약·신용정보 보류 1건 이상이면 1/n</div></div></div>
-      <div class="af-srcs" id="afSrc"></div>
+      <div class="pv-head"><div><div class="pv-h1">오후 수량 나누기</div><div class="pv-h1-sub">파일은 이 화면 아무 곳에나 끌어놓으면 돼요 (오늘 신청자관리, DB 분배 현황표, DB수)</div></div></div>
       <div class="af-warn hidden" id="afWarn"></div>
-      <div class="tg-help" style="margin-top:10px">파일은 이 탭 아무 곳에나 끌어놓으면 됩니다 — 오늘 신청자관리(일마감), DB 분배 현황표 모두. 코드번호(R열)에 「IN」이 들어간 계약은 셈에서 뺍니다.</div>
+      <div class="af-srcs" id="afSrc"></div>
+      <details class="af-more"><summary>계산 규칙</summary>
+        <div class="tg-help">영어(대전·유성): DB수 파일이 있으면 W·H·N 그룹 규칙, 없으면 어제 계약 ×1 + 오늘 오전 일계약 ×2(2점부터 점수 비례). 톡이즈(송내·인천): 어제+오늘 계약·신용정보 보류 1건 이상이면 1/n. 코드번호(R열)에 「IN」이 들어간 계약은 셈에서 빼요.</div>
+      </details>
     </div>
     <div class="pv-card">
       <div class="pv-head"><div class="tg-h2">코디별 수량</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pv-btn" id="afCopyBtn" onclick="afCopy()">복사</button><button class="pv-btn" id="afExcelBtn" onclick="afDownloadExcel()">코디명·DB개수 엑셀</button><button class="pv-btn pv-dark" id="afSheetBtn" onclick="afDownloadSheet()">현황표 수정본 다운로드</button></div></div>
       <div id="afResult" style="margin-top:8px"></div>
-    </div>
-    <div class="pv-card" id="afRoomCard" ondragover="event.preventDefault();event.stopPropagation();this.classList.add('af-room-drag');document.getElementById('page-afternoon').classList.remove('af-drag')" ondragleave="this.classList.remove('af-room-drag')" ondrop="afRoomDrop(event)">
-      <div class="pv-head"><div class="tg-h2">CMS 분배방 만들기 <span class="tg-src" style="font-weight:400">— 이 칸에 끌어놓아도 돼요</span></div>
-        <label class="pv-btn pv-dark" style="cursor:pointer">실제 분배 현황표 올리기<input type="file" accept=".xlsx" hidden onchange="afRoomFile(this.files[0]);this.value=''"></label></div>
-      <div class="tg-help">현황표의 <b>열 하나 = 방 하나</b>(96행 노란 칸 = 방 수량). 체크한 방을 이 PC의 자동화(cms_auto)가 CMS 15-2에서 만들어요 — 쓰는 등급 DB수 100 + 사람별 렌탈 비율 = 개수로 넣고, <b>다시계산한 분배 DB가 현황표 수량과 같고 사람별 개수도 모두 맞을 때만</b> 저장합니다. 같은 날짜·같은 제목 방이 있으면 건너뜁니다. DB 종류(분배지정DB)는 직접 넣으세요.</div>
-      <div id="afRooms" style="margin-top:8px"></div>
     </div>
     <div class="pv-card">
       <details><summary style="cursor:pointer;font-size:13px;font-weight:700;color:#334155">제외 명단 (<span id="afExCnt"></span>명) — 대상 그룹이지만 오후 분배를 받지 않는 사람 </summary>
         <div class="tg-help" style="margin-top:8px">이름을 띄어쓰기로 구분해 입력하세요(센터 표기 없이). 제외된 사람의 칸은 현황표에 써놓은 값 그대로 둡니다.</div>
         <textarea id="afExText" class="pv-input" style="width:100%;height:70px;padding:8px 10px;box-sizing:border-box" onchange="afSaveExcludes(this.value)"></textarea>
       </details>
+    </div>
     </div>
   </div>
   <div id="afToast" class="pv-toast hidden" style="white-space:pre-line"></div>

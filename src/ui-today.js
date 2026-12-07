@@ -142,28 +142,41 @@ function autoPrev() {
 const rawTalkisCount = () => S.rawAll.filter(r => r.brand === '톡이즈' && S.selectedRounds.has(r.round)).length;
 
 // ---------- 확인 목록 ----------
-const ck = (ok, label, detail) => '<tr><td class="ck">' + (ok === true ? '<span class="tag ok">✓</span>' : ok === 'opt' ? '<span class="tag">선택</span>' : '<span class="tag bad">없음</span>') + '</td><td>' + esc(label) + '</td><td>' + detail + '</td></tr>';
+// 확인 칸(2026-12-07 화면 정리): 표 대신 칸 모음. 빠진 칸에는 고치러 갈 [자세히]를 바로 붙인다(아래 빨간 상자와 겹치지 않게)
+const ck = (ok, label, detail, go) => '<div class="td-ck ' + (ok === true ? 'ok' : ok === 'opt' ? 'opt' : 'bad') + '"><span class="ic">' + (ok === true ? '✓' : ok === 'opt' ? '–' : '!') + '</span><div><b>' + esc(label) + '</b><div class="d">' + detail + '</div>' +
+  (ok !== true && ok !== 'opt' && go ? '<button class="ghost small" data-goto="' + esc(go) + '">자세히</button>' : '') + '</div></div>';
 const period = p => esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '');
+// 확인 목록의 칸마다 {ok}만 따로(단계 띠가 같은 기준으로 센다)
+function checkItems() {
+  const eff = effectivePost(), rt = rawTalkisCount(), hol = holidayNow();
+  return {
+    post: !!eff, booking: S.slots.length > 0, idmap: S.idMap.length > 0, plan: !!S.planName, raw: !!S.rawName,
+    talkis: (rt > 0 && !S.talkisRows.length) || (!!S.talkisName && S.talkisRows.length > 0),
+    prev: !!S.prev || !!hol,
+  };
+}
 function checklistHtml(c) {
   const eff = effectivePost();
   const rows = [];
-  rows.push(ck(!!eff, '온마 광고비', eff ? (eff.source === 'mm' ? '메터모스트 ' : '직접 넣은 글 ') + period(eff) : '쓸 글이 없어요'));
-  rows.push(ck(S.slots.length > 0, '부킹', S.slots.length ? esc(bookingSourceText(S.bookingSource) || '저장된 슬롯 ' + S.slots.length + '개') : '슬롯이 없어요'));
-  rows.push(ck(S.idMap.length > 0, 'ID 매핑', S.idMap.length ? S.idMap.length + '명' + (T.files.users ? ' · ' + esc(T.files.users.name) + ' 반영' : '') : '없어요'));
-  rows.push(ck(!!S.planName, '분배표', esc(S.planName || '올려 주세요')));
+  rows.push(ck(!!S.planName, '분배표', esc(S.planName || '맨 위 상자에 올려 주세요'), 'coeff'));
   const sel = S.rawAll.filter(r => S.selectedRounds.has(r.round)).length;
-  rows.push(ck(!!S.rawName, 'RAW', S.rawName ? esc(S.rawName) + ' · ' + sel + '행' : '올려 주세요'));
+  rows.push(ck(!!S.rawName, 'RAW', S.rawName ? esc(S.rawName) + ' · ' + sel + '행' : '맨 위 상자에 올려 주세요', 'raw'));
   const rt = rawTalkisCount();
   if (rt && !S.talkisRows.length) rows.push(ck(true, '톡이즈', 'RAW에 함께 올림 · 톡이즈 행 ' + rt + '개'));
-  else rows.push(ck(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName ? esc(S.talkisName) + ' · 분배일 행 ' + S.talkisRows.length + '개' + (OC.isOutputTalkis(S.talkisName) ? ' <span class="tag warn">결과 파일(로우 광고비)의 ' + esc(S.talkisSheet) + ' 시트</span>' : '') : '올려 주세요'));
+  else rows.push(ck(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName ? esc(S.talkisName) + ' · 분배일 행 ' + S.talkisRows.length + '개' + (OC.isOutputTalkis(S.talkisName) ? ' <span class="tag warn">결과 파일(로우 광고비)의 ' + esc(S.talkisSheet) + ' 시트</span>' : '') : '맨 위 상자에 올려 주세요', 'raw'));
+  rows.push(ck(!!eff, '온마 광고비', eff ? (eff.source === 'mm' ? '메터모스트 ' : '직접 넣은 글 ') + period(eff) : '쓸 글이 없어요', 'settings|post'));
+  rows.push(ck(S.slots.length > 0, '부킹', S.slots.length ? esc(bookingSourceText(S.bookingSource) || '저장된 슬롯 ' + S.slots.length + '개') : '슬롯이 없어요', 'settings|booking'));
+  rows.push(ck(S.idMap.length > 0, 'ID 매핑', S.idMap.length ? S.idMap.length + '명' + (T.files.users ? ' · ' + esc(T.files.users.name) + ' 반영' : '') : 'WM_사용자 파일을 올려 주세요', 'settings|base'));
   const rosterSrc = S.rosterName ? (T.files.roster && T.files.roster.name === S.rosterName ? '올린 파일' : '공용폴더') : '';
   rows.push(ck(S.rosterName ? true : 'opt', '근태', S.rosterName ? esc(S.rosterName) + ' (' + rosterSrc + ')' : '없으면 기준표 그룹으로 소속을 정해요'));
   const hol = holidayNow() ? holidayPrevNow() : null;
-  if (hol) { rows.push(ck(true, '이전계약', '휴일 근무: ' + esc(holidayText(hol)) + ' = ' + hol.total + '건')); return table(['', '입력', '파일·출처'], rows); }
-  const prevDetail = S.prev ? '고객관리 ' + esc(S.prev.days.map(d => d.date.slice(5)).join(', ')) + ' · 요청 ' + esc(requestedPrev()) + '건'
-    : (T.prevError ? '계산하지 못했어요 <button class="ghost small" data-prevretry="1">다시</button>' : S.fsRoot ? (T.prevTried === S.distDate ? '공용폴더에서 계산하는 중…' : '아직 계산 전') : '공용폴더를 연결하면 저절로 계산해요');
-  rows.push(ck(!!S.prev, '이전계약', prevDetail));
-  return table(['', '입력', '파일·출처'], rows);
+  if (hol) rows.push(ck(true, '이전계약', '휴일 근무: ' + esc(holidayText(hol)) + ' = ' + hol.total + '건'));
+  else {
+    const prevDetail = S.prev ? '고객관리 ' + esc(S.prev.days.map(d => d.date.slice(5)).join(', ')) + ' · 요청 ' + esc(requestedPrev()) + '건'
+      : (T.prevError ? '계산하지 못했어요 <button class="ghost small" data-prevretry="1">다시</button>' : S.fsRoot ? (T.prevTried === S.distDate ? '공용폴더에서 계산하는 중…' : '아직 계산 전') : '공용폴더를 연결하면 저절로 계산해요');
+    rows.push(ck(!!S.prev, '이전계약', prevDetail, T.prevError ? '' : 'export'));
+  }
+  return '<div class="td-checks">' + rows.join('') + '</div>';
 }
 function numbersHtml(c, prev) {
   const card = (k, v, sub) => '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="k">' + sub + '</div>' : '') + '</div>';
@@ -200,7 +213,8 @@ function problemsHtml(c, v) {
     unresolved: v ? v.unresolved.length : 0,
     blankAtt: S.coeffSheet && S.coeffSheet.blankAtt,
   });
-  return list.map(p => '<div class="msg bad">' + esc(p.text) + ' <button class="ghost small" data-goto="' + esc(p.tab + (p.sub ? '|' + p.sub : '')) + '">자세히</button></div>').join('');
+  T.problemN = list.filter(p => !p.miss).length;
+  return list.filter(p => !p.miss).map(p => '<div class="msg bad">' + esc(p.text) + ' <button class="ghost small" data-goto="' + esc(p.tab + (p.sub ? '|' + p.sub : '')) + '">자세히</button></div>').join('');
 }
 function coeffBoxHtml(v) {
   if (!v) return '<p class="help">분배표를 올리면 분배표에 든 계수를 그대로 써요.</p>';
@@ -259,6 +273,33 @@ async function renderToday() {
   $('#todayCoeffBox').innerHTML = coeffBoxHtml(v);
   syncTodayInputs();
   $('#todayReports').innerHTML = reportsHtml();
+  // 단계 상태: 1 확인 칸·문제, 2 광고비·이전계약·합계, 4 보고 문구 (3·5는 결과 글에서 읽는다)
+  const it = checkItems(), NAMES = { plan: '분배표', raw: 'RAW', talkis: '톡이즈', post: '온마 광고비', booking: '부킹', idmap: 'ID 매핑', prev: '이전계약' };
+  const miss = Object.keys(NAMES).filter(k => !it[k]).map(k => NAMES[k]);
+  const inflow = c ? OC.missingInflowSlots(c.priced, U.slotRefOfRow).length : 0;
+  const s1 = miss.length ? ['bad', '빠진 것: ' + miss.join(', ')] : (T.problemN || inflow) ? ['bad', '확인할 것 ' + ((T.problemN || 0) + (inflow ? 1 : 0)) + '개'] : ['ok', '모두 준비됐어요'];
+  const hasAd = !!(c && c.agg && (c.rows.length || c.aftRows.length));
+  const off = v ? v.lines.filter(l => Math.abs(l.diff) >= 0.5).length : 0;
+  const s2 = !hasAd || !it.prev ? ['', hasAd ? '이전계약을 기다리는 중' : '1단계 파일이 있어야 계산해요'] : off ? ['bad', '요청 이전계약과 합계가 ' + off + '개 브랜드에서 달라요'] : ['ok', '계산 끝'];
+  const nRep = REPORT_OUTS.filter(([src]) => { const el = document.getElementById(src); return el && el.value; }).length;
+  const s4 = nRep ? ['ok', '문구 ' + nRep + '개 준비'] : ['', '입력이 모두 준비되면 나와요'];
+  T.steps = { 1: s1, 2: s2, 4: s4 };
+  renderSteps();
+}
+// 결과 파일·공유 결과 글에서 3·5단계 상태를 읽고, 맨 위 단계 띠를 다시 그린다
+function renderSteps() {
+  if (!T.steps || !$('#todaySteps')) return;
+  const fr = $('#todayFileResult'), bad3 = fr.querySelector('.msg.bad, .msg.warn'), ok3 = fr.querySelector('.msg.ok');
+  T.steps[3] = bad3 ? ['bad', '결과를 확인해 주세요(맨 위)'] : ok3 ? ['ok', '만들었어요'] : ['', T.steps[1][0] === 'ok' ? '이제 만들면 돼요' : '1단계가 끝나면 만들어요'];
+  const sh = $('#shareStatus');
+  T.steps[5] = /ok/.test(sh.className) ? ['ok', '보냈어요'] : /bad/.test(sh.className) ? ['bad', ''] : ['', ''];
+  const TITLES = { 1: '파일 확인', 2: '광고비·이전계약', 3: '결과 파일', 4: '보고 문구', 5: '공유' };
+  $('#todaySteps').innerHTML = [1, 2, 3, 4, 5].map(n => '<a href="#tdStep' + n + '" class="' + T.steps[n][0] + '"><i>' + (T.steps[n][0] === 'ok' ? '✓' : n) + '</i>' + TITLES[n] + '</a>').join('');
+  for (const n of [1, 2, 3, 4, 5]) {
+    const el = $('#tdStep' + n);
+    el.classList.toggle('ok', T.steps[n][0] === 'ok'); el.classList.toggle('bad', T.steps[n][0] === 'bad');
+    $('#tdSum' + n).textContent = T.steps[n][1] ? '— ' + T.steps[n][1] : '';
+  }
 }
 // 다시 그리기가 겹치면(파일 읽기·저절로 불러오기) 한 번 더 그린다
 let todayRun = null, todayAgain = false;
@@ -273,7 +314,7 @@ RENDER.today = () => {
 // ---------- 결과 파일 만들기: ③과 같은 함수(makeStatusFile·makeRawFile·guard·resultHtml) ----------
 // 쓰기 권한 → 두 파일 몫 확인을 한 번에(멈출 까닭은 모두 보여 주고, 물을 것은 창 하나로) → 양식 읽기 → 현황표 → 로우 광고비.
 // 현황표가 멈추거나 저장되지 않으면 로우 광고비는 만들지 않는다. 덮어쓰기 확인은 파일마다 그대로 묻는다.
-const sayToday = html => { $('#todayFileResult').innerHTML = html; };
+const sayToday = html => { $('#todayFileResult').innerHTML = html; renderSteps(); };
 async function makeTodayFiles() {
   if (!S.fsRoot) {
     sayToday('<div class="msg bad">공용폴더를 먼저 연결해 주세요. 결과 파일은 공용폴더 일자 폴더에 저장해요. 위쪽 [' + esc($('#btnFolder').textContent) + ']을 눌러 주세요.</div>');
@@ -311,6 +352,24 @@ UI_INIT.push(() => {
     T.dropChain = (T.dropChain || Promise.resolve()).then(() => onTodayFiles(files)).catch(e => { T.busy = false; console.error(e); toast(e.message); rerender(); });
   });
   $('#btnTodayMake').onclick = guard(makeTodayFiles, sayToday);
+  $('#btnTodayMake2').onclick = () => $('#btnTodayMake').click();
+  // 자세히 보기 탭마다 맨 위에 「무엇을 하는 곳인지 + 오늘 작업으로 돌아가기」 한 줄(2026-12-07 화면 정리)
+  const LEAD = {
+    raw: 'RAW 행마다 단가를 매기는 곳이에요. 미매칭·유입 DB·수기 단가를 고칠 때 와요.',
+    export: '상담원별 광고비와 이전계약을 계산하는 곳이에요. 근태·오후 예상·이전계약을 손볼 때 와요.',
+    coeff: '등급별 계수로 센터 목표를 정하는 곳이에요. 합계가 요청과 다를 때 와요.',
+    report: '보고 문구를 만드는 곳이에요. 같은 문구가 오늘 작업 4단계에도 나와요.',
+    settings: '온마 광고비 글·부킹·기본값을 두는 곳이에요. 대부분 저절로 들어와요.',
+  };
+  for (const [tab, text] of Object.entries(LEAD)) {
+    const h2 = document.querySelector('#tab-' + tab + ' > h2');
+    if (!h2) continue;
+    const d = document.createElement('div');
+    d.className = 'detail-lead';
+    d.innerHTML = '<span>' + esc(text) + '</span><button class="ghost small" data-back="1">← 오늘 작업으로</button>';
+    d.querySelector('button').onclick = () => { showTab('today'); window.scrollTo(0, 0); };
+    h2.after(d);
+  }
   // 광고비 칸은 ④ 보고 칸에 그대로 넣는다(사람이 고친 칸은 그대로 두는 규칙도 같다)
   for (const [t, r] of TODAY_AD) {
     $('#' + t).addEventListener('input', ev => { $('#' + r).value = ev.target.value; S.adTouched[r] = true; });
@@ -348,7 +407,7 @@ UI_INIT.push(() => {
 // 도구는 토큰·계정을 못 쓰므로 공용폴더 _자동백업에 요청 파일을 남기고, 감시 프로그램(cms_auto/share_target.mjs)이 보내고 결과 파일을 남긴다.
 const SHARE_REQ = '목표공유_요청.json', SHARE_RES = '목표공유_결과.json';
 const shareDir = () => U.DIST_DIR + '/_자동백업/';
-const sayShare = (cls, text) => { const el = $('#shareStatus'); el.className = cls ? 'tag ' + cls : 'help'; el.textContent = text; };
+const sayShare = (cls, text) => { const el = $('#shareStatus'); el.className = cls ? 'tag ' + cls : 'help'; el.textContent = text; renderSteps(); };
 // 목표 보고에서 '*'만 뺀다(사용자 요청)
 const shareMessage = text => String(text || '').split('\n').map(l => l.replace(/\*\s?/g, '')).join('\n').trim();
 // 현황판 목표 문구('센터\t숫자' 줄) → {센터: 숫자}
