@@ -938,7 +938,7 @@ function afLRM(total,items,wKey,cap){
   return out;
 }
 // 영어 + 실제 유입 DB: ① W그룹 = 0~2계열·홈페이지·브랜드검색·타임보드 더위크 전부를 균등 ② H그룹 = 5계열 1인 N개
-//  ③ N그룹 = 나머지 — (켜면) 2점 미만에게 기본 N개, 남은 수량을 2점 이상자에게 점수 비례. 「오후」 열만 고친다
+//  ③ N그룹 = 나머지 — (켜면) N그룹 모두에게 기본 N개를 깔고, 남은 수량을 2점 이상자에게 점수 비례. 「오후」 열만 고친다
 function afAllocRoles(pk,cols,all,ex,out){
   const ci=Math.max(0,cols.findIndex(c=>c.label.includes('오후'))),col=cols[ci];
   const R=afRoles(),O=afOpts(),set=v=>new Set(String(v).toUpperCase().split(/[,\s]+/).filter(Boolean));
@@ -961,7 +961,9 @@ function afAllocRoles(pk,cols,all,ex,out){
   // ② H그룹 = ML5계열 1인 hPer개
   for(let i=0;i<O.hPer;i++)for(const p of H){const k=Object.keys(U).find(k=>k.endsWith('|ml5')&&U[k]>0);if(!k)break;give(p,k);p.how='5계열';}
   const hTot=H.reduce((x,p)=>x+p.amt,0),hLack=O.hPer*H.length-hTot;
-  // ③ N그룹 = 남은 DB를 모두 섞어(무작위) — 2점 미만은 기본 baseN개(켰을 때), 나머지는 2점 이상자에게 점수 비례
+  // ③ N그룹 = 남은 DB를 모두 섞어(무작위) — (켰을 때) 모두에게 기본 b개, 나머지는 2점 이상자에게 점수 비례
+  //   2026-12-07 사용자 결정: 0점자만 깔면 낮은 점수자가 0점자보다 적게 받을 수 있어 2점 이상자에게도 같은 기본을 깐다.
+  //   모자라면 b를 모두에게 똑같이 줄인다(점수 있는 사람이 0점자보다 적게 받는 일이 없게)
   const N0=N.filter(p=>p.score<AF_MIN_SCORE),N2=N.filter(p=>p.score>=AF_MIN_SCORE).sort((a,b)=>b.score-a.score||a.bare.localeCompare(b.bare,'ko'));
   const bag=[];for(const k in U)for(let i=0;i<U[k];i++)bag.push(k);
   let seed=0;for(const ch of afBase()+'|'+bag.length)seed=(seed*31+ch.charCodeAt(0))>>>0;   // 같은 날·같은 파일이면 같은 결과
@@ -969,8 +971,9 @@ function afAllocRoles(pk,cols,all,ex,out){
   for(let i=bag.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
   const q=new Map();
   let rest=bag.length;
-  if(O.base)N0.forEach(p=>{const n=Math.min(O.baseN,rest);q.set(p,n);rest-=n;});
-  if(N2.length){const a=afLRM(rest,N2,'score');N2.forEach((p,i)=>q.set(p,a[i]));rest=0;}
+  let b=0;
+  if(O.base&&N.length){b=Math.min(O.baseN,Math.floor(rest/N.length));N.forEach(p=>q.set(p,b));rest-=b*N.length;}
+  if(N2.length){const a=afLRM(rest,N2,'score');N2.forEach((p,i)=>q.set(p,b+a[i]));rest=0;}
   let bi=0;
   for(const p of N2.concat(N0)){const n=q.get(p)||0;for(let i=0;i<n&&bi<bag.length;i++)give(p,bag[bi++]);p.how=p.amt?(p.score>=AF_MIN_SCORE?'점수':'기본'):'';}
   const bTot=N0.reduce((x,p)=>x+p.amt,0),nTot=N2.reduce((x,p)=>x+p.amt,0),left=bag.length-bi;
@@ -985,7 +988,7 @@ function afAllocRoles(pk,cols,all,ex,out){
   const list=ppl.sort((a,b)=>ord[a.role]-ord[b.role]||b.score-a.score||a.bare.localeCompare(b.bare,'ko'));
   list.forEach(p=>{p.total=p.amt;p.by={[col.c]:p.amt};});
   return {roleMode:true,catMode:!!cats.length,cats,infCol:0,infN:E,cols:[col],colTot:[E],total:E,elig:list,rest:[],S:N2.reduce((s,p)=>s+p.score,0),zero:[],notFound:[],
-    parts:{W:W.length,wTot,wWant,wCap,isMon,H:H.length,hTot,hLack,low5:afInflow.low5,N0:N0.length,bTot,N2:N2.length,nTot,left,miss:0}};
+    parts:{W:W.length,wTot,wWant,wCap,isMon,H:H.length,hTot,hLack,low5:afInflow.low5,N0:N0.length,bTot,b,N2:N2.length,nTot,left,miss:0}};
 }
 // 사업부마다: ① 대상 열 수량을 모두 합쳐 사람별 총 개수를 점수 비례로 ② 열별로는 남은 몫에 비례해 채운다
 function afAllocate(){
@@ -1085,10 +1088,10 @@ function afRenderResult(){
       h+=`<div class="af-tots"><label class="af-tot"><span>W그룹(I열)</span>${inp('w',R.w)}</label><label class="af-tot"><span>N그룹</span>${inp('n',R.n)}</label><label class="af-tot"><span>H그룹</span>${inp('h',R.h)}</label>
         <label class="af-tot"><span>W 하루 최대</span><input class="pv-input tg-in" type="number" min="0" style="width:55px;text-align:right" value="${O.wCap}" onchange="afSetOpt('wCap',this.value)"> 개 <span class="tg-src">월요일</span><input class="pv-input tg-in" type="number" min="0" style="width:55px;text-align:right" value="${O.wCapMon}" onchange="afSetOpt('wCapMon',this.value)"> 개</label>
         <label class="af-tot"><span>H 1인당</span><input class="pv-input tg-in" type="number" min="0" style="width:60px;text-align:right" value="${O.hPer}" onchange="afSetOpt('hPer',this.value)"> 개</label>
-        <label class="af-tot"><input type="checkbox" ${O.base?'checked':''} onchange="afSetOpt('base',this.checked)"><span>N 0점자 기본</span><input class="pv-input tg-in" type="number" min="0" style="width:50px;text-align:right" value="${O.baseN}" onchange="afSetOpt('baseN',this.value)"> 개씩</label></div>`;
+        <label class="af-tot"><input type="checkbox" ${O.base?'checked':''} onchange="afSetOpt('base',this.checked)"><span title="N그룹 모두(0점자 포함)에게 먼저 깔고, 남은 수량은 2점 이상자에게 점수 비례">N 모두 기본</span><input class="pv-input tg-in" type="number" min="0" style="width:50px;text-align:right" value="${O.baseN}" onchange="afSetOpt('baseN',this.value)"> 개씩</label></div>`;
       h+=`<div class="af-sum">W <b>${Q.W}명 · ${Q.wTot}건</b> <span class="tg-src">(대상 ${Q.wWant}건: 홈페이지 ${wi.hp} · 브랜드검색 ${wi.brand} · 타임보드 더위크 ${wi.tbwk} · ML0~2 나머지, 하루 ${Q.wCap}개까지)</span>
         · H <b>${Q.H}명 · ${Q.hTot}건</b> <span class="tg-src">(5계열 ${Q.low5}건 중)</span>
-        · N <b>${Q.N0+Q.N2}명 · ${Q.bTot+Q.nTot}건</b> <span class="tg-src">(기본 ${Q.bTot} + 점수 ${Q.nTot}, 2점 이상 ${Q.N2}명 · ${P.S}점)</span></div>`;
+        · N <b>${Q.N0+Q.N2}명 · ${Q.bTot+Q.nTot}건</b> <span class="tg-src">(0점 ${Q.N0}명 ${Q.bTot} + 2점 이상 ${Q.N2}명 ${Q.nTot}${Q.b?' — 모두 기본 '+Q.b+'개씩 포함':''} · ${P.S}점)</span></div>`;
       if(Q.W&&Q.wTot<Q.wWant)h+=`<div class="tg-help">W그룹은 오전 포함 하루 ${Q.wCap}개${Q.isMon?'(월요일)':''}까지라 W 몫 ${Q.wWant}건 중 ${Q.wWant-Q.wTot}건을 N그룹으로 돌렸어요.</div>`;
       if(!Q.W&&Q.wWant)h+=`<div class="af-warn">⚠ W그룹 인원이 없어 W 몫 ${Q.wWant}건을 N그룹 점수 분배로 돌렸어요.</div>`;
       if(Q.hLack>0)h+=`<div class="af-warn">⚠ ML5계열이 모자라 H그룹에 ${Q.hLack}건을 덜 줬어요.</div>`;
