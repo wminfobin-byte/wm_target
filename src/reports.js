@@ -28,12 +28,22 @@
     return n - 1;
   }
   // 시트 → 2차원 배열(셀 캐시 값). 빈 칸은 undefined.
+  // 색칠한 칸(단색 채우기, 흰색 제외). 회차 제목 표시로 쓴다(2026-12-07 사용자 요청). 읽을 때 cellStyles가 켜져 있어야 보인다
+  function isFilled(cell) {
+    const st = cell && cell.s;
+    if (!st || st.patternType !== 'solid' || !st.fgColor) return false;
+    const fc = st.fgColor;
+    if (fc.rgb) return !/^(FF)?FFFFFF$/i.test(fc.rgb);
+    return !(fc.theme === 0 && !fc.tint);
+  }
   function sheetRows(ws) {
-    const rows = [];
+    const rows = [], fills = {};
+    Object.defineProperty(rows, 'fills', { value: fills, enumerable: false });
     for (const key of Object.keys(ws)) {
       const m = /^([A-Z]+)(\d+)$/.exec(key);
       if (!m) continue;
       const r = +m[2] - 1, c = colIndex(m[1]);
+      if (isFilled(ws[key])) (fills[r] = fills[r] || new Set()).add(c);
       if (ws[key].t === 'e') continue;
       (rows[r] = rows[r] || [])[c] = ws[key].v;
     }
@@ -163,14 +173,14 @@
 
     // 분류명 행(11/27은 96행): 사람 행 아래 ~ 센터 표 위에서 J열이 글자이고, J~개인당 총계 앞 글자 칸이 가장 많은 행.
     // (11/21 토요는 95행 J열에 메모가 있어 'J열이 글자인 첫 행'으로는 메모 행을 잡는다)
-    let nameRow = null, best = 0;
+    let nameRow = null, nameIdx = -1, best = 0;
     const [from, to] = belowPersons(rows, L);
     for (let r = from; r < to; r++) {
       const row = rows[r] || [];
       if (!label(row[COL_AM])) continue;
       let n = 0;
       for (let c = COL_AM; c < bw; c++) if (label(row[c])) n++;
-      if (n > best) { best = n; nameRow = row; }
+      if (n > best) { best = n; nameRow = row; nameIdx = r; }
     }
     if (!nameRow) throw new Error('기준표 사람 행 아래에서 분류명 행(J열이 글자인 행, 11/27은 96행)을 찾지 못했어요.');
     const name = c => label(nameRow[c]);
@@ -226,6 +236,19 @@
       pm: colNames.pm.map((label, i) => ({ label, col: colLetter(colPm + i) })),
     };
     Object.defineProperty(persons, 'cols', { value: cols, enumerable: false });
+    // 오후 회차: 분류명 행에서 색칠한 칸 = 회차 제목, 그 칸부터 다음 색칠한 칸 앞까지가 한 회차(2026-12-07 사용자 요청).
+    // 첫 색칠 칸 앞의 오후 열은 첫 회차에 넣는다. 색칠이 없으면 오후 전체가 한 회차(예전과 같음)
+    const fillRow = (rows.fills && rows.fills[nameIdx]) || new Set();
+    const marks = [];
+    for (let c = colPm; c <= pmEnd; c++) if (fillRow.has(c) && name(c)) marks.push(c);
+    if (marks.length && marks[0] > colPm) marks.unshift(colPm);   // 오후 일반은 안 칠하고 오후 2차만 칠해도 나뉘게
+    const pmRounds = marks.length
+      ? marks.map((c, k) => {
+        const b = k + 1 < marks.length ? marks[k + 1] : pmEnd + 1;
+        return { title: name(c), idx: Array.from({ length: b - c }, (_, i) => c - colPm + i) };
+      })
+      : [{ title: '', idx: Array.from({ length: pmN }, (_, i) => i) }];
+    Object.defineProperty(persons, 'pmRounds', { value: pmRounds, enumerable: false });
     return { persons, colNames, pmFirst: colPm, warnings };
   }
 
@@ -534,23 +557,50 @@
     });
     return out.join(', ');
   }
+  // 오후 열 일부(idx)만 남긴 사람 목록. 회차별 보고에 쓴다
+  function pmView(persons, idx) {
+    const v = persons.map(p => ({ ...p, pm: idx.map(i => (p.pm || [])[i] || 0) }));
+    const c = colsOf(persons);
+    Object.defineProperty(v, 'cols', { value: { am: c.am, pm: idx.map(i => c.pm[i]).filter(Boolean) }, enumerable: false });
+    if (persons.amMap) Object.defineProperty(v, 'amMap', { value: persons.amMap, enumerable: false });
+    return v;
+  }
+  // 두 번째 회차부터(오후 2차 등): 'W그룹 오후 2차 2개' 줄 + 'N개(…) 추가 분배 완료 되었습니다.'(2026-12-07 사용자 양식)
+  function roundReport(P, title, distDate) {
+    const pm = brandTotals(P, 'pm');
+    if (brandSum(pm) <= 0) return '';
+    const L = [];
+    for (const s of groupSummary(P)) { const n = pmOf(s, P, distDate); if (n > 0) L.push(groupLabel(s, distDate) + ' ' + title + ' ' + n + '개'); }
+    L.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
+    return L.join('\n');
+  }
   function afternoonReports({ persons, distDate, slotLabels }) {
-    const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
-    if (brandSum(pm) <= 0) return null;
-    const sums = groupSummary(persons);
+    const am = brandTotals(persons, 'am'), pmAll = brandTotals(persons, 'pm');
+    if (brandSum(pmAll) <= 0) return null;
+    const rounds = persons.pmRounds || [{ title: '', idx: (colsOf(persons).pm || []).map((_, i) => i) }];
+    // 두 번째 회차부터는 회차마다 따로(제목 = 색칠한 칸 글자, 앞 날짜·언어 괄호는 뺌)
+    const extra = rounds.slice(1).map(r => {
+      const title = stripLang(String(r.title).replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/, '')) || '추가 분배';
+      return { title, text: roundReport(pmView(persons, r.idx), title, distDate) };
+    }).filter(r => r.text);
+    // 첫 회차는 예전 양식('W그룹 12시 타임보드 + 오후 일반 10개')
+    const P0 = rounds.length > 1 ? pmView(persons, rounds[0].idx) : persons;
+    const pm = brandTotals(P0, 'pm');
     const A = [];
-    for (const s of sums) {
-      const n = pmOf(s, persons, distDate);
-      if (n <= 0) continue;
-      const sl = slotName(s, persons, slotLabels);
-      A.push(groupLabel(s, distDate) + ' ' + (sl ? sl + ' + ' : '') + '오후 일반 ' + n + '개');
+    if (brandSum(pm) > 0) {
+      for (const s of groupSummary(P0)) {
+        const n = pmOf(s, P0, distDate);
+        if (n <= 0) continue;
+        const sl = slotName(s, P0, slotLabels);
+        A.push(groupLabel(s, distDate) + ' ' + (sl ? sl + ' + ' : '') + '오후 일반 ' + n + '개');
+      }
+      A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     }
-    A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     const R = ['추가 분배로 인한 금일 분배 현황 재보고 드립니다.', ''];
-    for (const s of sums) { const n = sum(s.rep || []) + pmOf(s, persons, distDate); if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개'); }
-    const fin = { 뇌새김: am.뇌새김 + pm.뇌새김, 제2외국어: am.제2외국어 + pm.제2외국어, 톡이즈: am.톡이즈 + pm.톡이즈 };
+    for (const s of groupSummary(persons)) { const n = sum(s.rep || []) + pmOf(s, persons, distDate); if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개'); }
+    const fin = { 뇌새김: am.뇌새김 + pmAll.뇌새김, 제2외국어: am.제2외국어 + pmAll.제2외국어, 톡이즈: am.톡이즈 + pmAll.톡이즈 };
     R.push('', '총 ' + comma(brandSum(fin)) + '개(' + brandText(fin) + ') 분배 완료 되었습니다.');
-    return { added: A.join('\n'), recap: R.join('\n') };
+    return { added: A.join('\n'), recap: R.join('\n'), extra };
   }
 
   return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary,

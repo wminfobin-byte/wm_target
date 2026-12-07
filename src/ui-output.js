@@ -322,7 +322,8 @@ async function renderReport() {
     $('#distBox').innerHTML = (issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '') +
       outBox('outDist', M.reports.distributionReport(ro), '오전 분배 현황 보고');
     const pm = M.reports.afternoonReports(ro);
-    $('#pmBox').innerHTML = pm ? outBox('outPmAdd', pm.added, '추가 분배 보고') + outBox('outPmRecap', pm.recap, '분배 현황 재보고')
+    $('#pmBox').innerHTML = pm ? (pm.added ? outBox('outPmAdd', pm.added, '추가 분배 보고') : '') +
+      (pm.extra || []).map((r, i) => outBox('outPmX' + i, r.text, '추가 분배 보고 – ' + r.title)).join('') + outBox('outPmRecap', pm.recap, '분배 현황 재보고')
       : '<p class="help">분배표에 오후 배분이 없어 추가 분배 보고는 만들지 않았어요.</p>';
     const gs = M.reports.groupSummary(persons);
     const sum = a => (a || []).reduce((s, x) => s + x, 0);

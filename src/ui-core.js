@@ -57,7 +57,7 @@ function downloadBlob(data, name, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const readBook = buf => XLSX.read(new Uint8Array(buf), { cellDates: false });
+const readBook = buf => XLSX.read(new Uint8Array(buf), { cellDates: false, cellStyles: true });   // cellStyles: 현황표 색칠한 회차 제목(12-07)
 function errBox(e) { return '<div class="msg bad">' + esc(e && e.message ? e.message : e) + '</div>'; }
 function table(head, rows, opt) {
   opt = opt || {};

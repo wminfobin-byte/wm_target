@@ -584,7 +584,7 @@ async function afRoomFile(f){
   if(!f)return;
   try{
     let buf=await f.arrayBuffer();buf=await wmXlUnlock(buf,f.name);
-    const wb=XLSX.read(buf,{type:'array'});
+    const wb=XLSX.read(buf,{type:'array',cellStyles:true});   // cellStyles: 색칠한 회차 제목
     const ws=wb.Sheets['기준표']||wb.Sheets[wb.SheetNames[0]];
     const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
     const isName=v=>typeof v==='string'&&/^\s*\(R_/.test(v);
@@ -604,7 +604,40 @@ async function afRoomFile(f){
     const date=afTodayISO(),md=`${+date.slice(5,7)}/${+date.slice(8,10)}`;
     const rooms=[],segs=[];
     let seg={key:'am',name:'오전 일반'};segs.push(seg);
-    head.forEach((lab,j)=>{
+    const num=v=>typeof v==='number'?v:0;
+    const addRoom=(j,label,marker,bare)=>{
+      const total=num(tot[j]);if(!total)return;
+      // half: H열에 「50%」와 「결근」이 같이 적힌 사람(예: '[7] 50% 결근') = 전 영업일 결근으로 현황표에 이미 반으로 적은 사람 (2026-12-07)
+      const ps=people.map(r=>{const h=String(r[7]??'');return {name:String(r[nc]).trim(),n:num(r[j]),...(/50\s*%/.test(h)&&/결근/.test(h)?{half:true}:{})};}).filter(p=>p.n>0);
+      const title=marker?`${md} ${bare}`:`${md} ${seg.name} ${label}`;
+      rooms.push({col:XLSX.utils.encode_col(j),label,seg:seg.key,segName:seg.name,marker,title,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),on:false});
+    };
+    // 색칠한 머리글 칸 = 회차 제목 (2026-12-07 사용자 요청). 하나라도 있으면 글자 규칙 대신 이걸 쓴다.
+    //  첫 색칠 칸 앞 = 오전 일반 / 색칠 칸부터 다음 색칠 칸 앞까지 = 그 회차, 방 제목 = 「날짜 회차 제목 열 이름」
+    //  제목 칸 자체는 사람마다 값이 오른쪽 칸들 합과 같으면 합계 칸(방 아님), 아니면 그 칸도 방(「날짜 제목」)
+    const rg=XLSX.utils.decode_range(ws['!ref']||'A1');
+    const filled=j=>{const c=ws[XLSX.utils.encode_cell({r:hr+rg.s.r,c:j+rg.s.c})],st=c&&c.s;if(!st||st.patternType!=='solid'||!st.fgColor)return false;const fc=st.fgColor;if(fc.rgb)return !/^(FF)?FFFFFF$/i.test(fc.rgb);return !(fc.theme===0&&!fc.tint);};
+    //  분배 칸은 「개인당 총계」 열 앞까지(그 오른쪽 성과표의 색칠 칸, 예: 총 광고비는 보지 않는다)
+    let lim=head.length;for(const r of aoa){const x=(r||[]).findIndex(v=>typeof v==='string'&&v.replace(/\s/g,'')==='개인당총계');if(x>=0){lim=x;break;}}
+    const isLab=j=>j>=9&&j<lim&&typeof head[j]==='string'&&!!head[j].trim();
+    const pmText=j=>head[j].replace(/\s/g,'').includes('오후일반');
+    //  색칠 칸이 있으면 예전 글자 규칙(「N시 …」·「오후 일반」)도 회차 제목으로 같이 본다 — 오후 일반을 안 칠하고 오후 2차만 칠해도 되게
+    const colored=head.some((_,j)=>isLab(j)&&filled(j));
+    const marks=colored?head.map((_,j)=>isLab(j)&&(filled(j)||pmText(j)||/^\d{1,2}\s*시/.test(head[j].trim().replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/,'')))?j:-1).filter(j=>j>=0):[];
+    if(marks.length){
+      head.forEach((lab,j)=>{
+        if(!isLab(j))return;
+        const label=lab.replace(/\s+/g,' ').trim(),bare=label.replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/,'');
+        const k=marks.indexOf(j);
+        if(k<0){addRoom(j,label,false,bare);return;}
+        seg={key:'c'+j,name:bare};segs.push(seg);
+        const end=k+1<marks.length?marks[k+1]:head.length,right=[];
+        for(let x=j+1;x<end;x++)if(isLab(x))right.push(x);
+        const rs=r=>right.reduce((a,x)=>a+num(r[x]),0);
+        const isTotal=right.length>0&&people.some(r=>rs(r)>0)&&people.every(r=>num(r[j])===rs(r));
+        if(!isTotal&&!(pmText(j)&&!right.length))addRoom(j,label,true,bare);   // 오른쪽 방 없는 「오후 일반」 칸은 예전처럼 방 아님
+      });
+    }else head.forEach((lab,j)=>{
       if(j<9||typeof lab!=='string'||!lab.trim())return;   // J열(9)부터
       const label=lab.replace(/\s+/g,' ').trim();
       let marker=false;
@@ -613,13 +646,10 @@ async function afRoomFile(f){
       // 회차 제목 열: 「12시 …」 또는 날짜가 붙은 「12/2 12시(영, 일)」. 왼쪽에 이런 열이 없으면 오전 일반 (2026-12-02 사용자 확인)
       const bare=label.replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/,'');
       if(/^\d{1,2}\s*시/.test(bare)){seg={key:'h'+j,name:bare};segs.push(seg);marker=true;}
-      const total=typeof tot[j]==='number'?tot[j]:0;if(!total)return;
-      const ps=people.map(r=>({name:String(r[nc]).trim(),n:typeof r[j]==='number'?r[j]:0})).filter(p=>p.n>0);
-      const title=marker?`${md} ${bare}`:`${md} ${seg.name} ${label}`;
-      rooms.push({col:XLSX.utils.encode_col(j),label,seg:seg.key,segName:seg.name,marker,title,total,people:ps,sum:ps.reduce((a,p)=>a+p.n,0),on:false});
+      addRoom(j,label,marker,bare);
     });
     const used=segs.filter(g=>rooms.some(r=>r.seg===g.key));
-    const pick=used.some(g=>g.key==='pm')?'pm':(used.length?used[used.length-1].key:'');   // 기본 = 오후 구간(없으면 맨 뒤 구간)
+    const pick=!marks.length&&used.some(g=>g.key==='pm')?'pm':(used.length?used[used.length-1].key:'');   // 기본 = 오후 구간(색칠했거나 없으면 맨 뒤 구간)
     rooms.forEach(r=>r.batch=r.seg+'|'+(afBatchKey(r)||r.col));
     afRoomPlan={fileName:f.name,date,hr:hr+1,tr:tr+1,rooms,segs:used,seg:'',done:new Set()};
     afRoomSeg(pick);
@@ -655,7 +685,7 @@ function afRenderRooms(st){
     const x=res[r.title],bad=r.sum!==r.total;
     const first=!i||P.rooms[i-1].batch!==r.batch,bs=P.rooms.filter(q=>q.batch===r.batch),bDone=bs.every(q=>P.done.has(q.title.trim()));
     const bCell=first?`<td class="af-batch" rowspan="${bs.length}" style="vertical-align:middle;text-align:center">${bDone?'<b style="color:#16a34a">완료</b>':`<button class="pv-btn tg-mini pv-dark" ${busy0||bs.some(q=>q.sum!==q.total)?'disabled':''} onclick="afRoomBatch(${i})">방 ${bs.length}개 만들기</button><div style="margin-top:4px"><button class="pv-btn tg-mini" ${busy0?'disabled':''} onclick="afRoomChain(${i})" title="이 묶음부터 같은 구간 끝까지, 분배완료를 확인하며 차례로">여기부터 차례로</button></div>`}</td>`:'';
-    const out=!x?(P.done.has(r.title.trim())?'<b style="color:#16a34a">저장됨</b>':''):x.saved?'<b style="color:#16a34a">저장됨</b>':x.skip?`<span class="tg-src">${afEsc(x.skip)}</span>`:x.ok?`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`:`<b style="color:#dc2626">문제</b> <span class="tg-src">${afEsc([x.error,x.calc!=null?'CMS '+x.calc:'',x.missing&&x.missing.length?'이름 없음 '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':''].filter(Boolean).join(' · '))}</span>`;
+    const out=!x?(P.done.has(r.title.trim())?'<b style="color:#16a34a">저장됨</b>':''):x.saved?'<b style="color:#16a34a">저장됨</b>':x.skip?`<span class="tg-src">${afEsc(x.skip)}</span>`:x.ok?`<span style="color:#2563eb">확인 OK (CMS ${x.calc})</span>`:`<b style="color:#dc2626">문제</b> <span class="tg-src">${afEsc([x.error,x.calc!=null?'CMS '+x.calc:'',x.missing&&x.missing.length?'이름 없음 '+x.missing.join(', '):'',x.wrongN?'개인 수량 다름 '+x.wrongN+'명':'',x.noMark&&x.noMark.length?'CMS 전일 결근 차감인데 H열에 50% 결근 표시 없음: '+x.noMark.join(', ')+' — 현황표를 반으로 줄였는지 확인':''].filter(Boolean).join(' · '))}</span>`;
     h+=`<tr class="${r.on?'':'tg-off'}">${bCell}<td><input type="checkbox" ${r.on?'checked':''} ${bad?'disabled':''} onchange="afRoomSet(${i},'on',this.checked)"></td><td>${r.col}</td><td>${afEsc(r.segName||'')}</td>
       <td><input class="pv-input" style="width:260px" value="${afEsc(r.title)}" onchange="afRoomSet(${i},'title',this.value)"></td><td class="n">${r.total}</td><td class="n">${r.people.length}</td>
       <td class="n">${bad?`<b style="color:#dc2626">${r.sum} ≠ ${r.total}</b>`:r.sum}</td><td>${out}</td></tr>`;
