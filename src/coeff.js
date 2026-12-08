@@ -67,6 +67,8 @@
     for (const c of ['CA', 'CB', 'CG', 'CI', 'CJ', 'CO', 'CP']) cols[c] = L.col(c);
     const at = ref => ws[L.ref(ref)];       // 논리 칸 주소 → 실제 칸
     const n = ref => numOf(at(ref));
+    // 사람 행은 실제 행 번호 그대로(열만 밀림). L.ref는 98~104를 센터 표 행으로 바꾸므로 사람이 98행까지 늘면 엉뚱한 칸을 읽는다(2026-12-08)
+    const pref = (c, r) => L.col(c) + r, pat = (c, r) => ws[pref(c, r)], pn = (c, r) => numOf(pat(c, r));
     const warnings = [], persons = [], zeroed = [], blankAtt = [];
     const zeroOut = (p, why) => {
       const z = Object.keys(p.share).filter(c => p.share[c]);
@@ -74,10 +76,10 @@
       p.zeroShare = z;
       p.shareOrig = Object.assign({}, p.share);
       for (const c of z) p.share[c] = 0;
-      zeroed.push({ id: p.id, att: why, refs: z.map(c => L.ref(c + p.row)) });
+      zeroed.push({ id: p.id, att: why, refs: z.map(c => pref(c, p.row)) });
     };
     for (let r = L.firstRow; r <= L.lastRow; r++) {
-      const id = txt(at('BY' + r) && at('BY' + r).v);
+      const id = txt(pat('BY', r) && pat('BY', r).v);
       if (!id) continue;
       const att = txt(ws['G' + r] && ws['G' + r].v);
       const p = {
@@ -85,30 +87,30 @@
         group: txt(ws['I' + r] && ws['I' + r].v),
         center: txt(ws['A' + r] && ws['A' + r].v),
         team: txt(ws['B' + r] && ws['B' + r].v),
-        ad: { CE: n('CE' + r), CF: n('CF' + r), CH: n('CH' + r), CN: n('CN' + r) },
-        share: { BZ: n('BZ' + r), CM: n('CM' + r), CS: n('CS' + r) },
+        ad: { CE: pn('CE', r), CF: pn('CF', r), CH: pn('CH', r), CN: pn('CN', r) },
+        share: { BZ: pn('BZ', r), CM: pn('CM', r), CS: pn('CS', r) },
         k: {}, kind: {}, cached: {}, cols,
       };
       // 오늘 일하지 않는 사람(근태가 출근·지각·오전·오후·조퇴가 아님)은 이전계약 비율·비중을 0으로(2026-12-01 사용자 규칙)
       // 근태가 빈칸이면 건드리지 않고 알린다(사용자가 판단, 2026-12-01)
       if (!att) {
         const z = Object.keys(p.share).filter(c => p.share[c]);
-        if (z.length) blankAtt.push(id + '(' + z.map(c => L.ref(c + r) + ' ' + p.share[c]).join(', ') + ')');
+        if (z.length) blankAtt.push(id + '(' + z.map(c => pref(c, r) + ' ' + p.share[c]).join(', ') + ')');
       } else if (!WORKING.test(att)) {
         zeroOut(p, att);
-      } else if (!n('BW' + r)) {
+      } else if (!pn('BW', r)) {
         // 출근했지만 받은 DB(개인당 총계)가 0인 사람도 0(2026-12-01 사용자 규칙). 아무도 DB가 없는 분배표면 아래에서 되돌린다.
         zeroOut(p, att + ', 받은 DB 0');
         p.zeroByNoDb = true;
       }
       for (const col of ['CB', 'CJ', 'CP']) {
-        const x = parseK(col, at(col + r), r, warnings, forms, L.ref(col + r));
+        const x = parseK(col, pat(col, r), r, warnings, forms, pref(col, r));
         p.k[col] = x.k; p.kind[col] = x.kind; p.cached[col] = x.cached;
       }
       persons.push(p);
     }
     // 아직 분배 전인 분배표(모두 개인당 총계 0)면 '받은 DB 0' 규칙은 쓰지 않는다
-    if (!persons.some(p => n('BW' + p.row))) {
+    if (!persons.some(p => pn('BW', p.row))) {
       for (const p of persons.filter(x => x.zeroByNoDb)) {
         p.share = p.shareOrig; delete p.zeroShare; delete p.shareOrig; delete p.zeroByNoDb;
         zeroed.splice(zeroed.findIndex(z => z.id === p.id), 1);
