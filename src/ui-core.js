@@ -484,6 +484,9 @@ async function init() {
   });
   window.addEventListener('focus', onWindowFocus);
   for (const b of $$('#tabs button')) b.onclick = () => showTab(b.dataset.tab);
+  const goHome = () => { showTab('today'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  $('#homeTitle').onclick = goHome;
+  $('#homeTitle').onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); goHome(); } };
   for (const b of $$('#setTabs button')) b.onclick = () => showSub(b.dataset.sub);
   wireSettings();
   try { await loadStored(); await loadPrevDay(); } catch (e) { console.error(e); alert('저장소를 열지 못했어요: ' + e.message); }

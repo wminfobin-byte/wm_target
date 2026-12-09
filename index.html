@@ -25,6 +25,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Noto S
 header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: saturate(160%) blur(10px); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); padding: 12px 28px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
 header h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
 header h1::before { content: ""; width: 10px; height: 22px; border-radius: 3px; background: linear-gradient(180deg, var(--pri), #7c9cff); }
+header h1#homeTitle { cursor: pointer; user-select: none; }
+header h1#homeTitle:hover { color: var(--pri); }
 header label { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--sub); }
 .folder { display: flex; align-items: center; gap: 10px; color: var(--sub); }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 16px 28px 0; padding: 5px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); width: fit-content; max-width: calc(100% - 56px); }
@@ -189,7 +191,7 @@ nav button.sec { font-size: 13px; padding: 6px 12px; }
 </head>
 <body>
 <header>
-  <h1>일일 목표 광고비</h1>
+  <h1 id="homeTitle" title="오늘 작업으로" role="button" tabindex="0">일일 목표 광고비</h1>
   <label>분배일 <input type="date" id="distDate"></label>
   <div class="folder"><span id="folderStatus">공용폴더 연결 안 됨 (Y: 드라이브의 700_영업관리실 폴더를 골라요)</span> <button class="ghost small" id="btnFolder">공용폴더 연결</button></div>
   <span class="tag">고객 정보는 이 컴퓨터 밖으로 나가지 않아요</span>
