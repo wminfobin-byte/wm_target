@@ -383,6 +383,8 @@ function renderSettings() {
   $('#setHolidays').value = U.formatHolidays(S.saved.holidays, S.saved.holidayNotes);
   $('#setReportNames').value = M.reports.formatNames(M.reports.effectiveNames(S.saved.reportNames));
   $('#setMediaKw').value = M.classify.formatMediaKeywords(S.saved.mediaKeywords);
+  $('#setGroups').value = M.reports.formatGroups(S.saved.reportGroups);
+  $('#groupBase').textContent = '기본 그룹: ' + M.reports.BASE_GROUPS();
   $('#mediaBase').textContent = '기본 규칙(고칠 수 없음): ' + M.classify.BASE_MEDIA;
   const labels = Object.assign({}, d.productLabels, S.saved.productLabels || {});
   const rows = Object.keys(labels).map(code =>
@@ -410,8 +412,11 @@ async function saveSettings() {
   if (rn.bad.length) bad.push('보고 이름: 읽지 못한 줄이 있어요(분류명 | 보고 이름으로 넣어 주세요): ' + rn.bad.join(', '));
   const mk = M.classify.parseMediaKeywords($('#setMediaKw').value);
   if (mk.bad.length) bad.push('매체 키워드: 읽지 못한 줄이 있어요(코드 키워드 | 매체 이름으로 넣어 주세요): ' + mk.bad.join(', '));
+  const rg = M.reports.parseGroups($('#setGroups').value);
+  if (rg.bad.length) bad.push('추가 보고 그룹: 읽지 못한 줄이 있어요(그룹 글자 | 보고 이름 | 뇌새김·제2외국어·톡이즈 중 하나로 넣어 주세요): ' + rg.bad.join(', '));
   if (bad.length) { alert('저장하지 않았어요.\n' + bad.join('\n')); return; }
   if (mk.list.length) out.mediaKeywords = mk.list;
+  if (rg.list.length) out.reportGroups = rg.list;
   const rnSave = M.reports.savedNames(rn.pairs);
   if (rnSave.length) out.reportNames = rnSave;
   if (hol.dates.length) out.holidays = hol.dates;

@@ -397,11 +397,29 @@
     { key: 'C', label: 'C등급', brand: '뇌새김' }, { key: 'D', label: 'D등급', brand: '뇌새김' },
     { key: '제2외국어1', label: '상위', brand: '제2외국어' }, { key: '제2외국어2', label: '중위', brand: '제2외국어' },
     { key: '제2외국어3', label: '하위', brand: '제2외국어' }, { key: '제2외국어4', label: '점프업', brand: '제2외국어' },
+    { key: '제2외국어5', label: '기타', brand: '제2외국어' }, // 제2외국어 센터 기타 인원(2026-12-09 사용자 설명)
     { key: '톡이즈', label: '톡이즈', brand: '톡이즈' },
   ];
+  // ⑤ 설정 「추가 보고 그룹」(2026-12-09): 분배표 I열 그룹 글자 | 보고 이름 | 브랜드. 같은 글자가 기본에 있으면 설정이 이긴다.
+  let extraGroups = [];
+  function setGroups(list) { extraGroups = (list || []).filter(g => g && g.key && g.label && BRANDS.includes(g.brand)); }
+  const activeGroups = () => GROUPS.map(g => extraGroups.find(e => e.key === g.key) || g).concat(extraGroups.filter(e => !GROUPS.some(g => g.key === e.key)));
+  function parseGroups(text) {
+    const list = [], bad = [];
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const ln = raw.trim();
+      if (!ln) continue;
+      const m = ln.split('|').map(x => x.trim());
+      if (m.length !== 3 || !m[0] || !m[1] || !BRANDS.includes(m[2])) { bad.push(ln); continue; }
+      list.push({ key: m[0], label: m[1], brand: m[2] });
+    }
+    return { list, bad };
+  }
+  const formatGroups = list => (list || []).map(g => g.key + ' | ' + g.label + ' | ' + g.brand).join('\n');
+  const BASE_GROUPS = () => GROUPS.map(g => g.key + ' → ' + (NEW_GROUP_LABEL[g.key] || g.label)).join(' · ');
   function brandOf(group) {
     if (group === 'H') return '뇌새김';
-    const g = GROUPS.find(x => x.key === group);
+    const g = activeGroups().find(x => x.key === group);
     return g ? g.brand : null;
   }
 
@@ -445,6 +463,15 @@
         out.push("분류명 '" + c.label + "'(" + c.col + "열)의 보고 이름이 없어 보고 항목에서 빠졌어요(합계에는 들어가요). ⑤ 설정 > 보고 이름에 '" + c.label + " | 보고 이름'으로 적어 주세요.");
       });
     }
+    // 보고 그룹에 없는 그룹(I열)인데 DB를 받은 사람: 줄과 총합에서 빠지므로 알린다
+    const lost = new Map();
+    for (const p of persons) {
+      if (!p.group || brandOf(p.group)) continue;
+      const n = sum(p.am || []) + sum(p.pm || []);
+      if (!n) continue;
+      const e = lost.get(p.group) || { people: 0, n: 0 }; e.people++; e.n += n; lost.set(p.group, e);
+    }
+    for (const [g, e] of lost) out.push("그룹 '" + g + "' " + e.people + '명 ' + comma(e.n) + "개가 보고와 총합에서 빠졌어요. ⑤ 설정 > 추가 보고 그룹에 '" + g + " | 보고 이름 | 브랜드'로 넣어 주세요.");
     return out;
   }
 
@@ -465,10 +492,13 @@
 
   // 화면용: 그룹별 대표 오전·오후 벡터와 대표와 다른 사람 수(출근이거나 오전 배분이 있는데 벡터가 다른 사람)
   function groupSummary(persons) {
-    return GROUPS.map(g => {
+    return activeGroups().map(g => {
       const list = persons.filter(p => p.group === g.key);
-      const rep = representative(list, 'am');
-      const repPm = representative(list, 'pm');
+      // 대표값이 0인데 그룹에 DB가 있으면(기타처럼 한두 명만 받는 그룹, 2026-12-09) 그룹 합계를 쓴다
+      const total = f => { const out = []; for (const p of list) (p[f] || []).forEach((v, i) => { out[i] = (out[i] || 0) + (v || 0); }); return out; };
+      const orSum = (v, f) => (v && sum(v) > 0) || !list.some(p => sum(p[f] || []) > 0) ? v : total(f);
+      const rep = orSum(representative(list, 'am'), 'am');
+      const repPm = orSum(representative(list, 'pm'), 'pm');
       const repKey = rep ? rep.join(',') : null;
       const outliers = rep ? list.filter(p => (p.att === '출근' || sum(p.am) > 0) && p.am.join(',') !== repKey).length : 0;
       return { group: g.key, label: g.label, brand: g.brand, rep, repPm, outliers };
@@ -604,5 +634,5 @@
   }
 
   return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary,
-    reportIssues, parseNames, formatNames, effectiveNames, savedNames, DEFAULT_NAMES };
+    reportIssues, setGroups, parseGroups, formatGroups, BASE_GROUPS, parseNames, formatNames, effectiveNames, savedNames, DEFAULT_NAMES };
 });

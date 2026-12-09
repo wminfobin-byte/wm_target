@@ -272,6 +272,10 @@ function afParseSheet(wb,fileName,buf){
     let gc=-1;
     for(let i=0;i<aoa.length&&gc<0;i++){const r=aoa[i]||[];for(let c=0;c<r.length;c++){if(typeof r[c]==='string'&&r[c].trim()==='그룹'){gc=c;break;}}}
     if(gc<0)gc=8-rg.s.c;
+    // 오늘 근태 열 = 「근태」 머리글이 있는 첫 열(현재 G열). 못 찾으면 G열
+    let ac=-1;
+    for(let i=0;i<aoa.length&&ac<0;i++){const r=aoa[i]||[];if(r.some(v=>typeof v==='string'&&/^\s*\(R_/.test(v)))continue;for(let c=0;c<r.length;c++){if(typeof r[c]==='string'&&r[c].trim()==='근태'){ac=c;break;}}}
+    if(ac<0)ac=6-rg.s.c;
     const cols=[];
     (aoa[best]||[]).forEach((v,c)=>{const pools=typeof v==='string'&&afColPools(v);if(pools)cols.push({c,label:String(v).trim(),pools,letter:XLSX.utils.encode_col(c+rg.s.c)});});
     const cats=[];const ocAll=(aoa[best]||[]).findIndex(v=>typeof v==='string'&&v.trim().startsWith('오후'));
@@ -286,11 +290,15 @@ function afParseSheet(wb,fileName,buf){
       const raw=r&&r[nc];if(typeof raw!=='string'||!/^\s*\(R_/.test(raw))return;
       const center=afCenter(raw),pool=afPoolOf(center);
       const vals={};cols.forEach(col=>{vals[col.c]=afNum(r[col.c]);});
-      const att=(r||[]).some(v=>typeof v==='string'&&v.trim()==='출근');
+      // 근태 글자(2026-12-09): 오후 반차·조퇴·결근·휴가·연차·공석은 오후 분배를 받지 않는다(off → 오후 칸 0). 오전 반차·지각은 오후에 일하므로 출근과 같다
+      // 오늘 근태는 첫 「근태」 머리글 열(G열)만 읽는다. 다음 근태 열(H열)은 어제·오늘 근태를 손으로 적어 패널티를 점검하는 칸이라 쓰지 않는다(사용자 설명)
+      const attTxt=ac>=0?String(r[ac]==null?'':r[ac]).trim():'';
+      const off=/오후\s*반차|조퇴|결근|휴가|연차|공석/.test(attTxt);
+      const att=!off&&(attTxt==='출근'||/오전\s*반차|지각/.test(attTxt)||(ac<0&&(r||[]).some(v=>typeof v==='string'&&v.trim()==='출근')));
       const grp=String((r||[])[gc]==null?'':r[gc]).trim();
       const cv={};cats.forEach(x=>{cv[x.key]=afNum(r[x.c]);});
       let am=0;if(ocAll>gc)for(let c=gc+1;c<ocAll;c++){const v=r[c];if(typeof v==='number')am+=v;}   // 오전까지 받은 DB (2시 분배 전)
-      rows.push({r:i+rg.s.r+1,raw:raw.trim(),bare:afBare(raw),center,pool,grp,vals,cv,am,att});
+      rows.push({r:i+rg.s.r+1,raw:raw.trim(),bare:afBare(raw),center,pool,grp,vals,cv,am,att,off,attTxt,f:attTxt.startsWith('오전')?0.5:1});   // f: 오전 반차는 영어 오후 분배 50%(2026-12-09 사용자 규칙)
     });
     // 시트 XML 경로 (내려받을 때 그 칸만 고쳐 쓴다)
     return {fileName,buf,sheetName:sn,headRow:best+rg.s.r+1,grpLetter:XLSX.utils.encode_col(gc+rg.s.c),cols,cats,rows};
@@ -944,7 +952,7 @@ function afAllocRoles(pk,cols,all,ex,out){
   const R=afRoles(),O=afOpts(),set=v=>new Set(String(v).toUpperCase().split(/[,\s]+/).filter(Boolean));
   const ws=set(R.w),hs=set(R.h),ns=set(R.n);
   const roleOf=g=>{g=String(g).toUpperCase();return ws.has(g)?'W':hs.has(g)?'H':ns.has(g)?'N':'';};
-  const ppl=all.filter(r=>!ex.has(r.bare)&&roleOf(r.grp)&&(r.att||r.vals[col.c]>0)).map(r=>Object.assign({},r,afScoreOf(r.bare),{role:roleOf(r.grp),amt:0,cat:{},how:''}));
+  const ppl=all.filter(r=>!ex.has(r.bare)&&!r.off&&roleOf(r.grp)&&(r.att||r.vals[col.c]>0)).map(r=>Object.assign({},r,afScoreOf(r.bare),{role:roleOf(r.grp),amt:0,cat:{},how:''}));
   const W=ppl.filter(p=>p.role==='W'),H=ppl.filter(p=>p.role==='H'),N=ppl.filter(p=>p.role==='N');
   const cats=afSheet.cats||[],have=new Set(cats.map(x=>x.key)),colOf=c=>!have.size||have.has(c)?c:'ml5';
   const U=Object.assign({},afInflow.units);   // 남은 DB 'W우선순위|항목' → 건수
@@ -956,11 +964,11 @@ function afAllocRoles(pk,cols,all,ex,out){
   const WPRI=['hp','br','tb','ml0','ml1','ml2'];
   let wWant=0;for(const k in U)if(WPRI.includes(k.split('|')[0]))wWant+=U[k];
   for(const pri of WPRI)for(const k of Object.keys(U).filter(k=>k.split('|')[0]===pri).sort())
-    while(U[k]>0){const p=W.filter(p=>p.amt<p.cap).sort((a,b)=>a.amt-b.amt||b.score-a.score||a.bare.localeCompare(b.bare,'ko'))[0];if(!p)break;give(p,k);}
+    while(U[k]>0){const p=W.filter(p=>p.amt<p.cap).sort((a,b)=>a.amt/a.f-b.amt/b.f||b.score-a.score||a.bare.localeCompare(b.bare,'ko'))[0];if(!p)break;give(p,k);}
   const wTot=W.reduce((x,p)=>x+p.amt,0);
   // ② H그룹 = ML5계열 1인 hPer개
-  for(let i=0;i<O.hPer;i++)for(const p of H){const k=Object.keys(U).find(k=>k.endsWith('|ml5')&&U[k]>0);if(!k)break;give(p,k);p.how='5계열';}
-  const hTot=H.reduce((x,p)=>x+p.amt,0),hLack=O.hPer*H.length-hTot;
+  for(let i=0;i<O.hPer;i++)for(const p of H){if(i>=Math.round(O.hPer*p.f))continue;const k=Object.keys(U).find(k=>k.endsWith('|ml5')&&U[k]>0);if(!k)break;give(p,k);p.how='5계열';}
+  const hTot=H.reduce((x,p)=>x+p.amt,0),hLack=H.reduce((x,p)=>x+Math.round(O.hPer*p.f),0)-hTot;
   // ③ N그룹 = 남은 DB를 모두 섞어(무작위) — (켰을 때) 모두에게 기본 b개, 나머지는 2점 이상자에게 점수 비례
   //   2026-12-07 사용자 결정: 0점자만 깔면 낮은 점수자가 0점자보다 적게 받을 수 있어 2점 이상자에게도 같은 기본을 깐다.
   //   모자라면 b를 모두에게 똑같이 줄인다(점수 있는 사람이 0점자보다 적게 받는 일이 없게)
@@ -972,10 +980,11 @@ function afAllocRoles(pk,cols,all,ex,out){
   const q=new Map();
   let rest=bag.length;
   let b=0;
-  if(O.base&&N.length){b=Math.min(O.baseN,Math.floor(rest/N.length));N.forEach(p=>q.set(p,b));rest-=b*N.length;}
-  if(N2.length){const a=afLRM(rest,N2,'score');N2.forEach((p,i)=>q.set(p,b+a[i]));rest=0;}
+  if(O.base&&N.length){b=Math.min(O.baseN,Math.floor(rest/N.length));N.forEach(p=>{const n=Math.round(b*p.f);q.set(p,n);rest-=n;});}
+  if(N2.length){N2.forEach(p=>p.w=p.score*p.f);const a=afLRM(rest,N2,'w');N2.forEach((p,i)=>q.set(p,(q.get(p)||0)+a[i]));rest=0;}
   let bi=0;
   for(const p of N2.concat(N0)){const n=q.get(p)||0;for(let i=0;i<n&&bi<bag.length;i++)give(p,bag[bi++]);p.how=p.amt?(p.score>=AF_MIN_SCORE?'점수':'기본'):'';}
+  ppl.forEach(p=>{if(p.f<1&&p.how)p.how+=' · 오전 반차 50%';});
   const bTot=N0.reduce((x,p)=>x+p.amt,0),nTot=N2.reduce((x,p)=>x+p.amt,0),left=bag.length-bi;
   // 현황표에 쓰기: 항목 열이 있으면 항목별로(영어 「오후 일반」은 비움), 없으면 「오후」 열에 합계
   ppl.forEach(p=>{
@@ -1001,9 +1010,9 @@ function afAllocate(){
     const all=afSheet.rows.filter(r=>r.pool===pk);
     // 받을 수 있는 사람 = 대상 그룹(I열) · 써놓은 값이 있거나 근태 「출근」 · 제외 명단 아님. H그룹은 무조건 0
     const gs=afGroupSet(pk);
-    const zero=all.filter(r=>AF_ZERO_GROUPS.has(r.grp.toUpperCase())&&!ex.has(r.bare));
+    const zero=all.filter(r=>(AF_ZERO_GROUPS.has(r.grp.toUpperCase())||r.off)&&!ex.has(r.bare));   // H그룹과 오후에 없는 사람(오후 반차 등)은 무조건 0
     zero.forEach(r=>cols.forEach(c=>out.changes.set(c.letter+r.r,{old:r.vals[c.c],nw:0})));
-    const cand=all.filter(r=>!AF_ZERO_GROUPS.has(r.grp.toUpperCase())&&!ex.has(r.bare)&&(!gs.size||gs.has(r.grp.toUpperCase()))&&(r.att||cols.some(c=>r.vals[c.c]>0))).map(r=>Object.assign({},r,pk==='tz'?afScoreTz(r.bare):afScoreOf(r.bare)));
+    const cand=all.filter(r=>!AF_ZERO_GROUPS.has(r.grp.toUpperCase())&&!r.off&&!ex.has(r.bare)&&(!gs.size||gs.has(r.grp.toUpperCase()))&&(r.att||cols.some(c=>r.vals[c.c]>0))).map(r=>Object.assign({},r,pk==='tz'?afScoreTz(r.bare):afScoreOf(r.bare)));
     const MS=afMinScore(pk);
     // 톡이즈 신입(입사 1개월 이내): 계약이 있어 대상이면 1/n 100%, 계약이 없어도 대상에 넣고 1/n의 50% (사용자 지정 2026-12-02)
     if(pk==='tz')cand.forEach(p=>{p.newbie=afIsNewbie(p.bare);p.half=p.newbie&&p.score<MS;});
@@ -1015,8 +1024,8 @@ function afAllocate(){
     const infCol=infN>0?Math.max(0,cols.findIndex(c=>c.label.includes('오후'))):-1;   // 유입 DB는 구분 없이 「오후」 열(없으면 첫 대상 열)로
     const colTot=cols.map((c,ci)=>{const k=c.c+'|'+pk;return k in afTotOv?afTotOv[k]:ci===infCol?infN:all.filter(r=>touched.has(r.r)).reduce((s,r)=>s+r.vals[c.c],0);});
     const total=colTot.reduce((a,b)=>a+b,0);
-    elig.forEach(p=>p.one=p.half?0.5:1);
-    const tot=afLRM(total,elig,pk==='tz'?'one':'score');   // 톡이즈는 받을지만 점수로 정하고 수량은 1/n (사용자 지정 2026-12-02)
+    elig.forEach(p=>{p.one=p.half?0.5:1;p.w=p.score*p.f;});   // 영어: 오전 반차는 점수 몫의 50%
+    const tot=afLRM(total,elig,pk==='tz'?'one':'w');   // 톡이즈는 받을지만 점수로 정하고 수량은 1/n (사용자 지정 2026-12-02)
     // 톡이즈 휴일 근무자는 최소 1개 — 0개면 가장 많이 받은 사람(모두 1개면 휴일 근무 아닌 최저점자)에게서 1개 가져온다(합계 유지)
     if(pk==='tz')elig.forEach((p,i)=>{if(!p.hol||tot[i]>0)return;let m=-1;tot.forEach((v,j)=>{if(v>1&&(m<0||v>tot[m]))m=j;});
       if(m<0)for(let j=elig.length-1;j>=0;j--)if(tot[j]>0&&!elig[j].hol){m=j;break;}   // 모두 1개뿐이면 휴일 근무가 아닌 사람 중 점수 낮은 사람에게서
@@ -1112,7 +1121,7 @@ function afRenderResult(){
       }
       h+='</table></div>';
     }
-    if(P.zero.length)h+=`<div class="tg-help">H그룹 → 0: ${P.zero.map(r=>afEsc(r.bare)+' ('+P.cols.map(c=>r.vals[c.c]).join('/')+' → 0)').join(', ')}</div>`;
+    if(P.zero.length)h+=`<div class="tg-help">0으로 (H그룹·오후에 없는 사람): ${P.zero.map(r=>afEsc(r.bare)+(r.off?' '+afEsc(r.attTxt):'')+' ('+P.cols.map(c=>r.vals[c.c]).join('/')+' → 0)').join(', ')}</div>`;
   }
   if(a.pools.tz){const TP=a.pools.tz,rec=TP.elig.filter(p=>p.total>0);
     h+=`<div class="pv-card" style="margin-top:12px;background:#f8fafc"><div class="tg-h3">톡이즈 → CMS 15-14 DB분배 자동화 (그룹 2026-08-19~ 톡이즈)</div>

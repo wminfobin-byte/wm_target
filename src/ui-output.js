@@ -317,6 +317,7 @@ async function renderReport() {
   if (!persons) {
     $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만들어요.</p>'; $('#pmBox').innerHTML = $('#groupBox').innerHTML = '';
   } else {
+    M.reports.setGroups(S.saved.reportGroups); // ⑤ 설정 추가 보고 그룹
     const ro = { persons, names: S.saved.reportNames || [], distDate: S.distDate, slotLabel, slotLabels: slotLabelsByBrand() };
     const issues = M.reports.reportIssues(ro);
     $('#distBox').innerHTML = (issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '') +
