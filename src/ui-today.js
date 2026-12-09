@@ -124,9 +124,17 @@ function renderTop() {
 function renderTodayLog() {
   const l = T.log;
   if (!l) { $('#todayLog').innerHTML = ''; return; }
-  const ok = (l.from ? '<div>공용폴더 ' + esc(l.from) + ' 폴더에서 그날 파일을 다시 불러왔어요</div>' : '') + l.loaded.map(x => '<div>✓ ' + esc(OC.KINDS[x.kind].label) + ': ' + esc(x.name) + (x.by === 'content' ? ' <span class="tag">내용으로 알아봄</span>' : '') + (x.kind === 'talkis' && OC.isOutputTalkis(x.name) ? ' <span class="tag warn">결과 파일의 톡이즈 자동 시트를 씀</span>' : '') + '</div>').join('');
+  // 한 줄로 접어 둔다(2026-12-09 사용자 요청: 위에서 자리를 너무 차지함). 파일 이름은 눌러서 펼칠 때만
+  let ok = '';
+  if (l.loaded.length) {
+    const outTz = l.loaded.some(x => x.kind === 'talkis' && OC.isOutputTalkis(x.name));
+    const line = '✓ ' + (l.from ? '공용폴더 ' + esc(l.from) + '에서 ' : '') + '파일 ' + l.loaded.length + '개를 불러왔어요: ' + l.loaded.map(x => esc(OC.KINDS[x.kind].label)).join(' · ') +
+      (outTz ? ' <span class="tag warn">톡이즈는 결과 파일의 자동 시트</span>' : '');
+    const names = l.loaded.map(x => '<div>' + esc(OC.KINDS[x.kind].label) + ': ' + esc(x.name) + (x.by === 'content' ? ' <span class="tag">내용으로 알아봄</span>' : '') + '</div>').join('');
+    ok = '<details class="msg ok log1"><summary>' + line + ' <span class="more">파일 이름 보기</span></summary>' + names + '</details>';
+  }
   const bad = l.notes.map(x => '<div>' + esc(x.name) + ' · ' + esc(x.note) + '</div>').join('');
-  $('#todayLog').innerHTML = (ok ? '<div class="msg ok">' + ok + '</div>' : '') + (bad ? '<div class="msg warn">' + bad + '</div>' : '');
+  $('#todayLog').innerHTML = ok + (bad ? '<div class="msg warn">' + bad + '</div>' : '');
 }
 
 // ---------- 이전계약: 공용폴더가 연결돼 있으면 분배일마다 한 번 저절로 ----------

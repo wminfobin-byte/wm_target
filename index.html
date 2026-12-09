@@ -91,6 +91,12 @@ textarea.out { height: 360px; font-size: 14px; line-height: 1.65; background: #f
 .filebox .name { color: var(--ok); font-weight: 500; }
 .msg { padding: 10px 14px; border-radius: 10px; margin: 8px 0; border: 1px solid transparent; }
 .msg.ok { background: var(--ok-soft); color: var(--ok); border-color: #c9ecd6; }
+details.msg.log1 { padding: 5px 12px; margin: 6px 0; font-size: 12px; }
+details.msg.log1 summary { cursor: pointer; list-style: none; font-weight: 500; }
+details.msg.log1 summary::-webkit-details-marker { display: none; }
+details.msg.log1 .more { margin-left: 6px; color: var(--sub); font-weight: 400; text-decoration: underline; }
+details.msg.log1[open] .more { display: none; }
+details.msg.log1 > div { margin-top: 4px; color: var(--ink); }
 .msg.warn { background: var(--warn-soft); color: var(--warn); border-color: #f6dfb4; }
 .msg.bad { background: var(--bad-soft); color: var(--bad); border-color: #f6caca; font-weight: 500; }
 .tag { display: inline-flex; align-items: center; padding: 1px 10px; border-radius: 999px; font-size: 12px; background: var(--pri-soft); color: var(--pri); font-weight: 500; }
