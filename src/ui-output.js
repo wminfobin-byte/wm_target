@@ -258,6 +258,25 @@ async function fillAds(force) {
   $('#adUnmatched').innerHTML = um.count ? '<div class="msg bad">' + esc(um.text) + ' — 이 행들은 광고비에 들어가지 않았어요.</div>' : '';
   return !!totals;
 }
+// 오후 추가 분배 보고: 회차 고르기(2026-12-09 사용자 요청, CMS 분배방 만들기처럼).
+//  회차 = 오전 일반 뒤 'N시(영)'·'오후 일반'·'오후 2차'·'오후 추가'(또는 '타임보드 + 하나') 칸. 분배표에 미리 적어 둔 뒤 회차가 있어
+//  저절로 고르지 않는다: 값 있는 회차가 하나뿐일 때만 그걸 쓰고, 둘 이상이면 사용자가 고른다(분배일·파일이 바뀌면 다시 고름)
+const pmPickKey = () => S.distDate + '|' + (S.statusName || S.planName || '');
+function pmRoundHtml(ro) {
+  const base = M.reports.afternoonReports(ro);
+  if (!base) return '<p class="help">분배표에 오전 일반 뒤 회차(타임보드·오후 일반 등) 배분이 없어 추가 분배 보고는 만들지 않았어요.</p>';
+  const filled = base.list.filter(x => x.total > 0);
+  let upto = S.pmPick && S.pmPick.key === pmPickKey() ? S.pmPick.upto : (filled.length === 1 ? filled[0].i : null);
+  if (upto && !base.list.some(x => x.i === upto && x.total > 0)) upto = null;
+  const btns = '<div class="pm-rounds"><span class="pm-rq">보고할 회차</span>' + base.list.map(x =>
+    '<button class="pm-round' + (x.i === upto ? ' on' : '') + '" data-pmround="' + x.i + '"' + (x.total > 0 ? '' : ' disabled title="이 회차는 아직 분배 값이 없어요"') + '>' +
+    esc(x.title) + ' <span>' + x.total.toLocaleString('ko-KR') + '개</span></button>').join('') + '</div>';
+  if (!upto) return btns + '<p class="help">방금 분배한 회차를 골라 주세요. 추가 분배 보고는 그 회차만, 분배 현황 재보고는 오전 일반부터 그 회차까지 더해서 나와요.</p>';
+  const pm = M.reports.afternoonReports(Object.assign({}, ro, { upto }));
+  const it = pm.list.find(x => x.i === upto), names = pm.list.slice(0, upto).map(x => x.name);
+  return btns + '<h4 class="pm-h">추가 분배 보고 · ' + esc(it.name) + '</h4>' + outBox('outPmAdd', it.text, '추가 분배 보고') +
+    '<h4 class="pm-h">분배 현황 재보고 · 오전 일반 + ' + esc(names.join(' + ')) + '</h4>' + outBox('outPmRecap', pm.recap, '분배 현황 재보고');
+}
 const outBox = (id, text, what) => '<textarea class="out" readonly id="' + id + '">' + esc(text) + '</textarea><div class="row"><button data-copyout="' + id + '" data-what="' + esc(what) + '">' + esc(what) + ' 복사</button></div>';
 
 async function renderReport() {
@@ -322,10 +341,7 @@ async function renderReport() {
     const issues = M.reports.reportIssues(ro);
     $('#distBox').innerHTML = (issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '') +
       outBox('outDist', M.reports.distributionReport(ro), '오전 분배 현황 보고');
-    const pm = M.reports.afternoonReports(ro);
-    $('#pmBox').innerHTML = pm ? (pm.added ? outBox('outPmAdd', pm.added, '추가 분배 보고') : '') +
-      (pm.extra || []).map((r, i) => outBox('outPmX' + i, r.text, '추가 분배 보고 – ' + r.title)).join('') + outBox('outPmRecap', pm.recap, '분배 현황 재보고')
-      : '<p class="help">분배표에 오후 배분이 없어 추가 분배 보고는 만들지 않았어요.</p>';
+    $('#pmBox').innerHTML = pmRoundHtml(ro);
     const gs = M.reports.groupSummary(persons);
     const sum = a => (a || []).reduce((s, x) => s + x, 0);
     $('#groupBox').innerHTML = '<h4>그룹별 대표 배분</h4>' + table(['그룹', '브랜드', { t: '대표 오전', cls: 'n' }, { t: '대표 오후', cls: 'n' }, { t: '대표와 다른 사람', cls: 'n' }],
@@ -346,6 +362,8 @@ UI_INIT.push(() => {
   $('#statusMsg').addEventListener('change', ev => { if (ev.target.name === 'reportSrc') { S.reportSrc = ev.target.value; RENDER.report(); } });
   $('#btnAdFromExport').onclick = async () => { if (!(await fillAds(true))) alert('②에서 광고비를 아직 계산하지 않았어요.'); RENDER.report(); };
   document.getElementById('tab-report').addEventListener('click', ev => {
+    const rb = ev.target.closest && ev.target.closest('[data-pmround]');
+    if (rb) { S.pmPick = { key: pmPickKey(), upto: +rb.dataset.pmround }; RENDER.report(); return; }
     const id = ev.target.dataset && ev.target.dataset.copyout; if (!id) return;
     copyText(document.getElementById(id).value, ev.target.dataset.what);
   });

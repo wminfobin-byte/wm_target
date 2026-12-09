@@ -252,14 +252,29 @@ const TODAY_AD = [['tAdNoe', 'adNoe'], ['tAdLang', 'adLang'], ['tAdTalkis', 'adT
 function syncTodayInputs() {
   for (const [t, r] of TODAY_AD) if (document.activeElement !== $('#' + t)) $('#' + t).value = $('#' + r).value;
 }
+// ④ 보고의 회차 단추와 소제목을 그대로 가져온다
+function pmPicker(withHelp) {
+  const r = document.querySelector('#pmBox .pm-rounds');
+  if (!r) return '';
+  const help = withHelp ? document.querySelector('#pmBox > p.help') : null;
+  return (withHelp ? '<h4>추가 분배 보고</h4>' : '') + r.outerHTML + (help ? help.outerHTML : '');
+}
+function pmWhat(src) {
+  const h = $$('#pmBox h4.pm-h')[src === 'outPmAdd' ? 0 : 1];
+  return h ? ' <span class="help" style="font-weight:400">' + esc(h.textContent.split('·').slice(1).join('·').trim()) + '</span>' : '';
+}
 function reportsHtml() {
   let html = '';
   for (const [src, id, what, box] of REPORT_OUTS) {
     const el = document.getElementById(src);
     if (!el) continue;
     const warn = $$(box + ' > .msg').map(m => m.outerHTML).join('');
-    html += '<h4>' + esc(what) + '</h4>' + warn + outBox(id, el.value, what);
+    // 회차 고르기 단추는 추가 분배 보고 위에 한 번(2026-12-09)
+    if (src === 'outPmAdd') html += pmPicker();
+    html += '<h4>' + esc(what) + (src.startsWith('outPm') ? pmWhat(src) : '') + '</h4>' + warn + outBox(id, el.value, what);
   }
+  // 회차를 아직 안 골랐으면 단추와 안내만
+  if (!document.getElementById('outPmAdd')) html += pmPicker(true);
   if (html) return html;
   // 문구가 없으면 ④가 남긴 까닭을 그대로 보여 준다
   return $('#statusMsg').innerHTML || '<p class="help">입력이 모두 ✓가 되면 보고 문구가 나와요.</p>';
@@ -392,6 +407,8 @@ UI_INIT.push(() => {
     const d = ev.target.dataset || {};
     if (d.copyout) copyText(document.getElementById(d.copyout).value, d.what);
     if (d.prevretry) { T.prevTried = null; T.prevError = ''; rerender(); }
+    const rb = ev.target.closest && ev.target.closest('[data-pmround]');
+    if (rb) { S.pmPick = { key: pmPickKey(), upto: +rb.dataset.pmround }; rerender(); return; }
     if (d.goto) { const [name, sub] = d.goto.split('|'); showTab(name); if (sub) showSub(sub); window.scrollTo(0, 0); }
   });
   UI_DATE_RESET.push(() => { T.prevError = ''; T.log = null; $('#todayFileResult').innerHTML = ''; });

@@ -82,6 +82,12 @@
     throw new Error('기준표에서 센터 일계약/이전계약 헤더를 찾을 수 없습니다');
   }
 
+  // 회차 제목 글자: 앞 날짜('12/9 ')를 빼고 'N시 …'로 시작하거나 '오후 일반'·'오후 2차'·'오후 추가'가 들어간 칸.
+  // 오전 뒤 회차는 이 네 가지가 하나씩, 또는 '타임보드 + 나머지 하나'로 온다(2026-12-09 사용자 설명)
+  const ROUND_TEXT = t => { const b = String(t || '').trim().replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/, ''); return /^\d{1,2}\s*시/.test(b) || /오후(일반|추가|\d+차)/.test(b.replace(/\s/g, '')); };
+  // 콜백 열(예: AG '콜백')은 분배 보고 수량에 넣지 않는다(2026-12-09 사용자 요청)
+  const IS_CALLBACK = t => /콜백|callback/i.test(String(t || ''));
+
   // 11/27 오전 블록 분류명(J=0). ITEMS 번호가 이 순서를 따른다.
   const AM_LABELS = ['O_HP_IN', 'jauni', '일TB 상위', '일TB 하위', 'JLPT', 'shp_in', 'esper 상위', 'esper 하위', 'CHP_IN',
     '중국어 상위', '중국어 하위', 'fhp_in', 'frper 상위', 'frper 하위', 'jhp_in', 'japer 상위', 'japer 하위',
@@ -240,7 +246,7 @@
     // 첫 색칠 칸 앞의 오후 열은 첫 회차에 넣는다. 색칠이 없으면 오후 전체가 한 회차(예전과 같음)
     const fillRow = (rows.fills && rows.fills[nameIdx]) || new Set();
     const marks = [];
-    for (let c = colPm; c <= pmEnd; c++) if (fillRow.has(c) && name(c)) marks.push(c);
+    for (let c = colPm; c <= pmEnd; c++) if (name(c) && (fillRow.has(c) || ROUND_TEXT(name(c)))) marks.push(c); // 글자로도 나눈다(2026-12-09)
     if (marks.length && marks[0] > colPm) marks.unshift(colPm);   // 오후 일반은 안 칠하고 오후 2차만 칠해도 나뉘게
     const pmRounds = marks.length
       ? marks.map((c, k) => {
@@ -249,6 +255,26 @@
       })
       : [{ title: '', idx: Array.from({ length: pmN }, (_, i) => i) }];
     Object.defineProperty(persons, 'pmRounds', { value: pmRounds, enumerable: false });
+    // 하루 전체 회차(2026-12-09 사용자 요청, CMS 분배방 만들기와 같은 기준): 오전 블록 안에서도 색칠한 칸이나
+    // 'N시 …'·'오후 일반' 글자 칸부터 새 회차(예: 11시(영) 타임보드를 오전 칸 바로 뒤에 붙여 쓴 날). 그 앞은 '오전 일반'.
+    // 오후 블록은 위 pmRounds 그대로(오후 일반 + 13시 타임보드를 한 번에 뿌리는 예전 양식을 지킨다)
+    const amFill = c => fillRow.has(c) || ROUND_TEXT(name(c));
+    const amMarks = [];
+    for (let i = 1; i < amN; i++) if (name(COL_AM + i) && amFill(COL_AM + i)) amMarks.push(i);
+    const rounds = [{ title: '오전 일반', am: Array.from({ length: amMarks.length ? amMarks[0] : amN }, (_, i) => i), pm: [] }];
+    amMarks.forEach((s, k) => {
+      const e = k + 1 < amMarks.length ? amMarks[k + 1] : amN;
+      rounds.push({ title: name(COL_AM + s), am: Array.from({ length: e - s }, (_, i) => s + i), pm: [] });
+    });
+    if (pmN > 0) pmRounds.forEach((r, k) => rounds.push({ title: r.title || name(colPm) || '오후 일반', am: [], pm: r.idx, pmFirst: k === 0 }));
+    // 회차 제목 칸이 그 회차 다른 칸들의 합계 칸이면(사람마다 같음) 두 번 세지 않게 뺀다(CMS 분배방 만들기와 같은 판단)
+    for (const r of rounds.slice(1)) {
+      const f = r.am.length ? 'am' : 'pm', idx = r[f];
+      if (idx.length < 2) continue;
+      const rest = p => idx.slice(1).reduce((t, i) => t + (p[f][i] || 0), 0);
+      if (persons.some(p => rest(p) > 0) && persons.every(p => (p[f][idx[0]] || 0) === rest(p))) r[f] = idx.slice(1);
+    }
+    Object.defineProperty(persons, 'rounds', { value: rounds, enumerable: false });
     return { persons, colNames, pmFirst: colPm, warnings };
   }
 
@@ -456,10 +482,11 @@
 
   // 보고에서 빠지는 열: 이름표에 없는 분류명인데 값이 있는 열. 반환 경고 문구 목록
   function reportIssues({ persons, names }) {
+    persons = noCallback(persons);
     const table = nameTable(names), cols = colsOf(persons), out = [];
     for (const f of ['am']) { // 오후 줄은 항목을 안 쓰니 오전 열만 본다
       cols[f].forEach((c, i) => {
-        if (!c.label || reportName(table, c.label, f === 'pm')) return;
+        if (!c.label || IS_CALLBACK(c.label) || reportName(table, c.label, f === 'pm')) return;
         if (!persons.some(p => (p[f] || [])[i])) return;
         out.push("분류명 '" + c.label + "'(" + c.col + "열)의 보고 이름이 없어 보고 항목에서 빠졌어요(합계에는 들어가요). ⑤ 설정 > 보고 이름에 '" + c.label + " | 보고 이름'으로 적어 주세요.");
       });
@@ -493,6 +520,7 @@
 
   // 화면용: 그룹별 대표 오전·오후 벡터와 대표와 다른 사람 수(출근이거나 오전 배분이 있는데 벡터가 다른 사람)
   function groupSummary(persons) {
+    persons = noCallback(persons);
     return activeGroups().map(g => {
       const list = persons.filter(p => p.group === g.key);
       // 대표값이 0인데 그룹에 DB가 있으면(기타처럼 한두 명만 받는 그룹, 2026-12-09) 그룹 합계를 쓴다
@@ -527,22 +555,56 @@
   const brandText = t => '뇌새김 ' + comma(t.뇌새김) + '개 / 제2외국어 ' + comma(t.제2외국어) + '개 / 톡이즈 ' + comma(t.톡이즈) + '개';
   const brandSum = t => t.뇌새김 + t.제2외국어 + t.톡이즈;
 
-  // 오전 분배 현황 보고. 오후 배분이 있으면 '추가 예정'과 최종 예상만 붙이고, 그룹별 오후 줄은 추가 분배 보고로 뺀다.
+  // 콜백 열 값은 0으로 본 사람 목록(보고용). 열 목록·회차는 그대로 붙인다
+  function noCallback(persons) {
+    const c = colsOf(persons);
+    const amCb = c.am.map(x => IS_CALLBACK(x.label)), pmCb = c.pm.map(x => IS_CALLBACK(x.label));
+    if (!amCb.some(Boolean) && !pmCb.some(Boolean)) return persons;
+    const v = persons.map(p => ({ ...p, am: (p.am || []).map((x, i) => (amCb[i] ? 0 : x)), pm: (p.pm || []).map((x, i) => (pmCb[i] ? 0 : x)) }));
+    for (const k of ['cols', 'amMap', 'pmRounds', 'rounds']) if (persons[k]) Object.defineProperty(v, k, { value: persons[k], enumerable: false });
+    if (!persons.cols) Object.defineProperty(v, 'cols', { value: c, enumerable: false });
+    return v;
+  }
+  // 하루 회차 목록. 직접 만든 사람 목록이면 오전 전체 = 오전 일반, 오후는 pmRounds(없으면 한 회차)
+  function roundsOf(persons) {
+    if (persons.rounds) return persons.rounds;
+    const c = colsOf(persons), out = [{ title: '오전 일반', am: c.am.map((_, i) => i), pm: [] }];
+    const pr = persons.pmRounds || (c.pm.length ? [{ title: '', idx: c.pm.map((_, i) => i) }] : []);
+    pr.forEach((r, k) => out.push({ title: r.title || '오후 일반', am: [], pm: r.idx, pmFirst: k === 0 }));
+    return out;
+  }
+  // 한 회차만 남긴 사람 목록: 회차 열을 오후(pm) 자리에 모은다(오전 블록 회차도). 오전 일반(0번)은 오전 자리에
+  function roundView(persons, r, asAm) {
+    const c = colsOf(persons);
+    const pick = p => r.am.map(i => (p.am || [])[i] || 0).concat(r.pm.map(i => (p.pm || [])[i] || 0));
+    const colList = r.am.map(i => c.am[i]).concat(r.pm.map(i => c.pm[i])).map(x => x || { label: '', col: '' });
+    const v = persons.map(p => (asAm ? { ...p, am: pick(p), pm: [] } : { ...p, am: [], pm: pick(p) }));
+    Object.defineProperty(v, 'cols', { value: asAm ? { am: colList, pm: [] } : { am: [], pm: colList }, enumerable: false });
+    return v;
+  }
+  const addT = (a, b) => ({ 뇌새김: a.뇌새김 + b.뇌새김, 제2외국어: a.제2외국어 + b.제2외국어, 톡이즈: a.톡이즈 + b.톡이즈 });
+
+  // 오전 분배 현황 보고 = 오전 일반 회차만. 뒤 회차(타임보드·오후 일반)에 값이 있으면 '추가 예정'과 최종 예상만 붙인다.
   // names: 설정의 보고 이름 [[분류명, 보고 이름]], distDate: 분배일(그룹 이름 W·N·H 전환)
   // slotLabel: ④ 오후 슬롯 이름(예: '13시 타임보드(영어)'). 있으면 '추가로 오후에 13시 타임보드(영어) + 일반 DB 분배 예정입니다.'(2026-12-02 사용자 요청)
   function distributionReport({ persons, names, distDate, slotLabel }) {
-    const sums = groupSummary(persons), cols = colsOf(persons), table = nameTable(names);
+    persons = noCallback(persons);
+    const rounds = roundsOf(persons);
+    const P0 = roundView(persons, rounds[0], true);
+    const sums = groupSummary(P0), cols = colsOf(P0), table = nameTable(names);
     const L = ['금일 분배 현황 보고 드립니다.', ''];
     for (const brand of BRANDS) {
       L.push('[' + brand + ']');
       for (const s of sums) if (s.brand === brand && s.rep && sum(s.rep) > 0) L.push(groupLine(s, cols, table, distDate));
       L.push('');
     }
-    const am = brandTotals(persons, 'am'), pm = brandTotals(persons, 'pm');
+    const am = brandTotals(P0, 'am');
+    let pm = { 뇌새김: 0, 제2외국어: 0, 톡이즈: 0 };
+    for (const r of rounds.slice(1)) pm = addT(pm, brandTotals(roundView(persons, r), 'pm'));
     L.push('총 ' + comma(brandSum(am)) + '개(' + brandText(am) + ') 분배 완료 되었습니다.');
     if (brandSum(pm) > 0) {
       L.push('', '추가로 오후에 ' + (slotLabel ? slotLabel + ' + ' : '') + '일반 DB 분배 예정입니다.', '');
-      const fin = { 뇌새김: am.뇌새김 + pm.뇌새김, 제2외국어: am.제2외국어 + pm.제2외국어, 톡이즈: am.톡이즈 + pm.톡이즈 };
+      const fin = addT(am, pm);
       L.push('금일 최종 예상 : ' + comma(brandSum(fin)) + '개(' + brandText(fin) + ') 입니다.');
     }
     return L.join('\n');
@@ -605,33 +667,75 @@
     L.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
     return L.join('\n');
   }
-  function afternoonReports({ persons, distDate, slotLabels }) {
-    const am = brandTotals(persons, 'am'), pmAll = brandTotals(persons, 'pm');
-    if (brandSum(pmAll) <= 0) return null;
-    const rounds = persons.pmRounds || [{ title: '', idx: (colsOf(persons).pm || []).map((_, i) => i) }];
-    // 두 번째 회차부터는 회차마다 따로(제목 = 색칠한 칸 글자, 앞 날짜·언어 괄호는 뺌)
-    const extra = rounds.slice(1).map(r => {
-      const title = stripLang(String(r.title).replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/, '')) || '추가 분배';
-      return { title, text: roundReport(pmView(persons, r.idx), title, distDate) };
-    }).filter(r => r.text);
-    // 첫 회차는 예전 양식('W그룹 12시 타임보드 + 오후 일반 10개')
-    const P0 = rounds.length > 1 ? pmView(persons, rounds[0].idx) : persons;
-    const pm = brandTotals(P0, 'pm');
-    const A = [];
-    if (brandSum(pm) > 0) {
-      for (const s of groupSummary(P0)) {
-        const n = pmOf(s, P0, distDate);
-        if (n <= 0) continue;
-        const sl = slotName(s, P0, slotLabels);
-        A.push(groupLabel(s, distDate) + ' ' + (sl ? sl + ' + ' : '') + '오후 일반 ' + n + '개');
-      }
-      A.push('', comma(brandSum(pm)) + '개(' + brandText(pm) + ') 추가 분배 완료 되었습니다.');
+  // 회차 제목 → 보고 줄 이름. 제목은 '11시(영)'·'오후 일반'·'오후 2차'·'오후 추가' 하나이거나 '타임보드 + 나머지 하나'(2026-12-09 사용자 설명).
+  //  타임보드는 'N시 타임보드'(스페셜이면 'N시 스페셜'), 나머지는 괄호를 뺀 글자 그대로. 앞 날짜는 뺀다
+  const HOUR_PART = /^(\d{1,2})\s*시/;
+  const titleParts = t => String(t || '').trim().replace(/^\d{1,2}\s*\/\s*\d{1,2}\s*/, '').split('+').map(x => x.trim()).filter(Boolean);
+  const partName = p => { const m = HOUR_PART.exec(p); return m ? m[1] + '시 ' + (/스페셜|special/i.test(p) ? '스페셜' : '타임보드') : stripLang(p); };
+  function roundTitle(t) { return titleParts(t).map(partName).join(' + ') || '추가 분배'; }
+  // 타임보드 괄호의 언어가 그 그룹 브랜드인지('11시(영)'은 뇌새김 그룹에만). 괄호가 없으면 모두
+  const LANG_OF = { 뇌새김: /영/, 제2외국어: /일|중|스|프|제2/, 톡이즈: /톡/ };
+  function partFor(p, brand) {
+    if (!HOUR_PART.test(p)) return true;
+    const m = /\(([^)]*)\)/.exec(p);
+    return !m || !LANG_OF[brand] || LANG_OF[brand].test(m[1]);
+  }
+  // 한 그룹의 회차 줄 이름. 오후 첫 회차 제목에 타임보드가 없으면 예전처럼 ④ 오후 슬롯·'N시' 열로 'N시 타임보드 + 오후 일반'
+  function roundLineName(s, P, r, slotLabels) {
+    const parts = titleParts(r.title);
+    if (r.pmFirst && !parts.some(p => HOUR_PART.test(p))) {
+      const sl = slotName(s, P, slotLabels);
+      return (sl ? sl + ' + ' : '') + (parts.map(partName).join(' + ') || '오후 일반');
     }
+    const mine = parts.filter(p => partFor(p, s.brand));
+    return (mine.length ? mine : parts).map(partName).join(' + ') || '추가 분배';
+  }
+  // 오후 추가 분배 보고(2026-12-09 회차 고르기): 오전 일반 뒤 회차마다 추가 분배 보고 하나씩, 재보고는 고른 회차까지 누적.
+  //  list: [{i(회차 번호, 1부터), title(분류명 행 글자), total, totals, text(추가 분배 보고)}] — 값 없는 회차도 넣는다(text '')
+  //  upto: 고른 회차 번호(기본 = 값 있는 마지막 회차). recap = 오전 일반 + 1~upto 회차
+  //  added/extra: 예전 모양(첫 오후 회차 / 그 뒤 오후 회차들), 회차가 오후 블록뿐인 날과 같게
+  // 오후 블록 첫 회차는 예전 양식('W그룹 12시 타임보드 + 오후 일반 10개'), 나머지는 'W그룹 11시 타임보드 6개' + 'N개(…) 추가 분배 완료'
+  function afternoonReports({ persons, distDate, slotLabels, upto }) {
+    persons = noCallback(persons);
+    const rounds = roundsOf(persons);
+    const P0 = roundView(persons, rounds[0], true);
+    const list = rounds.slice(1).map((r, k) => {
+      const P = roundView(persons, r), totals = brandTotals(P, 'pm');
+      let text = '';
+      if (brandSum(totals) > 0) {
+        const A = [];
+        for (const s of groupSummary(P)) {
+          const n = pmOf(s, P, distDate);
+          if (n > 0) A.push(groupLabel(s, distDate) + ' ' + roundLineName(s, P, r, slotLabels) + ' ' + n + '개');
+        }
+        A.push('', comma(brandSum(totals)) + '개(' + brandText(totals) + ') 추가 분배 완료 되었습니다.');
+        text = A.join('\n');
+      }
+      return { i: k + 1, title: r.title, name: roundTitle(r.title), pmFirst: !!r.pmFirst, total: brandSum(totals), totals, text, P };
+    });
+    if (!list.some(x => x.total > 0)) return null;
+    let last = 0; for (const x of list) if (x.total > 0) last = x.i;
+    const u = Math.min(Math.max(1, upto == null ? last : upto), list.length);
+    // 재보고: 그룹마다 오전 일반 대표값 + 고른 회차까지 회차별 오후 줄 개수
     const R = ['추가 분배로 인한 금일 분배 현황 재보고 드립니다.', ''];
-    for (const s of groupSummary(persons)) { const n = sum(s.rep || []) + pmOf(s, persons, distDate); if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개'); }
-    const fin = { 뇌새김: am.뇌새김 + pmAll.뇌새김, 제2외국어: am.제2외국어 + pmAll.제2외국어, 톡이즈: am.톡이즈 + pmAll.톡이즈 };
+    const upList = list.slice(0, u);
+    const s0 = groupSummary(P0);
+    for (const sa of groupSummary(persons)) {
+      const s = s0.find(t => t.group === sa.group) || { ...sa, rep: [] };
+      let n = sum(s.rep || []);
+      for (const x of upList) { const g = groupSummary(x.P).find(t => t.group === s.group); if (g) n += pmOf(g, x.P, distDate); }
+      if (n > 0) R.push(groupLabel(s, distDate) + ' ' + n + '개');
+    }
+    const fin = upList.reduce((t, x) => addT(t, x.totals), brandTotals(P0, 'am'));
     R.push('', '총 ' + comma(brandSum(fin)) + '개(' + brandText(fin) + ') 분배 완료 되었습니다.');
-    return { added: A.join('\n'), recap: R.join('\n'), extra };
+    const pmList = list.filter(x => rounds[x.i].pm.length);
+    const firstPm = pmList.find(x => x.pmFirst);
+    const out = list.map(({ P, ...x }) => x);
+    return {
+      list: out, upto: u, recap: R.join('\n'),
+      added: firstPm ? firstPm.text : '',
+      extra: pmList.filter(x => !x.pmFirst && x.text).map(x => ({ title: x.name, text: x.text })),
+    };
   }
 
   return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary,
