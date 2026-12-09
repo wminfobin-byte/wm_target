@@ -274,10 +274,14 @@ function pmRoundHtml(ro) {
   if (!upto) return btns + '<p class="help">방금 분배한 회차를 골라 주세요. 추가 분배 보고는 그 회차만, 분배 현황 재보고는 오전 일반부터 그 회차까지 더해서 나와요.</p>';
   const pm = M.reports.afternoonReports(Object.assign({}, ro, { upto }));
   const it = pm.list.find(x => x.i === upto), names = pm.list.slice(0, upto).map(x => x.name);
-  return btns + '<h4 class="pm-h">추가 분배 보고 · ' + esc(it.name) + '</h4>' + outBox('outPmAdd', it.text, '추가 분배 보고') +
-    '<h4 class="pm-h">분배 현황 재보고 · 오전 일반 + ' + esc(names.join(' + ')) + '</h4>' + outBox('outPmRecap', pm.recap, '분배 현황 재보고');
+  return btns + '<div class="rep-pair"><div><h4 class="pm-h">추가 분배 보고 · ' + esc(it.name) + '</h4>' + outBox('outPmAdd', it.text, '추가 분배 보고') + '</div>' +
+    '<div><h4 class="pm-h">분배 현황 재보고 · 오전 일반 + ' + esc(names.join(' + ')) + '</h4>' + outBox('outPmRecap', pm.recap, '분배 현황 재보고') + '</div></div>';
 }
-const outBox = (id, text, what) => '<textarea class="out" readonly id="' + id + '">' + esc(text) + '</textarea><div class="row"><button data-copyout="' + id + '" data-what="' + esc(what) + '">' + esc(what) + ' 복사</button></div>';
+// [발송](2026-12-09): 현황판 목표(CMS 칸)만 빼고 메터모스트 [WM]센터 영업 논의 채널로 보낼 수 있다. 상태 글은 다시 그려도 남게 S.sendSt에
+const SEND_WHATS = ['목표 보고', '오전 분배 현황 보고', '추가 분배 보고', '분배 현황 재보고'];
+const sendStHtml = what => { const st = (S.sendSt || {})[what]; return '<span class="help send-st' + (st && st.cls ? ' ' + st.cls : '') + '" data-sendst="' + esc(what) + '">' + (st ? esc(st.text) : '') + '</span>'; };
+const outBox = (id, text, what) => '<textarea class="out" readonly id="' + id + '">' + esc(text) + '</textarea><div class="row"><button data-copyout="' + id + '" data-what="' + esc(what) + '">' + esc(what) + ' 복사</button>' +
+  (SEND_WHATS.includes(what) ? '<button class="send" data-sendout="' + id + '" data-what="' + esc(what) + '">발송</button>' + sendStHtml(what) : '') + '</div>';
 
 async function renderReport() {
   // 슬롯 이름 후보: 분배일 슬롯 중 오후 예상 시작 시각 이후
@@ -364,6 +368,8 @@ UI_INIT.push(() => {
   document.getElementById('tab-report').addEventListener('click', ev => {
     const rb = ev.target.closest && ev.target.closest('[data-pmround]');
     if (rb) { S.pmPick = { key: pmPickKey(), upto: +rb.dataset.pmround }; RENDER.report(); return; }
+    const so = ev.target.dataset && ev.target.dataset.sendout;
+    if (so) { sendReport(ev.target.dataset.what, document.getElementById(so).value); return; }
     const id = ev.target.dataset && ev.target.dataset.copyout; if (!id) return;
     copyText(document.getElementById(id).value, ev.target.dataset.what);
   });

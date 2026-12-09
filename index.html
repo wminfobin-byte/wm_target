@@ -83,6 +83,14 @@ input.narrow { width: 6em; text-align: right; }
 textarea { width: 100%; }
 textarea.post { height: 220px; font-size: 12px; }
 textarea.out { height: 360px; font-size: 14px; line-height: 1.65; background: #fafbfd; }
+/* 보고 문구는 두 칸씩(2026-12-09): 목표|현황판, 오전 분배 혼자, 추가 분배|재보고 */
+.rep-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; max-width: 1100px; }
+.rep-one { max-width: 540px; }
+@media (max-width: 900px) { .rep-pair { grid-template-columns: minmax(0, 1fr); } }
+button.send { background: #fff; color: var(--pri); border: 1px solid var(--pri); }
+.send-st.ok { color: var(--ok); }
+.send-st.bad { color: var(--bad); }
+.send-st.warn { color: var(--warn); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0; }
 .box { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 10px 0; background: #fafbfd; }
 .filebox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border: 1.5px dashed #cdd3de; border-radius: var(--r); margin: 10px 0; transition: border-color .15s, background .15s; }
@@ -422,12 +430,11 @@ nav button.sec { font-size: 13px; padding: 6px 12px; }
     <h3>오후 슬롯 이름</h3>
     <div id="slotLabelBox"></div>
     <div class="row"><label>첫 줄에 쓸 이름 <input type="text" id="slotLabel" size="40"></label></div>
-    <h3>목표 보고</h3>
-    <div id="targetBox"></div>
-    <h3>현황판 목표</h3>
-    <div id="boardBox"></div>
-    <h3>오전 분배 현황 보고</h3>
-    <div id="distBox"></div>
+    <div class="rep-pair">
+      <div><h3>목표 보고</h3><div id="targetBox"></div></div>
+      <div><h3>현황판 목표</h3><div id="boardBox"></div></div>
+    </div>
+    <div class="rep-one"><h3>오전 분배 현황 보고</h3><div id="distBox"></div></div>
     <h3>오후 추가 분배 보고</h3>
     <div id="pmBox"></div>
     <div id="groupBox"></div>

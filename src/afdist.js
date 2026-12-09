@@ -21,6 +21,14 @@ const AF_HOLIDAYS=new Set([
   '2027-10-03','2027-10-04','2027-10-09','2027-10-11','2027-12-25',
 ]);
 const AF_WORKDAYS=new Set(['2026-09-28']);
+// 공용 공휴일 파일이 담고 있는 해는 공용 파일이 정답(2026-12-09): 그 해의 위 목록 날짜 중 공용에 없는 날은 뺀다(잘못 적힌 날 정리).
+// ui-core의 syncApiHolidays가 공용 파일을 읽을 때 부르고, 지난번 받은 목록(localStorage)으로 시작할 때도 한 번 맞춘다
+function afAdoptShared(ds){
+  const want=new Set(ds),yrs=new Set(ds.map(d=>d.slice(0,4)));
+  for(const d of [...AF_HOLIDAYS]) if(yrs.has(d.slice(0,4))&&!want.has(d)) AF_HOLIDAYS.delete(d);
+  for(const d of ds) AF_HOLIDAYS.add(d);
+}
+try{const c=JSON.parse(localStorage.getItem('shared_holidays_v1')||'null');if(c&&Array.isArray(c.dates)&&c.dates.length)afAdoptShared(c.dates);}catch(e){}
 function isHoliday(d){
   if(!d) return false;
   const day=d.getDay();

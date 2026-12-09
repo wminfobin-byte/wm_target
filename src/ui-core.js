@@ -449,6 +449,11 @@ async function syncApiHolidays() {
   let items;
   try { const r = await fetch(SHARED_HOLIDAYS_URL, { cache: 'no-store' }); if (!r.ok) return; items = (await r.json()).items; }
   catch (e) { console.warn('공휴일 공용 파일을 읽지 못했어요', e); return; }
+  const ds = Object.keys(items || {});
+  if (ds.length) {
+    try { localStorage.setItem('shared_holidays_v1', JSON.stringify({ dates: ds, at: Date.now() })); } catch (e) {}
+    if (typeof afAdoptShared === 'function') afAdoptShared(ds);   // 오후 분배 탭 공휴일도 공용 파일 기준으로
+  }
   const res = U.addApiHolidays(S.saved, items, todayStr());
   if (!res.added.length) return;
   S.saved = res.saved;

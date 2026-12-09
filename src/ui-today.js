@@ -265,14 +265,19 @@ function pmWhat(src) {
 }
 function reportsHtml() {
   let html = '';
+  const cell = {};
   for (const [src, id, what, box] of REPORT_OUTS) {
     const el = document.getElementById(src);
     if (!el) continue;
     const warn = $$(box + ' > .msg').map(m => m.outerHTML).join('');
-    // 회차 고르기 단추는 추가 분배 보고 위에 한 번(2026-12-09)
-    if (src === 'outPmAdd') html += pmPicker();
-    html += '<h4>' + esc(what) + (src.startsWith('outPm') ? pmWhat(src) : '') + '</h4>' + warn + outBox(id, el.value, what);
+    cell[src] = '<div><h4>' + esc(what) + (src.startsWith('outPm') ? pmWhat(src) : '') + '</h4>' + warn + outBox(id, el.value, what) + '</div>';
   }
+  // 두 칸씩 놓는다(2026-12-09): 목표|현황판 / 오전 분배 혼자 / 추가 분배|재보고
+  const pair = (a, b) => (cell[a] || cell[b]) ? '<div class="rep-pair">' + (cell[a] || '') + (cell[b] || '') + '</div>' : '';
+  html += pair('outTarget', 'outBoard');
+  if (cell.outDist) html += '<div class="rep-one">' + cell.outDist + '</div>';
+  // 회차 고르기 단추는 추가 분배 보고 위에 한 번(2026-12-09)
+  if (cell.outPmAdd || cell.outPmRecap) html += pmPicker() + pair('outPmAdd', 'outPmRecap');
   // 회차를 아직 안 골랐으면 단추와 안내만
   if (!document.getElementById('outPmAdd')) html += pmPicker(true);
   if (html) return html;
@@ -406,6 +411,7 @@ UI_INIT.push(() => {
   tab.addEventListener('click', ev => {
     const d = ev.target.dataset || {};
     if (d.copyout) copyText(document.getElementById(d.copyout).value, d.what);
+    if (d.sendout) sendReport(d.what, document.getElementById(d.sendout).value);
     if (d.prevretry) { T.prevTried = null; T.prevError = ''; rerender(); }
     const rb = ev.target.closest && ev.target.closest('[data-pmround]');
     if (rb) { S.pmPick = { key: pmPickKey(), upto: +rb.dataset.pmround }; rerender(); return; }
@@ -476,3 +482,41 @@ async function onShare() {
 }
 UI_INIT.push(() => { try { $('#shareBy').value = localStorage.getItem('wmt.shareBy') || ''; } catch (e) { /* 없으면 빈칸 */ } });
 UI_INIT.push(() => { $('#btnShare').onclick = () => { onShare().catch(e => { console.error(e); sayShare('bad', '공유 오류: ' + e.message); $('#btnShare').disabled = false; }); }; });
+
+// ---------- 보고 문구 [발송](2026-12-09 사용자 요청): 메터모스트 [WM]센터 영업 논의(wmsales) 채널 ----------
+// [공유]와 같이 공용폴더 _자동백업에 요청 파일(누를 때마다 따로)을 남기면 감시 프로그램(cms_auto/send_report.mjs)이 누른 차례대로 올린다.
+const SEND_REQ = '보고발송_요청_', SEND_RES = '보고발송_결과.json';
+function saySend(what, cls, text) {
+  S.sendSt = S.sendSt || {};
+  S.sendSt[what] = { cls, text };
+  for (const el of $$('[data-sendst="' + CSS.escape(what) + '"]')) { el.className = 'help send-st' + (cls ? ' ' + cls : ''); el.textContent = text; }
+}
+async function readSendResults() {
+  try { return JSON.parse(new TextDecoder().decode(await M.fsaccess.readFile(S.fsRoot, shareDir() + SEND_RES))) || {}; } catch (e) { return {}; }
+}
+const hmOf = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+async function sendReportNow(what, text) {
+  const message = String(text || '').trim();
+  if (!message) { saySend(what, 'bad', '보낼 문구가 없어요'); return; }
+  if (!S.fsRoot) { saySend(what, 'bad', '공용폴더를 먼저 연결해 주세요'); return; }
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { saySend(what, 'bad', '공용폴더에 쓸 권한이 없어요'); return; }
+  // 같은 날 같은 문구를 이미 올렸으면 한 번 더 묻는다
+  const prev = Object.values(await readSendResults()).find(r => r && r.ok && r.distDate === S.distDate && r.message === message);
+  const again = prev ? '\n\n※ 이 문구는 이미 ' + hmOf(prev.at) + '에 보냈어요. 또 보낼까요?' : '';
+  if (!confirm('메터모스트 [WM]센터 영업 논의 채널에 ' + what + '를 보낼까요?' + again + '\n\n' + message)) { saySend(what, '', '보내지 않았어요'); return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const by = (($('#shareBy') || {}).value || '').trim();
+  const req = { id, at: Date.now(), distDate: S.distDate, what, message, by };
+  await M.fsaccess.writeFile(S.fsRoot, shareDir() + SEND_REQ + id + '.json', new TextEncoder().encode(JSON.stringify(req)), { overwrite: true });
+  saySend(what, '', '보내는 중…');
+  for (let i = 0; i < 60; i++) { // 최대 3분
+    await new Promise(r => setTimeout(r, 3000));
+    const res = (await readSendResults())[id];
+    if (!res) continue;
+    if (res.ok) saySend(what, 'ok', '✓ ' + hmOf(res.at) + ' 보냄');
+    else saySend(what, 'bad', '보내지 못했어요: ' + res.error);
+    return;
+  }
+  saySend(what, 'warn', '3분 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효해요)');
+}
+function sendReport(what, text) { sendReportNow(what, text).catch(e => { console.error(e); saySend(what, 'bad', '발송 오류: ' + e.message); }); }
