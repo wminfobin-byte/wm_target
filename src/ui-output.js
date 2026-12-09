@@ -277,8 +277,8 @@ function pmRoundHtml(ro) {
   return btns + '<div class="rep-pair"><div><h4 class="pm-h">추가 분배 보고 · ' + esc(it.name) + '</h4>' + outBox('outPmAdd', it.text, '추가 분배 보고') + '</div>' +
     '<div><h4 class="pm-h">분배 현황 재보고 · 오전 일반 + ' + esc(names.join(' + ')) + '</h4>' + outBox('outPmRecap', pm.recap, '분배 현황 재보고') + '</div></div>';
 }
-// [발송](2026-12-09): 현황판 목표(CMS 칸)만 빼고 메터모스트 [WM]센터 영업 논의 채널로 보낼 수 있다. 상태 글은 다시 그려도 남게 S.sendSt에
-const SEND_WHATS = ['목표 보고', '오전 분배 현황 보고', '추가 분배 보고', '분배 현황 재보고'];
+// [발송](2026-12-09): 분배 보고 세 가지만 메터모스트 [WM]센터 영업 논의 채널로 보낸다(목표 보고는 5단계 [공유]가 보냄, 현황판 목표는 CMS 칸). 상태 글은 다시 그려도 남게 S.sendSt에
+const SEND_WHATS = ['오전 분배 현황 보고', '추가 분배 보고', '분배 현황 재보고'];
 const sendStHtml = what => { const st = (S.sendSt || {})[what]; return '<span class="help send-st' + (st && st.cls ? ' ' + st.cls : '') + '" data-sendst="' + esc(what) + '">' + (st ? esc(st.text) : '') + '</span>'; };
 const outBox = (id, text, what) => '<textarea class="out" readonly id="' + id + '">' + esc(text) + '</textarea><div class="row"><button data-copyout="' + id + '" data-what="' + esc(what) + '">' + esc(what) + ' 복사</button>' +
   (SEND_WHATS.includes(what) ? '<button class="send" data-sendout="' + id + '" data-what="' + esc(what) + '">발송</button>' + sendStHtml(what) : '') + '</div>';
