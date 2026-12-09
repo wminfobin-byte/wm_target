@@ -159,6 +159,27 @@ input[type=file]::file-selector-button:hover { background: var(--bg); border-col
 details.td-help { border: 0; padding: 0; margin: 8px 0 0; background: transparent; }
 details.td-help summary { color: var(--sub); font-weight: 400; font-size: 12px; }
 details.td-help p.help { margin: 6px 0 0; }
+/* ⑤ 설정 › 기본값 카드 (2026-12-09) */
+.set-intro { padding: 10px 14px; margin: 0 0 12px; background: var(--pri-soft); border-radius: var(--r); font-size: 13px; }
+details.set-card { margin: 8px 0; padding: 0; }
+details.set-card > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+details.set-card > summary::-webkit-details-marker { display: none; }
+details.set-card > summary::before { content: '▸'; color: var(--sub); width: 10px; }
+details.set-card[open] > summary::before { content: '▾'; }
+details.set-card[open] > summary { border-bottom: 1px solid var(--line2); }
+details.set-card > :not(summary) { margin-left: 16px; margin-right: 16px; }
+details.set-card[open] { padding-bottom: 12px; }
+.set-t { font-weight: 700; font-size: 14px; }
+.set-d { color: var(--sub); font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-st { margin-left: auto; }
+.set-st:empty { display: none; }
+table.ed td { padding: 4px 8px; }
+table.ed input, table.ed select { width: 100%; min-width: 120px; }
+table.ed tr[data-lock] td:not(:has(input)) { color: var(--sub); }
+table.ed tr.ed-bad td { background: var(--bad-soft); }
+input.ed-bad-in { border-color: var(--bad); background: var(--bad-soft); }
+.ed-hint { margin: 4px 0 0; font-size: 12px; }
+#idDrop strong { font-size: 13px; }
 /* 자세히 보기 탭은 한 단계 낮게 */
 nav button.sec { font-size: 13px; padding: 6px 12px; }
 .detail-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; margin: -6px 0 16px; background: var(--bg); border-radius: 10px; color: var(--sub); }
@@ -455,45 +476,48 @@ nav button.sec { font-size: 13px; padding: 6px 12px; }
       </div>
     </div>
     <div class="sub" id="sub-base">
-      <h3>다른 PC와 설정 나누기</h3>
-      <p class="help">[설정 올리기]를 누르면 ID 매핑, 아래 설정, 온마 광고비 글, 부킹 슬롯, 슬롯 상품·비중·유입 DB, 수기 단가를 공용폴더(00 DB_분배/_자동백업)에 저장해요.
-        [결과 파일 만들기]가 끝나면 저절로 올라가니 따로 누를 일은 설정만 바꾼 날뿐이에요. 다른 PC는 공용폴더를 연결할 때 더 새 설정이 있으면 저절로 가져가요. 상담원 이름·ID는 들어가고 고객 정보는 들어가지 않아요.</p>
-      <div class="row"><button id="btnSyncPush">설정 올리기</button> <span class="help" id="syncStatus"></span></div>
-      <p class="help">칸을 비우면 기본값을 씁니다.</p>
-      <div class="grid2" id="settingsForm"></div>
-      <h3>공휴일</h3>
-      <p class="help">한 줄에 하나씩 <b>YYYY-MM-DD | 쉬는 까닭</b>으로 넣어요(까닭은 빼도 돼요). 공휴일 정가는 주말 정가로 봅니다. 분배일이 토·일이거나 여기 넣은 날이면 오늘 작업의 [휴일 근무]가 저절로 켜져 이전계약이 브랜드별 출근자 ÷ 2가 돼요.</p>
-      <textarea id="setHolidays" rows="6" placeholder="2026-12-25 | 성탄절"></textarea>
-      <h3>보고 이름</h3>
-      <p class="help">분배표 분류명 행(J열부터, 오늘 파일은 95행) 글자를 분배 현황 보고에 쓸 이름으로 바꿔요. 한 줄에 하나씩 <b>분류명 | 보고 이름</b>으로 넣어요.
-        같은 보고 이름을 준 분류명은 더해서 한 항목으로 나가요(예: <b>JLPT 상위 | 일본어 상위</b>와 <b>japer 상위 | 일본어 상위</b>). 띄어쓰기와 대소문자는 가리지 않아요.
-        여기 없는 분류명에 값이 있으면 보고 항목에서 빼고 ④ 보고 화면에 빨간 글로 알려 줘요. 'N시 …'로 시작하는 오후 슬롯 열은 글자 그대로 씁니다.</p>
-      <textarea id="setReportNames" rows="12"></textarea>
-      <h3>추가 보고 그룹</h3>
-      <p class="help">분배 현황 보고에 줄로 나올 그룹이에요. 분배표 기준표 I열에 새 그룹 글자가 생기면 한 줄에 하나씩 <b>그룹 글자 | 보고 이름 | 브랜드</b>(브랜드는 뇌새김·제2외국어·톡이즈)로 넣어요.
-        기본 그룹과 같은 글자를 넣으면 보고 이름을 바꿔요. 여기 없는 그룹이 DB를 받으면 ④ 보고와 오늘 작업에 빨간 글로 알려 줘요.</p>
-      <p class="help" id="groupBase"></p>
-      <textarea id="setGroups" rows="3" placeholder="제2외국어6 | 신입 | 제2외국어"></textarea>
-      <h3>매체 키워드</h3>
-      <p class="help">RAW 코드에 이 글자가 들어 있으면 그 매체로 보고 온마 광고비 글의 누적 단가를 찾아요. 한 줄에 하나씩 <b>코드 키워드 | 매체 이름</b>으로 넣어요.
-        매체 이름은 <b>온마 글에 쓰인 그대로</b>(띄어쓰기까지) 써야 단가를 찾아요. 온마 글에 규칙 없는 매체가 나오면 오늘 작업 1단계에 알려 줘요.</p>
-      <p class="help" id="mediaBase"></p>
-      <textarea id="setMediaKw" rows="4" placeholder="nsa | 네이버SA"></textarea>
-      <h3>상품 라벨</h3>
-      <div id="labelForm"></div>
-      <div class="row"><button id="btnSettingsSave">설정 저장</button><button class="ghost" id="btnSettingsReset">기본값으로</button></div>
-      <h3>ID 매핑 (이름 ↔ 상담원 ID)</h3>
-      <div class="row">
-        <button class="ghost" id="btnIdReread">④에 올린 현황표에서 다시 읽기</button>
-        <label>또는 현황표·사용자 파일(WM_사용자_….xls) <input type="file" id="idMapFile" accept=".xlsx,.xls"></label>
-      </div>
-      <div class="row">
-        <label>이름 <input type="text" id="idName"></label>
-        <label>ID <input type="text" id="idId"></label>
-        <label>그룹 <input type="text" id="idGroup" size="8"></label>
-        <button id="btnIdAdd">추가</button>
-      </div>
-      <div id="idMapTable"></div>
+      <!-- 화면 정리 (2026-12-09): 카드마다 접고 펴기, 칸에 바로 입력하면 그 카드만 바로 저장(저장 버튼 없음) -->
+      <div class="set-intro">여기 값은 <b>고치면 바로 저장돼요.</b> 칸에서 빠져나가면 카드 제목 옆에 <span class="tag ok">✓ 저장됨</span>이 떠요. 카드 제목을 누르면 펼쳐져요.</div>
+      <details class="set-card" id="card-num"><summary><span class="set-t">단가·계산 기본값</span><span class="set-d">일괄 단가, 브검·홈페이지 단가, 대행비 계수, 오후 예상 시각, 요청 이전계약</span><span class="set-st"></span></summary>
+        <p class="help">비워 두면 회색 글씨(기본값)를 써요.</p>
+        <div class="grid2" id="settingsForm"></div>
+        <div class="row"><button class="ghost small" id="btnSettingsReset">이 칸들을 모두 기본값으로</button></div>
+      </details>
+      <details class="set-card" id="card-hol"><summary><span class="set-t">공휴일</span><span class="set-d" id="sum-hol"></span><span class="set-st"></span></summary>
+        <p class="help">여기 있는 날과 토·일은 오늘 작업의 [휴일 근무]가 저절로 켜지고(이전계약 = 출근자 ÷ 2), 부킹 정가는 주말 정가로 봐요. 나라 공휴일은 공용 파일에서 저절로 들어와요. 회사만 쉬는 날을 더할 때 맨 아래 빈 줄에 넣어요.</p>
+        <div id="edHol"></div>
+      </details>
+      <details class="set-card" id="card-names"><summary><span class="set-t">보고 이름 (분류명 → 보고)</span><span class="set-d" id="sum-names"></span><span class="set-st"></span></summary>
+        <p class="help">분배표 분류명 행(J열부터) 글자를 분배 현황 보고에 쓸 이름으로 바꿔요. 같은 보고 이름끼리는 더해서 한 항목으로 나가요(예: JLPT 상위와 japer 상위 → 일본어 상위). 띄어쓰기·대소문자는 가리지 않아요. 여기 없는 분류명에 DB가 있으면 ④ 보고에 빨간 글로 알려 줘요. 'N시 …' 오후 슬롯 열은 글자 그대로 써요.</p>
+        <div id="edNames"></div>
+      </details>
+      <details class="set-card" id="card-groups"><summary><span class="set-t">보고 그룹</span><span class="set-d" id="sum-groups"></span><span class="set-st"></span></summary>
+        <p class="help">분배 현황 보고에 한 줄씩 나오는 그룹이에요. 분배표 기준표 I열에 새 그룹 글자가 생기면 맨 아래 빈 줄에 넣어요. 여기 없는 그룹이 DB를 받으면 ④ 보고와 오늘 작업에 빨간 글로 알려 줘요.</p>
+        <div id="edGroups"></div>
+      </details>
+      <details class="set-card" id="card-media"><summary><span class="set-t">매체 키워드</span><span class="set-d" id="sum-media"></span><span class="set-st"></span></summary>
+        <p class="help">RAW 코드에 키워드가 들어 있으면 그 매체로 보고 온마 광고비 글의 누적 단가를 찾아요. 매체 이름은 <b>온마 글에 쓰인 그대로</b>(띄어쓰기까지) 넣어야 해요. 온마 글에 규칙 없는 매체가 나오면 오늘 작업 1단계에 알려 줘요.</p>
+        <div id="edMedia"></div>
+      </details>
+      <details class="set-card" id="card-labels"><summary><span class="set-t">상품 라벨</span><span class="set-d" id="sum-labels"></span><span class="set-st"></span></summary>
+        <p class="help">부킹 슬롯 상품 코드를 보고에 쓸 이름으로 바꿔요(예: tw → 영어, '13시 타임보드(영어)'). 비워 두면 회색 기본값을 써요.</p>
+        <div id="edLabels"></div>
+      </details>
+      <details class="set-card" id="card-id"><summary><span class="set-t">ID 매핑 (이름 ↔ 상담원 ID)</span><span class="set-d" id="sum-id"></span></summary>
+        <div class="filebox" id="idDrop"><strong>현황표나 WM_사용자 파일을 여기에 끌어놓기</strong> <input type="file" id="idMapFile" accept=".xlsx,.xls"><span class="help">사용자 파일이면 새 사람만 붙이고 퇴사자는 빼요. 현황표면 기준표 순서대로 바꿔요.</span></div>
+        <div class="row"><button class="ghost small" id="btnIdReread">④에 올린 현황표에서 다시 읽기</button></div>
+        <div class="row">
+          <label>이름 <input type="text" id="idName"></label>
+          <label>ID <input type="text" id="idId"></label>
+          <label>그룹 <input type="text" id="idGroup" size="8"></label>
+          <button class="ghost" id="btnIdAdd">한 명 추가</button>
+        </div>
+        <div id="idMapTable"></div>
+      </details>
+      <details class="set-card" id="card-sync"><summary><span class="set-t">다른 PC와 설정 나누기</span><span class="set-d" id="syncStatus"></span></summary>
+        <p class="help">[설정 올리기]를 누르면 ID 매핑, 이 화면의 설정, 온마 광고비 글, 부킹 슬롯, 슬롯 상품·비중·유입 DB, 수기 단가를 공용폴더(00 DB_분배/_자동백업)에 저장해요. [결과 파일 만들기]가 끝나면 저절로 올라가니 설정만 바꾼 날에 누르면 돼요. 다른 PC는 공용폴더를 연결할 때 더 새 설정이 있으면 저절로 가져가요. 상담원 이름·ID는 들어가고 고객 정보는 들어가지 않아요.</p>
+        <div class="row"><button id="btnSyncPush">설정 올리기</button></div>
+      </details>
     </div>
   </section>
 </main>
@@ -522,6 +546,7 @@ nav button.sec { font-size: 13px; padding: 6px 12px; }
 <script src="src/fsaccess.js"></script>
 <script src="src/sync.js"></script>
 <script src="src/ui-core.js"></script>
+<script src="src/ui-settings.js"></script>
 <script src="src/ui-input.js"></script>
 <script src="src/ui-output.js"></script>
 <script src="src/ui-coeff.js"></script>

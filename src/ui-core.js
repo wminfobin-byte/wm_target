@@ -375,66 +375,10 @@ const SETTING_FIELDS = [
   ['afternoonGeneralPriceTalkis', '오후 일반 건당 (톡이즈)', ''],
   ['requestedPrev', '요청 이전계약', '세 브랜드 합계'],
 ];
-function renderSettings() {
-  const d = U.SETTINGS_DEFAULTS;
-  $('#settingsForm').innerHTML = SETTING_FIELDS.map(([k, name, note]) =>
-    '<div class="setting"><div>' + esc(name) + '<small>기본 ' + esc(d[k].toLocaleString('ko-KR')) + (note ? ' · ' + esc(note) : '') + '</small></div>' +
-    '<input type="text" class="num" data-set="' + k + '" value="' + esc(S.saved[k] != null ? S.saved[k] : '') + '" placeholder="' + esc(d[k]) + '"></div>').join('');
-  $('#setHolidays').value = U.formatHolidays(S.saved.holidays, S.saved.holidayNotes);
-  $('#setReportNames').value = M.reports.formatNames(M.reports.effectiveNames(S.saved.reportNames));
-  $('#setMediaKw').value = M.classify.formatMediaKeywords(S.saved.mediaKeywords);
-  $('#setGroups').value = M.reports.formatGroups(S.saved.reportGroups);
-  $('#groupBase').textContent = '기본 그룹: ' + M.reports.BASE_GROUPS();
-  $('#mediaBase').textContent = '기본 규칙(고칠 수 없음): ' + M.classify.BASE_MEDIA;
-  const labels = Object.assign({}, d.productLabels, S.saved.productLabels || {});
-  const rows = Object.keys(labels).map(code =>
-    '<tr><td>' + esc(code) + '</td><td><input type="text" data-label="' + esc(code) + '" value="' + esc((S.saved.productLabels || {})[code] || '') + '" placeholder="' + esc(d.productLabels[code] || '') + '"></td></tr>');
-  rows.push('<tr><td><input type="text" id="newLabelCode" placeholder="상품 코드" size="10"></td><td><input type="text" id="newLabelName" placeholder="라벨"></td></tr>');
-  $('#labelForm').innerHTML = table(['상품 코드', '보고 라벨'], rows);
-  renderIdMap();
-  renderSyncStatus().catch(() => {});
-}
-async function saveSettings() {
-  const out = {};
-  const bad = [];
-  for (const inp of $$('[data-set]')) {
-    let v = U.parseNum(inp.value);
-    if (U.RATE_KEYS.includes(inp.dataset.set)) {
-      const r = U.normalizeRate(v);
-      if (r.error) { bad.push((SETTING_FIELDS.find(f => f[0] === inp.dataset.set) || [, inp.dataset.set])[1] + ': ' + r.error); continue; }
-      v = r.value;
-    }
-    if (v !== undefined) out[inp.dataset.set] = v;
-  }
-  const hol = U.parseHolidays($('#setHolidays').value);
-  if (hol.bad.length) bad.push('공휴일: 날짜를 읽지 못한 줄이 있어요(YYYY-MM-DD | 까닭으로 넣어 주세요): ' + hol.bad.join(', '));
-  const rn = M.reports.parseNames($('#setReportNames').value);
-  if (rn.bad.length) bad.push('보고 이름: 읽지 못한 줄이 있어요(분류명 | 보고 이름으로 넣어 주세요): ' + rn.bad.join(', '));
-  const mk = M.classify.parseMediaKeywords($('#setMediaKw').value);
-  if (mk.bad.length) bad.push('매체 키워드: 읽지 못한 줄이 있어요(코드 키워드 | 매체 이름으로 넣어 주세요): ' + mk.bad.join(', '));
-  const rg = M.reports.parseGroups($('#setGroups').value);
-  if (rg.bad.length) bad.push('추가 보고 그룹: 읽지 못한 줄이 있어요(그룹 글자 | 보고 이름 | 뇌새김·제2외국어·톡이즈 중 하나로 넣어 주세요): ' + rg.bad.join(', '));
-  if (bad.length) { alert('저장하지 않았어요.\n' + bad.join('\n')); return; }
-  if (mk.list.length) out.mediaKeywords = mk.list;
-  if (rg.list.length) out.reportGroups = rg.list;
-  const rnSave = M.reports.savedNames(rn.pairs);
-  if (rnSave.length) out.reportNames = rnSave;
-  if (hol.dates.length) out.holidays = hol.dates;
-  if (Object.keys(hol.notes).length) out.holidayNotes = hol.notes;
-  const labels = {};
-  for (const inp of $$('[data-label]')) if (inp.value.trim()) labels[inp.dataset.label] = inp.value.trim();
-  const nc = $('#newLabelCode') && $('#newLabelCode').value.trim().toLowerCase(), nn = $('#newLabelName') && $('#newLabelName').value.trim();
-  if (nc && nn) labels[nc] = nn;
-  if (Object.keys(labels).length) out.productLabels = labels;
-  S.saved = U.stripEmpty(out);
-  await M.store.put('settings', Object.assign({ key: 'main' }, S.saved));
-  if (S.planWb) S.plan = M.afternoon.readPlan(S.planWb, cfg());
-  toast('설정을 저장했어요');
-  renderSettings();
-}
 function renderIdMap() {
   const rows = S.idMap.map((e, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td>' + esc(e.id) + '</td><td>' + esc(e.group) + '</td><td><button class="danger small" data-iddel="' + esc(e.id) + '">삭제</button></td></tr>');
   $('#idMapTable').innerHTML = '<p class="help">' + S.idMap.length + '명. 내보내기 순서는 이 표 순서(현황표 기준표 순서)입니다.</p>' + table(['#', '이름', 'ID', '그룹', ''], rows, { maxh: '50vh' });
+  const sum = document.getElementById('sum-id'); if (sum) sum.textContent = S.idMap.length + '명';
 }
 async function replaceIdMap(list) {
   S.idMap = list.map((e, i) => ({ name: e.name, id: e.id, group: e.group || '', order: i }));
@@ -469,12 +413,8 @@ async function addIdEntry(name, id, group) {
 }
 
 function wireSettings() {
-  $('#btnSettingsSave').onclick = saveSettings;
   $('#btnSyncPush').onclick = () => pushSync().catch(e => { console.error(e); alert('설정을 올리지 못했어요: ' + e.message); });
-  $('#btnSettingsReset').onclick = async () => {
-    if (!confirm('설정을 모두 기본값으로 되돌릴까요?')) return;
-    S.saved = {}; await M.store.put('settings', { key: 'main' }); renderSettings(); toast('기본값으로 되돌렸어요');
-  };
+  // 기본값 카드들(저장·되돌리기)은 ui-settings.js
   $('#btnIdReread').onclick = async () => {
     if (!S.statusWb) { alert('④ 보고 탭에서 현황표를 먼저 올리거나 옆의 파일 칸을 써 주세요.'); return; }
     try { await replaceIdMap(M.inputs.readIdMapFromStatus(S.statusWb)); } catch (e) { alert(e.message); }

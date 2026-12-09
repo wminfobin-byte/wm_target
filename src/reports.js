@@ -416,6 +416,7 @@
     return { list, bad };
   }
   const formatGroups = list => (list || []).map(g => g.key + ' | ' + g.label + ' | ' + g.brand).join('\n');
+  const baseGroupList = () => GROUPS.map(g => ({ key: g.key, label: NEW_GROUP_LABEL[g.key] || g.label, brand: g.brand }));
   const BASE_GROUPS = () => GROUPS.map(g => g.key + ' → ' + (NEW_GROUP_LABEL[g.key] || g.label)).join(' · ');
   function brandOf(group) {
     if (group === 'H') return '뇌새김';
@@ -634,5 +635,5 @@
   }
 
   return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary,
-    reportIssues, setGroups, parseGroups, formatGroups, BASE_GROUPS, parseNames, formatNames, effectiveNames, savedNames, DEFAULT_NAMES };
+    reportIssues, setGroups, parseGroups, formatGroups, BASE_GROUPS, baseGroupList, parseNames, formatNames, effectiveNames, savedNames, DEFAULT_NAMES };
 });

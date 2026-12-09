@@ -56,6 +56,7 @@
     return { list, bad };
   }
   const formatMediaKeywords = list => (list || []).map(e => e.kw + ' | ' + e.name).join('\n');
+  const baseMediaList = () => MEDIA_RULES.map(([kws, name]) => ({ kw: kws.join(", "), name }));
   const BASE_MEDIA = MEDIA_RULES.map(([kws, name]) => kws.join(', ') + ' → ' + name).join(' · ');
   function packageOf(code) { return firstOf(code, PACKAGE_RULES, '결합'); }
   function priceKey(brand, code, extra) {
@@ -101,5 +102,5 @@
     return { cat: b === '기타' ? '뇌새김 영어' : b, unknown: packageName(code) === '기타' && mediaOf(code) !== '홈페이지' };
   }
 
-  return { mediaOf, packageOf, priceKey, packageName, brandCategory, dbCategory, unknownMedia, parseMediaKeywords, formatMediaKeywords, BASE_MEDIA };
+  return { mediaOf, packageOf, priceKey, packageName, brandCategory, dbCategory, unknownMedia, parseMediaKeywords, formatMediaKeywords, BASE_MEDIA, baseMediaList };
 });

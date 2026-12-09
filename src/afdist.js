@@ -298,7 +298,7 @@ function afParseSheet(wb,fileName,buf){
       const grp=String((r||[])[gc]==null?'':r[gc]).trim();
       const cv={};cats.forEach(x=>{cv[x.key]=afNum(r[x.c]);});
       let am=0;if(ocAll>gc)for(let c=gc+1;c<ocAll;c++){const v=r[c];if(typeof v==='number')am+=v;}   // 오전까지 받은 DB (2시 분배 전)
-      rows.push({r:i+rg.s.r+1,raw:raw.trim(),bare:afBare(raw),center,pool,grp,vals,cv,am,att,off,attTxt,f:attTxt.startsWith('오전')?0.5:1});   // f: 오전 반차는 영어 오후 분배 50%(2026-12-09 사용자 규칙)
+      rows.push({r:i+rg.s.r+1,raw:raw.trim(),bare:afBare(raw),center,pool,grp,vals,cv,am,att,off,attTxt,f:attTxt.startsWith('오전')?0.5:1});   // f: 오전 반차는 오후 분배 50%(영어·톡이즈, 2026-12-09 사용자 규칙)
     });
     // 시트 XML 경로 (내려받을 때 그 칸만 고쳐 쓴다)
     return {fileName,buf,sheetName:sn,headRow:best+rg.s.r+1,grpLetter:XLSX.utils.encode_col(gc+rg.s.c),cols,cats,rows};
@@ -1024,7 +1024,7 @@ function afAllocate(){
     const infCol=infN>0?Math.max(0,cols.findIndex(c=>c.label.includes('오후'))):-1;   // 유입 DB는 구분 없이 「오후」 열(없으면 첫 대상 열)로
     const colTot=cols.map((c,ci)=>{const k=c.c+'|'+pk;return k in afTotOv?afTotOv[k]:ci===infCol?infN:all.filter(r=>touched.has(r.r)).reduce((s,r)=>s+r.vals[c.c],0);});
     const total=colTot.reduce((a,b)=>a+b,0);
-    elig.forEach(p=>{p.one=p.half?0.5:1;p.w=p.score*p.f;});   // 영어: 오전 반차는 점수 몫의 50%
+    elig.forEach(p=>{p.one=(p.half?0.5:1)*p.f;p.w=p.score*p.f;});   // 오전 반차: 영어는 점수 몫의 50%, 톡이즈는 1/n의 50%(신입 50%와 겹치면 25%)
     const tot=afLRM(total,elig,pk==='tz'?'one':'w');   // 톡이즈는 받을지만 점수로 정하고 수량은 1/n (사용자 지정 2026-12-02)
     // 톡이즈 휴일 근무자는 최소 1개 — 0개면 가장 많이 받은 사람(모두 1개면 휴일 근무 아닌 최저점자)에게서 1개 가져온다(합계 유지)
     if(pk==='tz')elig.forEach((p,i)=>{if(!p.hol||tot[i]>0)return;let m=-1;tot.forEach((v,j)=>{if(v>1&&(m<0||v>tot[m]))m=j;});
@@ -1117,7 +1117,7 @@ function afRenderResult(){
       for(const p of list){
         const off=P.roleMode?!p.amt:p.score<(P.MS||AF_MIN_SCORE)&&!p.half;
         const catTxt=P.catMode&&p.cat?P.cats.filter(x=>p.cat[x.key]).map(x=>`${x.label.replace('계열','')} ${p.cat[x.key]}`).join(' · '):'';
-        h+=`<tr class="${off?'tg-off':''}"><td><b>${afEsc(p.raw||p.bare)}</b>${p.hol?' <span class="tg-tag">휴일근무</span>':''}${p.newbie?` <span class="tg-tag">신입${p.half?' 50%':''}</span>`:''}</td><td>${afEsc(p.center)}</td><td style="text-align:center">${afEsc(p.grp)}${p.role==='W'?` <span class="tg-src">오전 ${p.am}</span>`:''}${p.role?` <span class="tg-src">${p.role}${p.how?'·'+p.how:''}</span>`:''}</td><td class="n">${p.yc}</td><td class="n">${p.td}</td><td class="n"><b>${p.score}</b></td>${P.cols.map(c=>{const o=p.vals[c.c],n=p.by[c.c];return `<td class="n${n?' af-db':''}"><span class="tg-src">${o}</span> → <b>${n}</b>${catTxt?`<div class="tg-src" style="white-space:nowrap">${catTxt}</div>`:''}</td>`;}).join('')}${multi?`<td class="n af-db">${p.total}</td>`:''}</tr>`;
+        h+=`<tr class="${off?'tg-off':''}"><td><b>${afEsc(p.raw||p.bare)}</b>${p.hol?' <span class="tg-tag">휴일근무</span>':''}${p.newbie?` <span class="tg-tag">신입${p.half?' 50%':''}</span>`:''}${p.f<1?' <span class="tg-tag">오전 반차 50%</span>':''}</td><td>${afEsc(p.center)}</td><td style="text-align:center">${afEsc(p.grp)}${p.role==='W'?` <span class="tg-src">오전 ${p.am}</span>`:''}${p.role?` <span class="tg-src">${p.role}${p.how?'·'+p.how:''}</span>`:''}</td><td class="n">${p.yc}</td><td class="n">${p.td}</td><td class="n"><b>${p.score}</b></td>${P.cols.map(c=>{const o=p.vals[c.c],n=p.by[c.c];return `<td class="n${n?' af-db':''}"><span class="tg-src">${o}</span> → <b>${n}</b>${catTxt?`<div class="tg-src" style="white-space:nowrap">${catTxt}</div>`:''}</td>`;}).join('')}${multi?`<td class="n af-db">${p.total}</td>`:''}</tr>`;
       }
       h+='</table></div>';
     }
