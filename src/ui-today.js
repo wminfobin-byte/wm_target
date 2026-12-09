@@ -247,39 +247,24 @@ function renderTodayInflow(c) {
 }
 
 // ---------- 보고 문구: ④ 보고 계산을 그대로 돌리고 문구만 이 화면에 ----------
-const REPORT_OUTS = [['outTarget', 'tOutTarget', '목표 보고', '#targetBox'], ['outBoard', 'tOutBoard', '현황판 목표', '#boardBox'], ['outDist', 'tOutDist', '오전 분배 현황 보고', '#distBox'], ['outPmAdd', 'tOutPmAdd', '추가 분배 보고', '#pmBox'], ['outPmRecap', 'tOutPmRecap', '분배 현황 재보고', '#pmBox']];
+// 목표 보고·현황판 목표는 ④ 글을 옮기고, 분배 현황 보고·재보고는 ④가 남긴 S.distView로 다시 그린다(distHtml)
+const REPORT_OUTS = [['outTarget', 'tOutTarget', '목표 보고', '#targetBox'], ['outBoard', 'tOutBoard', '현황판 목표', '#boardBox'], ['outDist'], ['outRecap']];
 const TODAY_AD = [['tAdNoe', 'adNoe'], ['tAdLang', 'adLang'], ['tAdTalkis', 'adTalkis']];
 function syncTodayInputs() {
   for (const [t, r] of TODAY_AD) if (document.activeElement !== $('#' + t)) $('#' + t).value = $('#' + r).value;
-}
-// ④ 보고의 회차 단추와 소제목을 그대로 가져온다
-function pmPicker(withHelp) {
-  const r = document.querySelector('#pmBox .pm-rounds');
-  if (!r) return '';
-  const help = withHelp ? document.querySelector('#pmBox > p.help') : null;
-  return (withHelp ? '<h4>추가 분배 보고</h4>' : '') + r.outerHTML + (help ? help.outerHTML : '');
-}
-function pmWhat(src) {
-  const h = $$('#pmBox h4.pm-h')[src === 'outPmAdd' ? 0 : 1];
-  return h ? ' <span class="help" style="font-weight:400">' + esc(h.textContent.split('·').slice(1).join('·').trim()) + '</span>' : '';
 }
 function reportsHtml() {
   let html = '';
   const cell = {};
   for (const [src, id, what, box] of REPORT_OUTS) {
-    const el = document.getElementById(src);
+    const el = id && document.getElementById(src);
     if (!el) continue;
     const warn = $$(box + ' > .msg').map(m => m.outerHTML).join('');
-    cell[src] = '<div><h4>' + esc(what) + (src.startsWith('outPm') ? pmWhat(src) : '') + '</h4>' + warn + outBox(id, el.value, what) + '</div>';
+    cell[src] = '<div><h4>' + esc(what) + '</h4>' + warn + outBox(id, el.value, what) + '</div>';
   }
-  // 두 칸씩 놓는다(2026-12-09): 목표|현황판 / 오전 분배 혼자 / 추가 분배|재보고
-  const pair = (a, b) => (cell[a] || cell[b]) ? '<div class="rep-pair">' + (cell[a] || '') + (cell[b] || '') + '</div>' : '';
-  html += pair('outTarget', 'outBoard');
-  if (cell.outDist) html += '<div class="rep-one">' + cell.outDist + '</div>';
-  // 회차 고르기 단추는 추가 분배 보고 위에 한 번(2026-12-09)
-  if (cell.outPmAdd || cell.outPmRecap) html += pmPicker() + pair('outPmAdd', 'outPmRecap');
-  // 회차를 아직 안 골랐으면 단추와 안내만
-  if (!document.getElementById('outPmAdd')) html += pmPicker(true);
+  // 두 칸씩 놓는다(2026-12-09): 목표|현황판 / 분배 현황 보고(회차 고르기)|재보고
+  if (cell.outTarget || cell.outBoard) html += '<div class="rep-pair">' + (cell.outTarget || '') + (cell.outBoard || '') + '</div>';
+  if (S.distView) html += distHtml(S.distView, 'tOut', S.distIssues);
   if (html) return html;
   // 문구가 없으면 ④가 남긴 까닭을 그대로 보여 준다
   return $('#statusMsg').innerHTML || '<p class="help">입력이 모두 ✓가 되면 보고 문구가 나와요.</p>';

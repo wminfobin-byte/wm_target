@@ -738,6 +738,12 @@
     };
   }
 
-  return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, groupSummary,
+  // 오전 일반 회차 합계(콜백 뺌) — 분배 현황 보고 회차 단추 '오전 일반 N개'에 쓴다
+  function morningTotal(persons) {
+    persons = noCallback(persons);
+    return brandSum(brandTotals(roundView(persons, roundsOf(persons)[0], true), 'am'));
+  }
+
+  return { readStatus, readBlock, roundCenters, formatManwon, targetReport, boardBlock, distributionReport, afternoonReports, morningTotal, groupSummary,
     reportIssues, setGroups, parseGroups, formatGroups, BASE_GROUPS, baseGroupList, parseNames, formatNames, effectiveNames, savedNames, DEFAULT_NAMES };
 });

@@ -262,26 +262,45 @@ async function fillAds(force) {
 //  회차 = 오전 일반 뒤 'N시(영)'·'오후 일반'·'오후 2차'·'오후 추가'(또는 '타임보드 + 하나') 칸. 분배표에 미리 적어 둔 뒤 회차가 있어
 //  저절로 고르지 않는다: 값 있는 회차가 하나뿐일 때만 그걸 쓰고, 둘 이상이면 사용자가 고른다(분배일·파일이 바뀌면 다시 고름)
 const pmPickKey = () => S.distDate + '|' + (S.statusName || S.planName || '');
-function pmRoundHtml(ro) {
+// 분배 현황 보고 하나로(2026-12-09 사용자 요청): 회차 단추 = 오전 일반 + 뒤 회차들.
+//  오전 일반 → 왼쪽 오전 분배 현황 보고(재보고 없음), 뒤 회차 → 왼쪽 그 회차 추가 분배 보고, 오른쪽 오전부터 그 회차까지 재보고
+//  저절로 고르기: 뒤 회차 값이 없으면 오전 일반, 하나뿐이면 그 회차, 둘 이상이면 사용자가 고른다
+function distView(ro) {
   const base = M.reports.afternoonReports(ro);
-  if (!base) return '<p class="help">분배표에 오전 일반 뒤 회차(타임보드·오후 일반 등) 배분이 없어 추가 분배 보고는 만들지 않았어요.</p>';
-  const filled = base.list.filter(x => x.total > 0);
-  let upto = S.pmPick && S.pmPick.key === pmPickKey() ? S.pmPick.upto : (filled.length === 1 ? filled[0].i : null);
-  if (upto && !base.list.some(x => x.i === upto && x.total > 0)) upto = null;
-  const btns = '<div class="pm-rounds"><span class="pm-rq">보고할 회차</span>' + base.list.map(x =>
-    '<button class="pm-round' + (x.i === upto ? ' on' : '') + '" data-pmround="' + x.i + '"' + (x.total > 0 ? '' : ' disabled title="이 회차는 아직 분배 값이 없어요"') + '>' +
-    esc(x.title) + ' <span>' + x.total.toLocaleString('ko-KR') + '개</span></button>').join('') + '</div>';
-  if (!upto) return btns + '<p class="help">방금 분배한 회차를 골라 주세요. 추가 분배 보고는 그 회차만, 분배 현황 재보고는 오전 일반부터 그 회차까지 더해서 나와요.</p>';
-  const pm = M.reports.afternoonReports(Object.assign({}, ro, { upto }));
-  const it = pm.list.find(x => x.i === upto), names = pm.list.slice(0, upto).map(x => x.name);
-  return btns + '<div class="rep-pair"><div><h4 class="pm-h">추가 분배 보고 · ' + esc(it.name) + '</h4>' + outBox('outPmAdd', it.text, '추가 분배 보고') + '</div>' +
-    '<div><h4 class="pm-h">분배 현황 재보고 · 오전 일반 + ' + esc(names.join(' + ')) + '</h4>' + outBox('outPmRecap', pm.recap, '분배 현황 재보고') + '</div></div>';
+  const later = base ? base.list : [];
+  const rounds = [{ i: 0, title: '오전 일반', total: M.reports.morningTotal(ro.persons) }].concat(later.map(x => ({ i: x.i, title: x.title, total: x.total })));
+  const filled = later.filter(x => x.total > 0);
+  let upto = S.pmPick && S.pmPick.key === pmPickKey() ? S.pmPick.upto : (!filled.length ? 0 : filled.length === 1 ? filled[0].i : null);
+  if (upto != null && upto > 0 && !filled.some(x => x.i === upto)) upto = null;
+  const v = { rounds, upto, left: null, right: null };
+  if (upto === 0) v.left = { sub: '오전 일반', text: M.reports.distributionReport(ro) };
+  else if (upto != null) {
+    const pm = M.reports.afternoonReports(Object.assign({}, ro, { upto }));
+    const it = pm.list.find(x => x.i === upto);
+    v.left = { sub: it.name, text: it.text };
+    v.right = { sub: '오전 일반 + ' + pm.list.slice(0, upto).map(x => x.name).join(' + '), text: pm.recap };
+  }
+  return v;
 }
-// [발송](2026-12-09): 분배 보고 세 가지만 메터모스트 [WM]센터 영업 논의 채널로 보낸다(목표 보고는 5단계 [공유]가 보냄, 현황판 목표는 CMS 칸). 상태 글은 다시 그려도 남게 S.sendSt에
-const SEND_WHATS = ['오전 분배 현황 보고', '추가 분배 보고', '분배 현황 재보고'];
-const sendStHtml = what => { const st = (S.sendSt || {})[what]; return '<span class="help send-st' + (st && st.cls ? ' ' + st.cls : '') + '" data-sendst="' + esc(what) + '">' + (st ? esc(st.text) : '') + '</span>'; };
-const outBox = (id, text, what) => '<textarea class="out" readonly id="' + id + '">' + esc(text) + '</textarea><div class="row"><button data-copyout="' + id + '" data-what="' + esc(what) + '">' + esc(what) + ' 복사</button>' +
-  (SEND_WHATS.includes(what) ? '<button class="send" data-sendout="' + id + '" data-what="' + esc(what) + '">발송</button>' + sendStHtml(what) : '') + '</div>';
+// prefix: ④는 'out', 오늘 작업은 'tOut'. issues = 보고 이름 경고 같은 빨간 글
+function distHtml(v, prefix, issues) {
+  if (!v) return '';
+  const btns = '<div class="pm-rounds"><span class="pm-rq">보고할 회차</span>' + v.rounds.map(x =>
+    '<button class="pm-round' + (x.i === v.upto ? ' on' : '') + '" data-pmround="' + x.i + '"' + (x.total > 0 ? '' : ' disabled title="이 회차는 아직 분배 값이 없어요"') + '>' +
+    esc(x.title) + ' <span>' + x.total.toLocaleString('ko-KR') + '개</span></button>').join('') + '</div>';
+  if (!v.left) return btns + (issues || '') + '<p class="help">방금 분배한 회차를 골라 주세요. 오전 일반이면 오전 분배 현황 보고, 그 뒤 회차면 그 회차 추가 분배 보고가 나오고 오른쪽에 오전부터 그 회차까지 더한 재보고가 나와요.</p>';
+  const sub = t => ' <span class="help" style="font-weight:400">' + esc(t) + '</span>';
+  const left = '<div><h4>분배 현황 보고' + sub(v.left.sub) + '</h4>' + (issues || '') + outBox(prefix + 'Dist', v.left.text, '분배 현황 보고', '분배 현황 보고 · ' + v.left.sub) + '</div>';
+  const right = v.right
+    ? '<div><h4>분배 현황 재보고' + sub(v.right.sub) + '</h4>' + outBox(prefix + 'Recap', v.right.text, '분배 현황 재보고', '분배 현황 재보고 · ' + v.right.sub) + '</div>'
+    : '<div><h4>분배 현황 재보고</h4><p class="help">오전 일반은 재보고가 없어요. 뒤 회차를 고르면 여기에 나와요.</p></div>';
+  return btns + '<div class="rep-pair">' + left + right + '</div>';
+}
+// [발송](2026-12-09): 분배 현황 보고·재보고만 메터모스트 [WM]센터 영업 논의 채널로 보낸다(목표 보고는 5단계 [공유]가 보냄, 현황판 목표는 CMS 칸).
+// sendName = 확인 창·상태 글 이름(회차까지 붙여 회차마다 상태가 따로). 상태 글은 다시 그려도 남게 S.sendSt에
+const sendStHtml = key => { const st = (S.sendSt || {})[key]; return '<span class="help send-st' + (st && st.cls ? ' ' + st.cls : '') + '" data-sendst="' + esc(key) + '">' + (st ? esc(st.text) : '') + '</span>'; };
+const outBox = (id, text, what, sendName) => '<textarea class="out" readonly id="' + id + '">' + esc(text) + '</textarea><div class="row"><button data-copyout="' + id + '" data-what="' + esc(what) + '">' + esc(what) + ' 복사</button>' +
+  (sendName ? '<button class="send" data-sendout="' + id + '" data-what="' + esc(sendName) + '">발송</button>' + sendStHtml(sendName) : '') + '</div>';
 
 async function renderReport() {
   // 슬롯 이름 후보: 분배일 슬롯 중 오후 예상 시작 시각 이후
@@ -308,7 +327,7 @@ async function renderReport() {
   const coeffStale = !!coeffCenters && !U.coeffFresh(coeffV);
   const staleMsg = coeffStale ? '<div class="msg warn">' + esc(U.coeffStaleText(coeffV)) + '</div>' : '';
   const pick = U.reportCenters({ coeffCenters, coeffStale, statusCenters: S.status ? S.status.centers : null, prefer: S.reportSrc });
-  const clearOut = () => { $('#targetBox').innerHTML = $('#boardBox').innerHTML = $('#distBox').innerHTML = $('#pmBox').innerHTML = $('#groupBox').innerHTML = ''; };
+  const clearOut = () => { S.distView = null; $('#targetBox').innerHTML = $('#boardBox').innerHTML = $('#distBox').innerHTML = $('#groupBox').innerHTML = ''; };
   if (!pick) {
     $('#statusMsg').innerHTML = (S.statusError ? errBox(S.statusError + ' 보고 문구를 만들지 않았어요.') : '') +
       (staleMsg || (S.statusError ? '' : '<p class="help">③ 계수·목표에서 분배표를 올리거나 현황표를 올리면 보고 문구가 나와요.</p>'));
@@ -338,14 +357,15 @@ async function renderReport() {
     $('#boardBox').innerHTML = outBox('outBoard', M.reports.boardBlock(pick.centers, req), '현황판 목표');
   } catch (e) { $('#targetBox').innerHTML = errBox(e); $('#boardBox').innerHTML = ''; }
   if (!persons) {
-    $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만들어요.</p>'; $('#pmBox').innerHTML = $('#groupBox').innerHTML = '';
+    S.distView = null;
+    $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만들어요.</p>'; $('#groupBox').innerHTML = '';
   } else {
     M.reports.setGroups(S.saved.reportGroups); // ⑤ 설정 추가 보고 그룹
     const ro = { persons, names: S.saved.reportNames || [], distDate: S.distDate, slotLabel, slotLabels: slotLabelsByBrand() };
     const issues = M.reports.reportIssues(ro);
-    $('#distBox').innerHTML = (issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '') +
-      outBox('outDist', M.reports.distributionReport(ro), '오전 분배 현황 보고');
-    $('#pmBox').innerHTML = pmRoundHtml(ro);
+    S.distIssues = issues.length ? '<div class="msg bad">' + issues.map(esc).join('<br>') + '</div>' : '';
+    S.distView = distView(ro);
+    $('#distBox').innerHTML = distHtml(S.distView, 'out', S.distIssues);
     const gs = M.reports.groupSummary(persons);
     const sum = a => (a || []).reduce((s, x) => s + x, 0);
     $('#groupBox').innerHTML = '<h4>그룹별 대표 배분</h4>' + table(['그룹', '브랜드', { t: '대표 오전', cls: 'n' }, { t: '대표 오후', cls: 'n' }, { t: '대표와 다른 사람', cls: 'n' }],
