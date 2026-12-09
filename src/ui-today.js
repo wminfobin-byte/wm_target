@@ -205,6 +205,7 @@ function problemsHtml(c, v) {
     planName: S.planName, rawName: S.rawName, talkisName: S.talkisName, talkisRows: S.talkisRows.length, rawTalkis: rawTalkisCount(),
     hasPrev: !!S.prev || holidayNow(), connected: !!S.fsRoot, prevError: T.prevError,
     newHire: nh.blocked ? nh.text : '', unmatched: um.count ? um.text : '',
+    newMedia: effectivePost() ? M.classify.unknownMedia(effectivePost().mediaOrder, S.saved.mediaKeywords) : [],
     planDate: S.planName ? U.planDateWarning(S.planName, S.distDate) : '',
     rawDate: S.rawName ? OC.dateMismatch('RAW', S.rawName, S.distDate) : '',
     talkisDate: S.talkisName ? OC.dateMismatch('톡이즈', S.talkisName, S.distDate) : '',

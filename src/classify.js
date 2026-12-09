@@ -30,10 +30,36 @@
   ];
   const MEDIA_LABEL = { gfa: 'GFA', gdn: 'GDN' };
 
-  function mediaOf(code) { return firstOf(code, MEDIA_RULES, ''); }
+  // extra: ⑤ 설정 「매체 키워드」 [{kw, name}] — 기본 규칙에 없는 새 매체(2026-12-09). 기본 규칙을 먼저 본다.
+  function mediaOf(code, extra) {
+    const m = firstOf(code, MEDIA_RULES, '');
+    if (m || !extra || !extra.length) return m;
+    const x = extra.find(e => e && e.kw && has(code, e.kw));
+    return x ? x.name : '';
+  }
+  // 온마 글 매체 이름 중 코드 규칙이 없는 것(대소문자만 무시)
+  function unknownMedia(names, extra) {
+    const norm = t => String(t || '').trim().toLowerCase(); // 띄어쓰기는 가린다: 단가 키가 글 표기 그대로라 다르면 단가를 못 찾는다
+    const known = new Set(MEDIA_RULES.map(r => norm(r[1])).concat((extra || []).map(e => norm(e && e.name))));
+    return (names || []).filter(n => !known.has(norm(n)));
+  }
+  // 설정 글 'kw | 매체 이름' 줄 → {list, bad}
+  function parseMediaKeywords(text) {
+    const list = [], bad = [];
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const ln = raw.trim();
+      if (!ln) continue;
+      const m = /^([^|]+?)\s*\|\s*(.+)$/.exec(ln);
+      if (!m) { bad.push(ln); continue; }
+      list.push({ kw: m[1].trim().toLowerCase(), name: m[2].trim() });
+    }
+    return { list, bad };
+  }
+  const formatMediaKeywords = list => (list || []).map(e => e.kw + ' | ' + e.name).join('\n');
+  const BASE_MEDIA = MEDIA_RULES.map(([kws, name]) => kws.join(', ') + ' → ' + name).join(' · ');
   function packageOf(code) { return firstOf(code, PACKAGE_RULES, '결합'); }
-  function priceKey(brand, code) {
-    const m = mediaOf(code);
+  function priceKey(brand, code, extra) {
+    const m = mediaOf(code, extra);
     const media = MEDIA_LABEL[m] || m;
     const pkg = packageOf(code);
     return pkg === '톡이즈' ? '톡이즈' + media + '톡이즈' : '뇌새김' + media + pkg;
@@ -75,5 +101,5 @@
     return { cat: b === '기타' ? '뇌새김 영어' : b, unknown: packageName(code) === '기타' && mediaOf(code) !== '홈페이지' };
   }
 
-  return { mediaOf, packageOf, priceKey, packageName, brandCategory, dbCategory };
+  return { mediaOf, packageOf, priceKey, packageName, brandCategory, dbCategory, unknownMedia, parseMediaKeywords, formatMediaKeywords, BASE_MEDIA };
 });

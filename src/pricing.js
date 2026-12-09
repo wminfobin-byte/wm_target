@@ -76,8 +76,8 @@
       return { target: t, actual: mp.actual, rule: '특수수기', reason: mp.pattern + (lang ? ' (언어 코드: 목표 ÷' + st.langTargetDivisor + ')' : '') };
     }
 
-    const key = classify.priceKey(row.brand, code);
-    const media = classify.mediaOf(code);
+    const key = classify.priceKey(row.brand, code, st.mediaKeywords);
+    const media = classify.mediaOf(code, st.mediaKeywords);
     const cum = ctx.cumMap && ctx.cumMap.get(key);
     if (cum !== undefined && cum !== null) return { target: cum, actual: cum, rule: '누적단가', reason: key };
 

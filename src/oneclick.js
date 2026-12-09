@@ -154,6 +154,7 @@
     } else if (!o.talkisName) add('톡이즈 분배(톡이즈_DB분배_….xlsx)를 올려 주세요. RAW에 톡이즈를 함께 쌓은 날이면 K열 제품(코드)타입이나 N열 브랜드에 톡이즈가 있어야 해요.', 'raw', undefined, true);
     else if (!o.talkisRows) add('톡이즈 파일에 분배일 ' + o.distDate + ' 행이 없어요.', 'raw');
     if (!o.hasPrev) add(o.prevError ? '이전계약을 계산하지 못했어요: ' + o.prevError : (o.connected ? '이전계약을 아직 계산하지 않았어요.' : '이전계약은 공용폴더를 연결하면 저절로 계산해요(또는 ②에서 파일로 계산).'), 'export', undefined, !o.prevError);
+    if (o.newMedia && o.newMedia.length) add('온마 광고비 글에 코드 규칙이 없는 매체가 있어요: ' + o.newMedia.join(', ') + '. ⑤ 설정 › 기본값의 매체 키워드에 코드 키워드를 넣어 주세요(안 넣으면 그 매체 DB는 미매칭으로 빠져요).', 'settings', 'base');
     if (o.newHire) add(o.newHire, 'settings', 'base');
     if (o.unmatched) add(o.unmatched, 'raw');
     if (o.planDate) add(o.planDate, 'coeff');

@@ -125,12 +125,27 @@
     return pkg === '톡이즈' ? '톡이즈' + md + '톡이즈' : '뇌새김' + md + pkg;
   }
 
+  // 그 달 누적이 '-'(그 달 광고 없음)인 매체·패키지는 바로 전 달 누적을 쓴다(2026-12-09: 카카오 결합 12월 '-' → 11월 8,066,
+  // 사용자 누적 단가 시트와 같은 값). 두 달 이상 거슬러 가지는 않는다. map.fallback = [{ key, ym, cpa }]
   function cumPriceMap(report, ym) {
-    const map = new Map();
-    for (const c of (report && report.cum) || []) {
+    const map = new Map(), fallback = [];
+    const cum = (report && report.cum) || [];
+    for (const c of cum) {
       if (c.ym !== ym || c.cpa == null) continue;
       map.set(keyOf(c.media, c.pkg), c.cpa);
     }
+    if (ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const prevYm = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');
+      for (const c of cum) {
+        if (c.ym !== prevYm || c.cpa == null) continue;
+        const key = keyOf(c.media, c.pkg);
+        if (map.has(key)) continue;
+        map.set(key, c.cpa);
+        fallback.push({ key, ym: prevYm, cpa: c.cpa });
+      }
+    }
+    map.fallback = fallback;
     map.set('뇌새김브검브검', 6500);
     map.set('톡이즈브검톡이즈', 6500);
     map.set('뇌새김홈페이지홈페이지', 0);

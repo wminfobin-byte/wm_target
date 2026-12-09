@@ -5,7 +5,8 @@
 let postDraft = null;
 function postCumRows(rep) {
   const map = M.post.cumPriceMap(rep, M.post.ymForPick(rep));
-  return [...map.entries()].map(([k, v]) => '<tr><td>' + esc(k) + '</td><td class="n">' + won(v) + '</td></tr>');
+  const fb = new Map((map.fallback || []).map(f => [f.key, f.ym]));
+  return [...map.entries()].map(([k, v]) => '<tr><td>' + esc(k) + (fb.has(k) ? ' <span class="tag warn">' + esc(fb.get(k).slice(5).replace(/^0/, '')) + '월 누적</span>' : '') + '</td><td class="n">' + won(v) + '</td></tr>');
 }
 function previewPost() {
   const r = M.post.parseReport($('#postText').value);
@@ -432,7 +433,8 @@ function renderRaw() {
   const c = compute();
   const p = c.post;
   $('#postInfo').innerHTML = p
-    ? '<p class="help">누적 단가: 온마 광고비 ' + esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '') + ' 글의 ' + esc(M.post.ymForPick(p)) + ' 값</p>'
+    ? '<p class="help">누적 단가: 온마 광고비 ' + esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '') + ' 글의 ' + esc(M.post.ymForPick(p)) + ' 값</p>' +
+      ((c.cumMap && c.cumMap.fallback) || []).map(f => '<div class="msg warn">' + esc(f.key) + ': ' + esc(M.post.ymForPick(p).slice(5).replace(/^0/, '')) + '월 누적이 '-'라 ' + esc(f.ym.slice(5).replace(/^0/, '')) + '월 누적 ' + won(f.cpa) + '을 써요</div>').join('')
     : '<div class="msg warn">쓸 온마 광고비 글이 없어 누적 단가 없이 계산해요(⑤ 설정의 온마 광고비).</div>';
   if (!c.rows.length) { $('#ruleSummary').innerHTML = '<p class="help">RAW나 톡이즈 파일을 올리면 단가를 매겨요.</p>'; $('#dupList').innerHTML = ''; $('#prevDayBox').innerHTML = ''; $('#reviewList').innerHTML = ''; renderMp(); renderAlloc(); return; }
 
