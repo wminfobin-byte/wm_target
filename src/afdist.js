@@ -909,6 +909,45 @@ function afToast(t){const el=afEl('afToast');if(!el||!t)return;el.textContent=t;
 function afClearToday(){afToday=null;afSaveState();if(afYestAuto)afRefreshYest(false);else afRender();}
 function afClearSheet(){afSheet=null;afTotOv={};afRender();}
 function afClearInflow(){afInflow=null;afTotOv={};afSaveState();afRender();}
+// ── [바탕화면 현황표 + 15-1 불러오기] (2026-12-09 사용자 요청) ──
+// 브라우저는 바탕화면·CMS를 못 쓰므로 공용폴더 _자동백업에 요청을 남기면 감시 프로그램(cms_auto/inflow_fetch.mjs)이
+// 15-1 랜딩DB관리 뇌새김·톡이즈 목록(고객 정보 칸은 뺀 것)과 바탕화면 현황표 복사본을 같은 폴더에 둔다. 화면을 복사해 엑셀로 올리던 일을 대신한다.
+let afDeskBusy=false,afDeskMsg='';
+async function afLoadDesk(){
+  if(afDeskBusy)return;
+  const root=(typeof S!=='undefined'&&S&&S.fsRoot)||null;
+  if(!root){afDeskMsg='공용폴더를 먼저 연결해 주세요(맨 위 [공용폴더 연결])';afRender();return;}
+  const dir=U.DIST_DIR+'/_자동백업/';
+  afDeskBusy=true;afDeskMsg='감시 프로그램에 맡겼어요. 15-1 목록과 바탕화면 현황표를 가져오는 중…';afRender();
+  try{
+    if(!(await M.fsaccess.ensureWritable(root))){afDeskMsg='공용폴더에 쓸 권한이 없어요';return;}
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await M.fsaccess.writeFile(root,dir+'유입DB_요청.json',new TextEncoder().encode(JSON.stringify({id,at:Date.now(),date:afTodayISO()})),{overwrite:true});
+    let res=null;
+    for(let i=0;i<60&&!res;i++){   // 최대 90초
+      await new Promise(r=>setTimeout(r,1500));
+      try{const o=JSON.parse(new TextDecoder().decode(await M.fsaccess.readFile(root,dir+'유입DB_결과.json')));if(o&&o.id===id)res=o;}catch(e){}
+    }
+    if(!res){afDeskMsg='90초 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요';return;}
+    const msgs=[],hm=new Date(res.at).toTimeString().slice(0,5);
+    if(res.inflow&&res.inflow.aoa){
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(res.inflow.aoa),'15-1');
+      const c=res.inflow.counts||{};
+      const inf=afParseInflow(wb,'CMS 15-1 '+hm+' (뇌새김 '+(c['뇌새김']||0)+'·톡이즈 '+(c['톡이즈']||0)+'줄)');
+      if(inf){afInflow=inf;afTotOv={};afSaveState();msgs.push(`실제 유입 DB: 영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건${inf.other?` · 기타 ${inf.other}건(안 나눔)`:''}`);}
+      else msgs.push('15-1 목록을 읽지 못했어요');
+    }
+    if(res.sheet){
+      const buf=await M.fsaccess.readFile(root,dir+res.sheet.file);
+      await afIngest([new File([buf],res.sheet.name)]);
+      msgs.push('현황표: '+res.sheet.name+(res.sheet.today?'':' ⚠️ 오늘 날짜 파일이 아니에요'));
+    }
+    msgs.push(...(res.errors||[]).map(e=>'⚠️ '+e));
+    afDeskMsg='✓ '+hm+' 불러옴 — '+msgs.join(' / ')+' (엑셀에서 저장하지 않은 고침은 안 들어가요)';
+  }catch(e){afDeskMsg='불러오기 오류: '+e.message;}
+  finally{afDeskBusy=false;afRender();}
+}
+const afDeskBtn=()=>`<button class="pv-btn pv-dark tg-mini" ${afDeskBusy?'disabled':''} onclick="afLoadDesk()">${afDeskBusy?'불러오는 중…':'바탕화면 현황표 + 15-1 불러오기'}</button>`;
 function afUseAutoYest(){afYestAuto=true;afYest=null;afSaveState();afRefreshYest(false);}
 function afSetTot(key,v){const s=String(v).trim();if(s==='')delete afTotOv[key];else afTotOv[key]=Math.max(0,Math.round(afNum(s)));afRenderResult();}
 
@@ -1066,7 +1105,7 @@ function afRenderSrc(){
      (afFolderMsg==='perm'?`<button class="pv-btn pv-dark tg-mini" onclick="afRefreshYest(true)">공용폴더 허용</button>`:
       `<button class="pv-btn tg-mini" onclick="afRefreshYest(true)">다시 찾기</button>`));
   const sh=afSheet,inf=afInflow;
-  const infBox=`<div class="af-src${inf?'':' af-src-empty'}"><div class="af-src-t">실제 유입 DB (나눌 수량)</div>${inf?`<div class="af-src-d" style="font-size:15px">영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건</div><div class="af-src-f">${afEsc(inf.fileName)} · 유입 ${afEsc(inf.from.slice(5))} ~ ${afEsc(inf.to.slice(11))}${inf.other?` · 기타 ${inf.other}건 제외`:''}</div><button class="pv-btn tg-mini" onclick="afClearInflow()">지우기</button>`:'<div class="af-src-f"><b>DB수 파일을 끌어놓으세요</b><br>제품(코드)타입 뇌새김 → 영어, 톡이즈 → 톡이즈 건수를 「오후」 열 수량으로 써요. 없으면 현황표에 써놓은 값 합계</div>'}</div>`;
+  const infBox=`<div class="af-src${inf?'':' af-src-empty'}"><div class="af-src-t">실제 유입 DB (나눌 수량)</div>${inf?`<div class="af-src-d" style="font-size:15px">영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건</div><div class="af-src-f">${afEsc(inf.fileName)} · 유입 ${afEsc(inf.from.slice(5))} ~ ${afEsc(inf.to.slice(11))}${inf.other?` · 기타 ${inf.other}건 제외`:''}</div><button class="pv-btn tg-mini" onclick="afClearInflow()">지우기</button> ${afDeskBtn()}`:'<div class="af-src-f"><b>[불러오기]를 누르거나 DB수 파일을 끌어놓으세요</b><br>CMS 15-1 뇌새김+톡이즈 목록의 제품(코드)타입 뇌새김 → 영어, 톡이즈 → 톡이즈 건수를 「오후」 열 수량으로 써요. 없으면 현황표에 써놓은 값 합계</div>'+afDeskBtn()}</div>`;
   const cy=afCrdY,ct=afCrdT,crdUp=!!((cy&&cy.src==='올림')||(ct&&ct.src==='올림'));
   const crdBox=`<div class="af-src${cy||ct?'':' af-src-empty'}"><div class="af-src-t">톡이즈 신용정보 보류 (1-2)</div>
     <div class="af-src-d" style="font-size:15px">어제 ${cy?cy.n+'건':'-'} · 오늘 ${ct?ct.n+'건':'-'}</div>
@@ -1074,7 +1113,8 @@ function afRenderSrc(){
     <label class="pv-btn pv-dark tg-mini" style="cursor:pointer">파일 올리기<input type="file" accept=".xlsx,.xls" multiple hidden onchange="afIngest([...this.files]);this.value=''"></label>${crdUp?` <button class="pv-btn tg-mini" onclick="afClearCrd()">지우기</button>`:''}</div>`;
   el.innerHTML=box('어제 계약 (×1점)',afYest,yExtra,yMsg||'파일 없음')+
     box('오늘 오전 일계약 (×2점)',afToday,(afToday?`<button class="pv-btn tg-mini" onclick="afClearToday()">지우기</button> `:'')+`<button class="pv-btn tg-mini" onclick="afLoadTodayAuto()">CMS 파일 불러오기</button>`,'<b>오늘 신청자관리(일마감) 파일을 끌어놓으세요</b><br>분배일 = 오늘인 계약만 2점 (IN·재콜 제외)')+
-    `<div class="af-src${sh?'':' af-src-empty'}"><div class="af-src-t">DB 분배 현황표</div>${sh?`<div class="af-src-d" style="font-size:15px">${afEsc(sh.fileName)}</div><div class="af-src-f">${afEsc(sh.sheetName)} 시트 · 대상 열 ${sh.cols.map(c=>`<b>${c.letter}</b> ${afEsc(c.label)}`).join(', ')}</div><button class="pv-btn tg-mini" onclick="afClearSheet()">지우기</button>`:'<div class="af-src-f"><b>현황표 엑셀을 끌어놓으세요</b><br>「오후…」「…(영)」「…(톡)」 열만 다시 나눠요</div>'}</div>`+infBox+crdBox;
+    `<div class="af-src${sh?'':' af-src-empty'}"><div class="af-src-t">DB 분배 현황표</div>${sh?`<div class="af-src-d" style="font-size:15px">${afEsc(sh.fileName)}</div><div class="af-src-f">${afEsc(sh.sheetName)} 시트 · 대상 열 ${sh.cols.map(c=>`<b>${c.letter}</b> ${afEsc(c.label)}`).join(', ')}</div><button class="pv-btn tg-mini" onclick="afClearSheet()">지우기</button> ${afDeskBtn()}`:'<div class="af-src-f"><b>[불러오기]를 누르거나 현황표 엑셀을 끌어놓으세요</b><br>바탕화면의 오늘 DB 분배 현황표를 가져와요. 「오후…」「…(영)」「…(톡)」 열만 다시 나눠요</div>'+afDeskBtn()}</div>`+infBox+crdBox+
+    (afDeskMsg?`<div class="af-src-f" style="grid-column:1/-1;margin-top:-4px;color:${/⚠️|오류|없어요|못/.test(afDeskMsg)?'#c0392b':'#1e7e45'}">${afEsc(afDeskMsg)}</div>`:'');
   const w=[];
   if(afToday&&afToday.date!==afTodayISO())w.push(`오늘 오전 파일 날짜가 오늘이 아니에요 (${afFmtD(afToday.date)})`);
   if(!afToday)w.push('오늘 오전 파일이 아직 없어서 어제 계약만으로 계산하고 있어요');
