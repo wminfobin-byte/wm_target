@@ -87,7 +87,10 @@ textarea.out { height: 360px; font-size: 14px; line-height: 1.65; background: #f
 .rep-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; max-width: 1100px; }
 .rep-one { max-width: 540px; }
 @media (max-width: 900px) { .rep-pair { grid-template-columns: minmax(0, 1fr); } }
-button.send { background: #fff; color: var(--pri); border: 1px solid var(--pri); }
+/* 바로 밖으로 나가는 버튼(발송·공유)은 붉게 */
+button.send, #btnShare { background: var(--bad-soft); color: var(--bad); border: 1px solid #f0b4b4; }
+button.send:hover, #btnShare:hover { background: #fbdede; border-color: var(--bad); }
+button.send:disabled, #btnShare:disabled { opacity: .5; }
 .send-st.ok { color: var(--ok); }
 .send-st.bad { color: var(--bad); }
 .send-st.warn { color: var(--warn); }

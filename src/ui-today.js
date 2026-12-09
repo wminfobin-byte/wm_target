@@ -460,7 +460,7 @@ async function onShare() {
   if (!S.fsRoot) { sayShare('bad', '공용폴더를 먼저 연결해 주세요'); return; }
   if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { sayShare('bad', '공용폴더에 쓸 권한이 없어요'); return; }
   const boardLine = order.map(n => n + ' ' + board[n]).join(' · ');
-  if (!confirm('아래 내용을 보낼까요? (보내는 사람: ' + by + ', 하루 한 번)\n\n[메터모스트 [WM]뇌새김 성과공유 채널]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았어요'); return; }
+  if (!confirm('메터모스트 [WM]뇌새김 성과공유 방으로 바로 발송됩니다. 발송하시겠습니까?\n(CMS 5-4 현황판에도 같이 저장돼요 · 보내는 사람: ' + by + ' · 하루 한 번)\n\n[목표 보고]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았어요'); return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const req = { id, at: Date.now(), distDate: S.distDate, message, board, by };
   await M.fsaccess.writeFile(S.fsRoot, shareDir() + SHARE_REQ, new TextEncoder().encode(JSON.stringify(req)), { overwrite: true });
@@ -503,7 +503,7 @@ async function sendReportNow(what, text) {
   // 같은 날 같은 문구를 이미 올렸으면 한 번 더 묻는다
   const prev = Object.values(await readSendResults()).find(r => r && r.ok && r.distDate === S.distDate && r.message === message);
   const again = prev ? '\n\n※ 이 문구는 이미 ' + hmOf(prev.at) + '에 보냈어요. 또 보낼까요?' : '';
-  if (!confirm('메터모스트 [WM]센터 영업 논의 채널에 ' + what + '를 보낼까요?' + again + '\n\n' + message)) { saySend(what, '', '보내지 않았어요'); return; }
+  if (!confirm('메터모스트 [WM]센터 영업 논의 방으로 바로 발송됩니다. 발송하시겠습니까?' + again + '\n\n[' + what + ']\n' + message)) { saySend(what, '', '보내지 않았어요'); return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const by = (($('#shareBy') || {}).value || '').trim();
   const req = { id, at: Date.now(), distDate: S.distDate, what, message, by };
