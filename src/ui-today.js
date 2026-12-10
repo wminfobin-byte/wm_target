@@ -39,7 +39,7 @@ async function onTodayFiles(fileList) {
       const f = files[i];
       let buf, wb;
       try { buf = await f.arrayBuffer(); wb = await readForClassify(f, buf); }
-      catch (e) { notes.push({ name: f.name, note: '엑셀 파일로 읽지 못했어요' }); continue; }
+      catch (e) { notes.push({ name: f.name, note: '엑셀 파일로 읽지 못했습니다' }); continue; }
       const c = OC.classify(f.name, wb);
       if (!c.kind) { notes.push({ name: f.name, note: c.note }); continue; }
       items.push({ kind: c.kind, by: c.by, name: f.name, lastModified: f.lastModified, index: i, buf, wb: c.kind === 'users' ? wb : null });
@@ -50,11 +50,11 @@ async function onTodayFiles(fileList) {
     for (const it of pick.use) {
       // 따로 올린 묶음이 지금 파일을 더 이른 날짜(또는 결과 파일)로 바꾸려 하면 먼저 묻는다
       const ask = OC.replaceConfirmText(it.kind, currentName(it.kind), it.name);
-      if (ask && !confirm(ask)) { notes.push({ name: it.name, note: '지금 파일을 그대로 두었어요' }); continue; }
+      if (ask && !confirm(ask)) { notes.push({ name: it.name, note: '지금 파일을 그대로 두었습니다' }); continue; }
       try {
-        if ((await loadKind(it)) === false) { notes.push({ name: it.name, note: 'ID 매핑을 바꾸지 않았어요' }); continue; }
+        if ((await loadKind(it)) === false) { notes.push({ name: it.name, note: 'ID 매핑을 바꾸지 않았습니다' }); continue; }
         loaded.push({ kind: it.kind, name: it.name, by: it.by, at: Date.now() });
-      } catch (e) { notes.push({ name: it.name, note: OC.KINDS[it.kind].label + ' 파일을 읽지 못했어요: ' + e.message }); }
+      } catch (e) { notes.push({ name: it.name, note: OC.KINDS[it.kind].label + ' 파일을 읽지 못했습니다: ' + e.message }); }
     }
     T.files = OC.applyLoaded(T.files, loaded);
     T.log = { loaded, notes };
@@ -94,7 +94,7 @@ async function autoLoadDayFiles() {
       if (S.distDate !== date || currentName(kind)) return; // 그 사이 분배일이 바뀌었거나 직접 올렸으면 그만
       await loadKind({ kind, name, buf });
       loaded.push({ kind, name, by: 'folder', at: Date.now() });
-    } catch (e) { console.warn('일자 폴더 파일을 읽지 못했어요', name, e); }
+    } catch (e) { console.warn('일자 폴더 파일을 읽지 못했습니다', name, e); }
   }
   if (!loaded.length) return;
   T.files = OC.applyLoaded(T.files, loaded);
@@ -118,7 +118,7 @@ function renderTop() {
   };
   for (const el of $$('.using[data-for]')) {
     const n = using[el.dataset.for];
-    el.textContent = n ? '쓰는 파일: ' + n + ' · 바꾸려면 맨 위 상자에 새 파일을 놓아요' : '아직 파일이 없어요. 맨 위 상자에 놓아요.';
+    el.textContent = n ? '쓰는 파일: ' + n + ' · 바꾸려면 맨 위 상자에 새 파일을 놓아 주세요' : '아직 파일이 없습니다. 맨 위 상자에 놓아 주세요.';
   }
 }
 function renderTodayLog() {
@@ -128,7 +128,7 @@ function renderTodayLog() {
   let ok = '';
   if (l.loaded.length) {
     const outTz = l.loaded.some(x => x.kind === 'talkis' && OC.isOutputTalkis(x.name));
-    const line = '✓ ' + (l.from ? '공용폴더 ' + esc(l.from) + '에서 ' : '') + '파일 ' + l.loaded.length + '개를 불러왔어요: ' + l.loaded.map(x => esc(OC.KINDS[x.kind].label)).join(' · ') +
+    const line = '✓ ' + (l.from ? '공용폴더 ' + esc(l.from) + '에서 ' : '') + '파일 ' + l.loaded.length + '개를 불러왔습니다: ' + l.loaded.map(x => esc(OC.KINDS[x.kind].label)).join(' · ') +
       (outTz ? ' <span class="tag warn">톡이즈는 결과 파일의 자동 시트</span>' : '');
     const names = l.loaded.map(x => '<div>' + esc(OC.KINDS[x.kind].label) + ': ' + esc(x.name) + (x.by === 'content' ? ' <span class="tag">내용으로 알아봄</span>' : '') + '</div>').join('');
     ok = '<details class="msg ok log1"><summary>' + line + ' <span class="more">파일 이름 보기</span></summary>' + names + '</details>';
@@ -172,16 +172,16 @@ function checklistHtml(c) {
   const rt = rawTalkisCount();
   if (rt && !S.talkisRows.length) rows.push(ck(true, '톡이즈', 'RAW에 함께 올림 · 톡이즈 행 ' + rt + '개'));
   else rows.push(ck(!!S.talkisName && S.talkisRows.length > 0, '톡이즈', S.talkisName ? esc(S.talkisName) + ' · 분배일 행 ' + S.talkisRows.length + '개' + (OC.isOutputTalkis(S.talkisName) ? ' <span class="tag warn">결과 파일(로우 광고비)의 ' + esc(S.talkisSheet) + ' 시트</span>' : '') : '맨 위 상자에 올려 주세요', 'raw'));
-  rows.push(ck(!!eff, '온마 광고비', eff ? (eff.source === 'mm' ? '메터모스트 ' : '직접 넣은 글 ') + period(eff) : '쓸 글이 없어요', 'settings|post'));
-  rows.push(ck(S.slots.length > 0, '부킹', S.slots.length ? esc(bookingSourceText(S.bookingSource) || '저장된 슬롯 ' + S.slots.length + '개') : '슬롯이 없어요', 'settings|booking'));
+  rows.push(ck(!!eff, '온마 광고비', eff ? (eff.source === 'mm' ? '메터모스트 ' : '직접 넣은 글 ') + period(eff) : '쓸 글이 없습니다', 'settings|post'));
+  rows.push(ck(S.slots.length > 0, '부킹', S.slots.length ? esc(bookingSourceText(S.bookingSource) || '저장된 슬롯 ' + S.slots.length + '개') : '슬롯이 없습니다', 'settings|booking'));
   rows.push(ck(S.idMap.length > 0, 'ID 매핑', S.idMap.length ? S.idMap.length + '명' + (T.files.users ? ' · ' + esc(T.files.users.name) + ' 반영' : '') : 'WM_사용자 파일을 올려 주세요', 'settings|base'));
   const rosterSrc = S.rosterName ? (T.files.roster && T.files.roster.name === S.rosterName ? '올린 파일' : '공용폴더') : '';
-  rows.push(ck(S.rosterName ? true : 'opt', '근태', S.rosterName ? esc(S.rosterName) + ' (' + rosterSrc + ')' : '없으면 기준표 그룹으로 소속을 정해요'));
+  rows.push(ck(S.rosterName ? true : 'opt', '근태', S.rosterName ? esc(S.rosterName) + ' (' + rosterSrc + ')' : '없으면 기준표 그룹으로 소속을 정합니다'));
   const hol = holidayNow() ? holidayPrevNow() : null;
   if (hol) rows.push(ck(true, '이전계약', '휴일 근무: ' + esc(holidayText(hol)) + ' = ' + hol.total + '건'));
   else {
     const prevDetail = S.prev ? '고객관리 ' + esc(S.prev.days.map(d => d.date.slice(5)).join(', ')) + ' · 요청 ' + esc(requestedPrev()) + '건'
-      : (T.prevError ? '계산하지 못했어요 <button class="ghost small" data-prevretry="1">다시</button>' : S.fsRoot ? (T.prevTried === S.distDate ? '공용폴더에서 계산하는 중…' : '아직 계산 전') : '공용폴더를 연결하면 저절로 계산해요');
+      : (T.prevError ? '계산하지 못했습니다 <button class="ghost small" data-prevretry="1">다시</button>' : S.fsRoot ? (T.prevTried === S.distDate ? '공용폴더에서 계산하는 중…' : '아직 계산 전') : '공용폴더를 연결하면 저절로 계산합니다');
     rows.push(ck(!!S.prev, '이전계약', prevDetail, T.prevError ? '' : 'export'));
   }
   return '<div class="td-checks">' + rows.join('') + '</div>';
@@ -202,7 +202,7 @@ function prevRowHtml(v) {
     '<button id="btnTodayFit"' + (v ? '' : ' disabled') + '>세 브랜드 합계 한꺼번에 맞추기</button>' +
     (T.fitMsg ? '<span class="help">' + esc(T.fitMsg) + '</span>' : '') +
     '<label><input type="checkbox" id="chkHoliday"' + (on ? ' checked' : '') + '> 휴일 근무 (이전계약 = 브랜드별 출근자 ÷ 2)</label>' +
-    '<span class="help">' + (auto ? '토·일·공휴일이라 저절로 켜져요' : '평일이라 저절로 꺼져요') + (on !== auto ? ' · 오늘은 직접 바꿨어요' : '') + '</span>' +
+    '<span class="help">' + (auto ? '토·일·공휴일이라 저절로 켜집니다' : '평일이라 저절로 꺼집니다') + (on !== auto ? ' · 오늘은 직접 바꿨습니다' : '') + '</span>' +
     '</div>';
 }
 function problemsHtml(c, v) {
@@ -226,9 +226,9 @@ function problemsHtml(c, v) {
   return list.filter(p => !p.miss).map(p => '<div class="msg bad">' + esc(p.text) + ' <button class="ghost small" data-goto="' + esc(p.tab + (p.sub ? '|' + p.sub : '')) + '">자세히</button></div>').join('');
 }
 function coeffBoxHtml(v) {
-  if (!v) return '<p class="help">분배표를 올리면 분배표에 든 계수를 그대로 써요.</p>';
+  if (!v) return '<p class="help">분배표를 올리면 분배표에 든 계수를 그대로 씁니다.</p>';
   const changed = S.coeffKDefault && JSON.stringify(S.coeffK) !== JSON.stringify(S.coeffKDefault);
-  return '<p class="help">' + (changed ? '③에서 바꾼 계수를 써요.' : '분배표에 든 계수를 그대로 써요.') + '</p>' +
+  return '<p class="help">' + (changed ? '③에서 바꾼 계수를 씁니다.' : '분배표에 든 계수를 그대로 씁니다.') + '</p>' +
     v.lines.map(l => '<div class="sumline' + (Math.abs(l.diff) >= 0.5 ? ' off' : '') + '">' + esc(BRAND_NAMES[l.brand]) + ' ' + esc(l.text) + '</div>').join('') +
     '<div class="row"><button class="ghost small" data-goto="coeff">③ 계수·목표에서 고치기</button></div>';
 }
@@ -242,7 +242,7 @@ function renderTodayInflow(c) {
     const ae = document.activeElement; if (ae && alloc.contains(ae)) ae.blur();
     $('#todayInflowMsg').innerHTML = ''; alloc.innerHTML = ''; return;
   }
-  $('#todayInflowMsg').innerHTML = '<div class="msg bad">유입 DB가 비어 있는 슬롯 ' + ids.length + '개예요. 아래 표에 바로 넣으면 다시 계산해요.</div>';
+  $('#todayInflowMsg').innerHTML = '<div class="msg bad">유입 DB가 비어 있는 슬롯 ' + ids.length + '개입니다. 아래 표에 바로 넣으면 다시 계산합니다.</div>';
   renderAllocInto(alloc, ids);
 }
 
@@ -267,7 +267,7 @@ function reportsHtml() {
   if (S.distView) html += distHtml(S.distView, 'tOut', S.distIssues);
   if (html) return html;
   // 문구가 없으면 ④가 남긴 까닭을 그대로 보여 준다
-  return $('#statusMsg').innerHTML || '<p class="help">입력이 모두 ✓가 되면 보고 문구가 나와요.</p>';
+  return $('#statusMsg').innerHTML || '<p class="help">입력이 모두 ✓가 되면 보고 문구가 나옵니다.</p>';
 }
 
 async function renderToday() {
@@ -291,12 +291,12 @@ async function renderToday() {
   const it = checkItems(), NAMES = { plan: '분배표', raw: 'RAW', talkis: '톡이즈', post: '온마 광고비', booking: '부킹', idmap: 'ID 매핑', prev: '이전계약' };
   const miss = Object.keys(NAMES).filter(k => !it[k]).map(k => NAMES[k]);
   const inflow = c ? OC.missingInflowSlots(c.priced, U.slotRefOfRow).length : 0;
-  const s1 = miss.length ? ['bad', '빠진 것: ' + miss.join(', ')] : (T.problemN || inflow) ? ['bad', '확인할 것 ' + ((T.problemN || 0) + (inflow ? 1 : 0)) + '개'] : ['ok', '모두 준비됐어요'];
+  const s1 = miss.length ? ['bad', '빠진 것: ' + miss.join(', ')] : (T.problemN || inflow) ? ['bad', '확인할 것 ' + ((T.problemN || 0) + (inflow ? 1 : 0)) + '개'] : ['ok', '모두 준비되었습니다'];
   const hasAd = !!(c && c.agg && (c.rows.length || c.aftRows.length));
   const off = v ? v.lines.filter(l => Math.abs(l.diff) >= 0.5).length : 0;
-  const s2 = !hasAd || !it.prev ? ['', hasAd ? '이전계약을 기다리는 중' : '1단계 파일이 있어야 계산해요'] : off ? ['bad', '요청 이전계약과 합계가 ' + off + '개 브랜드에서 달라요'] : ['ok', '계산 끝'];
+  const s2 = !hasAd || !it.prev ? ['', hasAd ? '이전계약을 기다리는 중' : '1단계 파일이 있어야 계산합니다'] : off ? ['bad', '요청 이전계약과 합계가 ' + off + '개 브랜드에서 다릅니다'] : ['ok', '계산 끝'];
   const nRep = REPORT_OUTS.filter(([src]) => { const el = document.getElementById(src); return el && el.value; }).length;
-  const s4 = nRep ? ['ok', '문구 ' + nRep + '개 준비'] : ['', '입력이 모두 준비되면 나와요'];
+  const s4 = nRep ? ['ok', '문구 ' + nRep + '개 준비'] : ['', '입력이 모두 준비되면 나옵니다'];
   T.steps = { 1: s1, 2: s2, 4: s4 };
   renderSteps();
 }
@@ -304,9 +304,9 @@ async function renderToday() {
 function renderSteps() {
   if (!T.steps || !$('#todaySteps')) return;
   const fr = $('#todayFileResult'), bad3 = fr.querySelector('.msg.bad, .msg.warn'), ok3 = fr.querySelector('.msg.ok');
-  T.steps[3] = bad3 ? ['bad', '결과를 확인해 주세요(맨 위)'] : ok3 ? ['ok', '만들었어요'] : ['', T.steps[1][0] === 'ok' ? '이제 만들면 돼요' : '1단계가 끝나면 만들어요'];
+  T.steps[3] = bad3 ? ['bad', '결과를 확인해 주세요(맨 위)'] : ok3 ? ['ok', '만들었습니다'] : ['', T.steps[1][0] === 'ok' ? '이제 만들면 됩니다' : '1단계가 끝나면 만듭니다'];
   const sh = $('#shareStatus');
-  T.steps[5] = /ok/.test(sh.className) ? ['ok', '보냈어요'] : /bad/.test(sh.className) ? ['bad', ''] : ['', ''];
+  T.steps[5] = /ok/.test(sh.className) ? ['ok', '보냈습니다'] : /bad/.test(sh.className) ? ['bad', ''] : ['', ''];
   const TITLES = { 1: '파일 확인', 2: '광고비·이전계약', 3: '결과 파일', 4: '보고 문구', 5: '공유' };
   $('#todaySteps').innerHTML = [1, 2, 3, 4, 5].map(n => '<a href="#tdStep' + n + '" class="' + T.steps[n][0] + '"><i>' + (T.steps[n][0] === 'ok' ? '✓' : n) + '</i>' + TITLES[n] + '</a>').join('');
   for (const n of [1, 2, 3, 4, 5]) {
@@ -331,30 +331,30 @@ RENDER.today = () => {
 const sayToday = html => { $('#todayFileResult').innerHTML = html; renderSteps(); };
 async function makeTodayFiles() {
   if (!S.fsRoot) {
-    sayToday('<div class="msg bad">공용폴더를 먼저 연결해 주세요. 결과 파일은 공용폴더 일자 폴더에 저장해요. 위쪽 [' + esc($('#btnFolder').textContent) + ']을 눌러 주세요.</div>');
+    sayToday('<div class="msg bad">공용폴더를 먼저 연결해 주세요. 결과 파일은 공용폴더 일자 폴더에 저장합니다. 위쪽 [' + esc($('#btnFolder').textContent) + ']을 눌러 주세요.</div>');
     return;
   }
   // 쓰기 권한 요청은 클릭 바로 뒤에만 된다(확인 창보다 먼저)
-  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) throw new Error('공용폴더 쓰기 권한을 받지 못했어요. 위쪽에서 폴더 권한을 허용해 주세요.');
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) throw new Error('공용폴더 쓰기 권한을 받지 못했습니다. 위쪽에서 폴더 권한을 허용해 주세요.');
   const chk = outputCheckNow({ status: true, raw: true });
   if (chk.errors.length) { sayToday(chk.errors.map(e => errBox(e)).join('')); return; }
-  if (!confirmAsks(chk.asks)) { sayToday('<div class="msg warn">확인 창에서 멈춰 결과 파일을 만들지 않았어요.</div>'); return; }
+  if (!confirmAsks(chk.asks)) { sayToday('<div class="msg warn">확인 창에서 멈춰 결과 파일을 만들지 않았습니다.</div>'); return; }
   const tpl = await readTemplate(); // 로우 광고비 양식이 없으면 현황표도 쓰기 전에 멈춘다
   const out = [];
   const say = html => sayToday(out.join('') + html);
   const r1 = await makeStatusFile({ prechecked: true, useFs: true, say });
-  out.push(resultHtml('광고비 현황표', r1 || { ok: false, text: '만들지 않았어요' }));
-  if (!r1 || !r1.ok) { sayToday(out.join('') + '<div class="msg warn">광고비 현황표를 저장하지 않아 로우 광고비도 만들지 않았어요.</div>'); return; }
+  out.push(resultHtml('광고비 현황표', r1 || { ok: false, text: '만들지 않았습니다' }));
+  if (!r1 || !r1.ok) { sayToday(out.join('') + '<div class="msg warn">광고비 현황표를 저장하지 않아 로우 광고비도 만들지 않았습니다.</div>'); return; }
   const r2 = await makeRawFile({ prechecked: true, tpl, say });
-  out.push(r2 ? resultHtml('로우 광고비', r2, r2.warnings) : resultHtml('로우 광고비', { ok: false, text: '만들지 않았어요' }));
+  out.push(r2 ? resultHtml('로우 광고비', r2, r2.warnings) : resultHtml('로우 광고비', { ok: false, text: '만들지 않았습니다' }));
   // 대무자 수기 업무용 특수매체 단가 파일(소재별 단가). 실패해도 두 결과 파일은 그대로 둔다.
   say('<div class="msg">특수매체 광고비 단가 파일을 채우는 중…</div>');
   let r3;
-  try { r3 = await updateSpecialFile(); } catch (e) { r3 = { ok: false, text: '채우지 못했어요: ' + e.message }; }
+  try { r3 = await updateSpecialFile(); } catch (e) { r3 = { ok: false, text: '채우지 못했습니다: ' + e.message }; }
   out.push(resultHtml('특수매체 단가', r3));
   // 다른 PC가 그날 값(비중·유입 DB·부킹·온마 광고비 글)을 쓰도록 설정도 저절로 올린다(2026-12-01 사용자 결정). 실패해도 결과 파일은 그대로.
-  try { const t = await pushSync(); out.push(resultHtml('설정 올리기', { ok: !!t, text: t || '올리지 못했어요' })); }
-  catch (e) { out.push(resultHtml('설정 올리기', { ok: false, text: '올리지 못했어요: ' + e.message })); }
+  try { const t = await pushSync(); out.push(resultHtml('설정 올리기', { ok: !!t, text: t || '올리지 못했습니다' })); }
+  catch (e) { out.push(resultHtml('설정 올리기', { ok: false, text: '올리지 못했습니다: ' + e.message })); }
   sayToday(out.join(''));
 }
 
@@ -369,11 +369,11 @@ UI_INIT.push(() => {
   $('#btnTodayMake2').onclick = () => $('#btnTodayMake').click();
   // 자세히 보기 탭마다 맨 위에 「무엇을 하는 곳인지 + 오늘 작업으로 돌아가기」 한 줄(2026-12-07 화면 정리)
   const LEAD = {
-    raw: 'RAW 행마다 단가를 매기는 곳이에요. 미매칭·유입 DB·수기 단가를 고칠 때 와요.',
-    export: '상담원별 광고비와 이전계약을 계산하는 곳이에요. 근태·오후 예상·이전계약을 손볼 때 와요.',
-    coeff: '등급별 계수로 센터 목표를 정하는 곳이에요. 합계가 요청과 다를 때 와요.',
-    report: '보고 문구를 만드는 곳이에요. 같은 문구가 오늘 작업 4단계에도 나와요.',
-    settings: '온마 광고비 글·부킹·기본값을 두는 곳이에요. 대부분 저절로 들어와요.',
+    raw: 'RAW 행마다 단가를 매기는 곳입니다. 미매칭·유입 DB·수기 단가를 고칠 때 옵니다.',
+    export: '상담원별 광고비와 이전계약을 계산하는 곳입니다. 근태·오후 예상·이전계약을 손볼 때 옵니다.',
+    coeff: '등급별 계수로 센터 목표를 정하는 곳입니다. 합계가 요청과 다를 때 옵니다.',
+    report: '보고 문구를 만드는 곳입니다. 같은 문구가 오늘 작업 4단계에도 나옵니다.',
+    settings: '온마 광고비 글·부킹·기본값을 두는 곳입니다. 대부분 저절로 들어옵니다.',
   };
   for (const [tab, text] of Object.entries(LEAD)) {
     const h2 = document.querySelector('#tab-' + tab + ' > h2');
@@ -389,7 +389,7 @@ UI_INIT.push(() => {
     $('#' + t).addEventListener('input', ev => { $('#' + r).value = ev.target.value; S.adTouched[r] = true; });
     $('#' + t).addEventListener('change', () => rerender());
   }
-  $('#btnTodayAdFill').onclick = async () => { if (!(await fillAds(true))) alert('광고비를 아직 계산하지 않았어요. 파일을 먼저 올려 주세요.'); rerender(); };
+  $('#btnTodayAdFill').onclick = async () => { if (!(await fillAds(true))) alert('광고비를 아직 계산하지 않았습니다. 파일을 먼저 올려 주세요.'); rerender(); };
   $('#todayInflow').addEventListener('change', async ev => { if (await onAllocChange(ev)) rerender(); });
   $('#todayInflow').addEventListener('click', async ev => { if (await onAllocClick(ev)) rerender(); });
   const tab = document.getElementById('tab-today');
@@ -437,19 +437,19 @@ async function onShare() {
   const target = ($('#outTarget') || {}).value || '', boardText = ($('#outBoard') || {}).value || '';
   const message = shareMessage(target), board = shareBoard(boardText);
   const order = ['당산', '강동', '송내', '인천', '대전', '유성'];
-  if (!message) { sayShare('bad', '목표 보고 문구가 아직 없어요'); return; }
-  if (order.some(n => board[n] === undefined)) { sayShare('bad', '현황판 목표를 읽지 못했어요'); return; }
+  if (!message) { sayShare('bad', '목표 보고 문구가 아직 없습니다'); return; }
+  if (order.some(n => board[n] === undefined)) { sayShare('bad', '현황판 목표를 읽지 못했습니다'); return; }
   const by = $('#shareBy').value.trim();
   if (!by) { sayShare('bad', '보내는 사람 이름을 적어 주세요'); $('#shareBy').focus(); return; }
   try { localStorage.setItem('wmt.shareBy', by); } catch (e) { /* 저장 못 해도 보낸다 */ }
   if (!S.fsRoot) { sayShare('bad', '공용폴더를 먼저 연결해 주세요'); return; }
-  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { sayShare('bad', '공용폴더에 쓸 권한이 없어요'); return; }
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { sayShare('bad', '공용폴더에 쓸 권한이 없습니다'); return; }
   const boardLine = order.map(n => n + ' ' + board[n]).join(' · ');
-  if (!confirm('메터모스트 [WM]뇌새김 성과공유 방으로 바로 발송됩니다. 발송하시겠습니까?\n(CMS 5-4 현황판에도 같이 저장돼요 · 보내는 사람: ' + by + ' · 하루 한 번)\n\n[목표 보고]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았어요'); return; }
+  if (!confirm('메터모스트 [WM]뇌새김 성과공유 방으로 바로 발송됩니다. 발송하시겠습니까?\n(CMS 5-4 현황판에도 같이 저장됩니다 · 보내는 사람: ' + by + ' · 하루 한 번)\n\n[목표 보고]\n' + message + '\n\n[CMS 5-4 현황판 저장]\n' + boardLine)) { sayShare('', '보내지 않았습니다'); return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const req = { id, at: Date.now(), distDate: S.distDate, message, board, by };
   await M.fsaccess.writeFile(S.fsRoot, shareDir() + SHARE_REQ, new TextEncoder().encode(JSON.stringify(req)), { overwrite: true });
-  sayShare('', '감시 프로그램에 맡겼어요. 보내는 중…');
+  sayShare('', '감시 프로그램에 맡겼습니다. 보내는 중…');
   $('#btnShare').disabled = true;
   try {
     for (let i = 0; i < 60; i++) { // 최대 3분
@@ -457,12 +457,12 @@ async function onShare() {
       let res = null;
       try { res = JSON.parse(new TextDecoder().decode(await M.fsaccess.readFile(S.fsRoot, shareDir() + SHARE_RES))); } catch (e) { /* 아직 없음 */ }
       if (!res || res.id !== id) continue;
-      if (res.error) { sayShare('bad', '보내지 않았어요: ' + res.error); return; }
+      if (res.error) { sayShare('bad', '보내지 않았습니다: ' + res.error); return; }
       const parts = [res.mm && res.mm.ok ? '메터모스트 올림' : '메터모스트 실패(' + (res.mm && res.mm.error) + ')', res.cms && res.cms.ok ? 'CMS 현황판 저장' : 'CMS 저장 실패(' + (res.cms && res.cms.error) + ')'];
       sayShare(res.mm && res.mm.ok && res.cms && res.cms.ok ? 'ok' : 'bad', parts.join(' · '));
       return;
     }
-    sayShare('warn', '3분 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효해요)');
+    sayShare('warn', '3분 안에 답이 없습니다. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효합니다)');
   } finally { $('#btnShare').disabled = false; }
 }
 UI_INIT.push(() => { try { $('#shareBy').value = localStorage.getItem('wmt.shareBy') || ''; } catch (e) { /* 없으면 빈칸 */ } });
@@ -482,13 +482,13 @@ async function readSendResults() {
 const hmOf = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 async function sendReportNow(what, text) {
   const message = String(text || '').trim();
-  if (!message) { saySend(what, 'bad', '보낼 문구가 없어요'); return; }
+  if (!message) { saySend(what, 'bad', '보낼 문구가 없습니다'); return; }
   if (!S.fsRoot) { saySend(what, 'bad', '공용폴더를 먼저 연결해 주세요'); return; }
-  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { saySend(what, 'bad', '공용폴더에 쓸 권한이 없어요'); return; }
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { saySend(what, 'bad', '공용폴더에 쓸 권한이 없습니다'); return; }
   // 같은 날 같은 문구를 이미 올렸으면 한 번 더 묻는다
   const prev = Object.values(await readSendResults()).find(r => r && r.ok && r.distDate === S.distDate && r.message === message);
-  const again = prev ? '\n\n※ 이 문구는 이미 ' + hmOf(prev.at) + '에 보냈어요. 또 보낼까요?' : '';
-  if (!confirm('메터모스트 [WM]센터 영업 논의 방으로 바로 발송됩니다. 발송하시겠습니까?' + again + '\n\n[' + what + ']\n' + message)) { saySend(what, '', '보내지 않았어요'); return; }
+  const again = prev ? '\n\n※ 이 문구는 이미 ' + hmOf(prev.at) + '에 보냈습니다. 또 보내시겠습니까?' : '';
+  if (!confirm('메터모스트 [WM]센터 영업 논의 방으로 바로 발송됩니다. 발송하시겠습니까?' + again + '\n\n[' + what + ']\n' + message)) { saySend(what, '', '보내지 않았습니다'); return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const by = (($('#shareBy') || {}).value || '').trim();
   const req = { id, at: Date.now(), distDate: S.distDate, what, message, by };
@@ -499,9 +499,9 @@ async function sendReportNow(what, text) {
     const res = (await readSendResults())[id];
     if (!res) continue;
     if (res.ok) saySend(what, 'ok', '✓ ' + hmOf(res.at) + ' 보냄');
-    else saySend(what, 'bad', '보내지 못했어요: ' + res.error);
+    else saySend(what, 'bad', '보내지 못했습니다: ' + res.error);
     return;
   }
-  saySend(what, 'warn', '3분 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효해요)');
+  saySend(what, 'warn', '3분 안에 답이 없습니다. 감시 프로그램이 켜져 있는지 확인해 주세요(요청은 15분까지 유효합니다)');
 }
 function sendReport(what, text) { sendReportNow(what, text).catch(e => { console.error(e); saySend(what, 'bad', '발송 오류: ' + e.message); }); }

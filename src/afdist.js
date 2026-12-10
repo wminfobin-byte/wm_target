@@ -195,12 +195,12 @@ function wmXlAskPassword(fileName,wrong){
     const ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100000;display:flex;align-items:center;justify-content:center';
     ov.innerHTML=`<div style="background:#fff;border-radius:12px;padding:22px 24px;width:min(420px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:14px;color:#1e293b">
-      <div style="font-weight:700;font-size:16px;margin-bottom:6px">암호 걸린 파일이에요</div>
+      <div style="font-weight:700;font-size:16px;margin-bottom:6px">암호 걸린 파일입니다</div>
       <div style="color:#64748b;margin-bottom:12px;word-break:break-all">${String(fileName).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</div>
-      ${wrong?'<div style="color:#dc2626;margin-bottom:8px">비밀번호가 맞지 않아요. 다시 입력하세요.</div>':''}
+      ${wrong?'<div style="color:#dc2626;margin-bottom:8px">비밀번호가 맞지 않습니다. 다시 입력해 주세요.</div>':''}
       <input type="password" autocomplete="off" placeholder="파일 비밀번호" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px">
       <label style="display:flex;gap:6px;align-items:center;margin:10px 0 4px;color:#475569;cursor:pointer"><input type="checkbox" checked> 이 PC에서 기억하기 (다음부터 묻지 않음)</label>
-      <div style="color:#94a3b8;font-size:12px;margin-bottom:14px">파일과 비밀번호는 이 브라우저 밖으로 나가지 않아요.</div>
+      <div style="color:#94a3b8;font-size:12px;margin-bottom:14px">파일과 비밀번호는 이 브라우저 밖으로 나가지 않습니다.</div>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button data-x="0" style="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;cursor:pointer">취소</button><button data-x="1" style="padding:8px 16px;border:0;background:#2563eb;color:#fff;border-radius:8px;cursor:pointer;font-weight:600">풀기</button></div></div>`;
     document.body.appendChild(ov);
     const inp=ov.querySelector('input[type=password]'),ck=ov.querySelector('input[type=checkbox]');
@@ -553,7 +553,7 @@ async function afFindCrdAuto(iso){
   }catch(e){console.warn('톡이즈 신용보류',e);return null;}
 }
 const afIsCrdAuto=x=>!!(x&&String(x.src||'').startsWith('CMS 자동'));
-async function afLoadTodayAuto(){const t=await afFindTodayAuto(afBase());if(t){afToday=t;afSaveState();afRender();afToast&&afToast('CMS 당일 계약을 불러왔어요');}else{afToast&&afToast('아직 오늘 파일이 없어요 (매일 13:58 시작, 보통 14:05 전 저장)');}}
+async function afLoadTodayAuto(){const t=await afFindTodayAuto(afBase());if(t){afToday=t;afSaveState();afRender();afToast&&afToast('CMS 당일 계약을 불러왔습니다');}else{afToast&&afToast('아직 오늘 파일이 없습니다 (매일 13:58 시작, 보통 14:05 전 저장)');}}
 async function afRefreshYest(request){
   if(afBusy)return;
   if(request&&spDirHandle&&!await spVerifyPerm(spDirHandle,true)){afRender();return;}
@@ -607,11 +607,11 @@ async function afRoomFile(f){
     const isName=v=>typeof v==='string'&&/^\s*\(R_/.test(v);
     const cnt={};aoa.forEach(r=>(r||[]).forEach((v,j)=>{if(isName(v))cnt[j]=(cnt[j]||0)+1;}));
     const nc=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
-    if(isNaN(nc))throw new Error('코디 이름 (R_…) 열을 못 찾았어요');
+    if(isNaN(nc))throw new Error('코디 이름 (R_…) 열을 못 찾았습니다');
     const people=aoa.filter(r=>r&&isName(r[nc]));
     let hr=-1,best=0;
     aoa.forEach((r,i)=>{if(!r||r.some(isName))return;const n=r.filter(v=>typeof v==='string'&&/계열|홈페이지|홈피|브검|타임보드|hp_in|japer|esper|frper|중국어/i.test(v)).length;if(n>best){best=n;hr=i;}});
-    if(hr<0)throw new Error('방 이름 머리글 행을 못 찾았어요');
+    if(hr<0)throw new Error('방 이름 머리글 행을 못 찾았습니다');
     const sums={};for(const r of people)r.forEach((v,j)=>{if(typeof v==='number')sums[j]=(sums[j]||0)+v;});
     let tr=-1,tb=-1;
     for(let i=Math.max(0,hr-5);i<hr;i++){const r=aoa[i]||[];let m=0;for(const j in sums)if(sums[j]&&r[j]===sums[j])m++;if(m>tb){tb=m;tr=i;}}
@@ -711,10 +711,10 @@ function afRoomBanner(st,onN){
     return `<div class="af-banner af-run"><div><b>⏳ 차례로 만드는 중 — ${c.at}/${c.of} 묶음</b><div class="af-banner-sub">${c.step==='wait'?'CMS에서 분배완료 기다리는 중':'방 만드는 중'}: ${afEsc((c.titles||[]).join(', '))}</div></div><button class="pv-btn" onclick="afRoomStop()">멈추기</button></div>`;
   }
   if(st.state==='running')return `<div class="af-banner af-run"><b>⏳ 방 만드는 중 ${res.length}/${onN}</b></div>`;
-  if(st.state==='error')return `<div class="af-banner af-bad"><div><b>멈췄어요</b><div class="af-banner-sub">${afEsc(st.error||'')}</div></div></div>`;
+  if(st.state==='error')return `<div class="af-banner af-bad"><div><b>멈췄습니다</b><div class="af-banner-sub">${afEsc(st.error||'')}</div></div></div>`;
   if(st.state==='done'){
     const bad=n(r=>!r.ok&&!r.skip);
-    return `<div class="af-banner ${bad?'af-bad':'af-ok'}"><div><b>${bad?'끝났지만 문제 '+bad+'개':'✓ 끝'}</b><div class="af-banner-sub">저장 ${n(r=>r.saved)} · 확인 ${n(r=>r.ok&&!r.saved)} · 건너뜀 ${n(r=>r.skip)}${bad?' — 아래 표의 빨간 줄을 확인하세요':''}</div></div></div>`;
+    return `<div class="af-banner ${bad?'af-bad':'af-ok'}"><div><b>${bad?'끝났지만 문제 '+bad+'개':'✓ 끝'}</b><div class="af-banner-sub">저장 ${n(r=>r.saved)} · 확인 ${n(r=>r.ok&&!r.saved)} · 건너뜀 ${n(r=>r.skip)}${bad?' — 아래 표의 빨간 줄을 확인해 주세요':''}</div></div></div>`;
   }
   return '';
 }
@@ -722,7 +722,7 @@ function afRenderRooms(st){
   const el=afEl('afRooms');if(!el)return;
   if(!afRoomPlan){
     el.innerHTML=`<div class="tg-h2">CMS 분배방 만들기</div>${afRoomErr?`<div class="af-warn">⚠ ${afEsc(afRoomErr)}</div>`:''}
-      <div class="af-drop"><b>오늘 분배 현황표를 여기에 끌어놓으세요</b><span>열 하나가 방 하나가 돼요. 색칠한 머리글 칸이 회차 제목이에요.</span>${afRoomPick}</div>`;
+      <div class="af-drop"><b>오늘 분배 현황표를 여기에 끌어놓아 주세요</b><span>열 하나가 방 하나가 됩니다. 색칠한 머리글 칸이 회차 제목입니다.</span>${afRoomPick}</div>`;
     return;
   }
   const P=afRoomPlan;
@@ -775,8 +775,8 @@ function afRenderRooms(st){
 }
 async function afBridgeDir(){
   spDirHandle=spDirHandle||await spIdbGetHandle();
-  if(!spDirHandle)throw new Error('공용폴더가 연결돼 있지 않아요 (맨 위 [공용폴더 연결])');
-  if(await spDirHandle.queryPermission({mode:'readwrite'})!=='granted'&&await spDirHandle.requestPermission({mode:'readwrite'})!=='granted')throw new Error('공용폴더 쓰기 허용이 필요해요');
+  if(!spDirHandle)throw new Error('공용폴더가 연결돼 있지 않습니다 (맨 위 [공용폴더 연결])');
+  if(await spDirHandle.queryPermission({mode:'readwrite'})!=='granted'&&await spDirHandle.requestPermission({mode:'readwrite'})!=='granted')throw new Error('공용폴더 쓰기 허용이 필요합니다');
   return spDirHandle.getDirectoryHandle(AF_BRIDGE,{create:true});
 }
 let afTzPoll=0;
@@ -785,13 +785,13 @@ async function afTzRequest(mode){   // 0 확인만, 2 저장 + 순차 분배 실
   const people=TP.elig.filter(p=>p.total>0).map(p=>({name:p.raw||p.bare,n:p.total}));
   if(!people.length)return;
   if(mode===2&&!confirm(`CMS 15-14 톡이즈: ${people.length}명에게 오후 ${people.reduce((x,p)=>x+p.n,0)}건을 더해 코디 관리를 저장하고(나머지 0), 순차 분배를 실행합니다.
-실제로 DB가 나갑니다. 진행할까요?`))return;
+실제로 DB가 나갑니다. 진행하시겠습니까?`))return;
   try{
     const dir=await afBridgeDir();
     const req={date:afTodayISO(),save:mode>0,run:mode===2,by:(typeof authUser!=='undefined'&&authUser&&authUser.id)||'',at:Date.now(),people};
     const w=await (await dir.getFileHandle('cms_tz_request.json',{create:true})).createWritable();await w.write(JSON.stringify(req));await w.close();
-    afToast(mode?'15-14 실행 요청을 보냈어요':'15-14 확인 요청을 보냈어요');
-    const el=afEl('afTzStatus');if(el)el.innerHTML='<span class="tg-src">⏳ 요청 보냄 — 10초 안에 시작해요</span>';
+    afToast(mode?'15-14 실행 요청을 보냈습니다':'15-14 확인 요청을 보냈습니다');
+    const el=afEl('afTzStatus');if(el)el.innerHTML='<span class="tg-src">⏳ 요청 보냄 — 10초 안에 시작합니다</span>';
     clearInterval(afTzPoll);let n=0;
     afTzPoll=setInterval(async()=>{
       if(++n>150){clearInterval(afTzPoll);return;}
@@ -814,14 +814,14 @@ async function afRoomRequest(save,chain){
   const rooms=P.rooms.filter(r=>r.on).map(r=>({title:r.title.trim(),total:r.total,people:r.people,batch:bOrder.indexOf(r.batch)}));
   if(!rooms.length)return;
   const nb=new Set(rooms.map(r=>r.batch)).size;
-  if(chain&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방을 묶음 ${nb}개(방 ${rooms.length}개)로 차례로 만들어요.\n한 묶음을 만들고, 15-2 목록에서 그 방이 모두 「분배완료」가 되면 다음 묶음을 만들어요.\n저장 못 한 방이 있거나 60분 넘게 분배완료가 안 되면 멈춰요. 진행할까요?`))return;
-  if(save&&!chain&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방 ${rooms.length}개를 만들어요 (합계 ${rooms.reduce((a,r)=>a+r.total,0)}건).\n수량이 맞는 방만 저장됩니다. 진행할까요?`))return;
+  if(chain&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방을 묶음 ${nb}개(방 ${rooms.length}개)로 차례로 만듭니다.\n한 묶음을 만들고, 15-2 목록에서 그 방이 모두 「분배완료」가 되면 다음 묶음을 만듭니다.\n저장 못 한 방이 있거나 60분 넘게 분배완료가 안 되면 멈춥니다. 진행하시겠습니까?`))return;
+  if(save&&!chain&&!confirm(`CMS에 ${afFmtD(P.date)} 분배방 ${rooms.length}개를 만듭니다 (합계 ${rooms.reduce((a,r)=>a+r.total,0)}건).\n수량이 맞는 방만 저장됩니다. 진행하시겠습니까?`))return;
   try{
     const dir=await afBridgeDir();
     const req={date:P.date,save:!!save,chain:!!chain,by:(typeof authUser!=='undefined'&&authUser&&authUser.id)||'',at:Date.now(),rooms};
     const w=await (await dir.getFileHandle('cms_rooms_request.json',{create:true})).createWritable();
     await w.write(JSON.stringify(req));await w.close();
-    afToast(save?'방 만들기 요청을 보냈어요 — 10초 안에 시작해요':'확인 요청을 보냈어요');
+    afToast(save?'방 만들기 요청을 보냈습니다 — 10초 안에 시작합니다':'확인 요청을 보냈습니다');
     P.chainAt=chain?req.at:0;
     afRoomWatch(req.at,chain);
   }catch(e){alert('요청 실패: '+e.message);}
@@ -831,12 +831,12 @@ function afRoomChain(i){
   const P=afRoomPlan;if(!P||!P.rooms[i])return;const seg=P.rooms[i].seg;
   const pick=P.rooms.filter((r,j)=>j>=i&&r.seg===seg&&!P.done.has(r.title.trim()));
   const bad=pick.filter(r=>r.sum!==r.total);
-  if(bad.length){alert('사람별 합계가 수량과 다른 방이 있어요: '+bad.map(r=>r.title).join(', ')+'\n현황표를 고치고 다시 올려 주세요.');return;}
+  if(bad.length){alert('사람별 합계가 수량과 다른 방이 있습니다: '+bad.map(r=>r.title).join(', ')+'\n현황표를 고치고 다시 올려 주세요.');return;}
   P.rooms.forEach(r=>r.on=pick.includes(r));afRenderRooms();afRoomRequest(true,true);
 }
 async function afRoomStop(){
   const P=afRoomPlan;if(!P||!P.chainAt)return;
-  try{const dir=await afBridgeDir();const w=await (await dir.getFileHandle('cms_rooms_cancel.json',{create:true})).createWritable();await w.write(JSON.stringify({reqAt:P.chainAt,at:Date.now()}));await w.close();afToast('멈추기 요청을 보냈어요 — 지금 기다리는 묶음 다음은 만들지 않아요');}catch(e){alert('요청 실패: '+e.message);}
+  try{const dir=await afBridgeDir();const w=await (await dir.getFileHandle('cms_rooms_cancel.json',{create:true})).createWritable();await w.write(JSON.stringify({reqAt:P.chainAt,at:Date.now()}));await w.close();afToast('멈추기 요청을 보냈습니다 — 지금 기다리는 묶음 다음은 만들지 않습니다');}catch(e){alert('요청 실패: '+e.message);}
 }
 // 파일을 새로 올리거나 새로고침해도 돌고 있는 작업(특히 차례로 만들기)의 상태 줄과 [멈추기]를 다시 붙인다 (12-03)
 async function afRoomResume(){
@@ -866,16 +866,16 @@ async function afIngest(files){
   for(const f of files){
     let buf,res;
     try{buf=await f.arrayBuffer();res=await afFileAoa(f,buf);buf=res.buf||buf;}
-    catch(e){msgs.push(e.message==='CANCEL'?`${f.name}: 비밀번호 입력을 취소했어요`:e.message==='UNSUPPORTED'?`${f.name}: 이 암호 방식은 풀 수 없어요 — 엑셀에서 암호를 지운 사본을 올려 주세요`:`${f.name}: 읽을 수 없는 파일`);continue;}
+    catch(e){msgs.push(e.message==='CANCEL'?`${f.name}: 비밀번호 입력을 취소했습니다`:e.message==='UNSUPPORTED'?`${f.name}: 이 암호 방식은 풀 수 없습니다 — 엑셀에서 암호를 지운 사본을 올려 주세요`:`${f.name}: 읽을 수 없는 파일`);continue;}
     const p=afParsePerf(res.aoa,f.name);
     if(p){
-      if(!p.date){msgs.push(`${f.name}: 날짜를 못 찾았어요`);continue;}
+      if(!p.date){msgs.push(`${f.name}: 날짜를 못 찾았습니다`);continue;}
       p.src='끌어놓음';
       if(p.date>=afTodayISO()){
         afToday=p;
         if(!afYestAuto&&afYest&&afYest.date>=p.date){afYestAuto=true;afYest=null;}
         msgs.push(`오늘 오전 성과: ${afFmtD(p.date)}`);
-      }else msgs.push(`${f.name}: 어제 계약은 신청자관리(일마감)로 세요 — 지난 15-7 파일은 쓰지 않아요`);
+      }else msgs.push(`${f.name}: 어제 계약은 신청자관리(일마감)로 올려 주세요 — 지난 15-7 파일은 쓰지 않습니다`);
       continue;
     }
     const crd=res.wb&&afParseCrd(res.wb,f.name);
@@ -884,7 +884,7 @@ async function afIngest(files){
     if(inf){afInflow=inf;afTotOv={};msgs.push(`실제 유입 DB: 영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건${inf.other?` · 기타 ${inf.other}건(안 나눔)`:''}`);continue;}
     const ct=res.wb&&afParseCont(res.wb,f.name);
     if(ct){
-      if(!ct.date){msgs.push(`${f.name}: 신청일을 못 찾았어요`);continue;}
+      if(!ct.date){msgs.push(`${f.name}: 신청일을 못 찾았습니다`);continue;}
       ct.src='끌어놓음';
       if(ct.date>=afTodayISO()){
         afToday=ct;
@@ -895,11 +895,11 @@ async function afIngest(files){
     }
     const sh=res.wb&&afParseSheet(res.wb,f.name,buf);
     if(sh){
-      if(!sh.cols.length){msgs.push(`${f.name}: 「오후…」「…(영)」「…(톡)」 열을 못 찾았어요`);continue;}
+      if(!sh.cols.length){msgs.push(`${f.name}: 「오후…」「…(영)」「…(톡)」 열을 못 찾았습니다`);continue;}
       afSheet=sh;afTotOv={};
       msgs.push(`분배 현황표: ${sh.cols.map(c=>c.letter+' '+c.label).join(', ')}`);continue;
     }
-    msgs.push(`${f.name}: 15-7 일일성과·신청자관리·분배 현황표 중 어느 것도 아니에요`);
+    msgs.push(`${f.name}: 15-7 일일성과·신청자관리·분배 현황표 중 어느 것도 아닙니다`);
   }
   afSaveState();
   afToast(msgs.join('\n'));
@@ -918,9 +918,9 @@ async function afLoadDesk(){
   const root=(typeof S!=='undefined'&&S&&S.fsRoot)||null;
   if(!root){afDeskMsg='공용폴더를 먼저 연결해 주세요(맨 위 [공용폴더 연결])';afRender();return;}
   const dir=U.DIST_DIR+'/_자동백업/';
-  afDeskBusy=true;afDeskMsg='감시 프로그램에 맡겼어요. 15-1 목록과 바탕화면 현황표를 가져오는 중…';afRender();
+  afDeskBusy=true;afDeskMsg='감시 프로그램에 맡겼습니다. 15-1 목록과 바탕화면 현황표를 가져오는 중…';afRender();
   try{
-    if(!(await M.fsaccess.ensureWritable(root))){afDeskMsg='공용폴더에 쓸 권한이 없어요';return;}
+    if(!(await M.fsaccess.ensureWritable(root))){afDeskMsg='공용폴더에 쓸 권한이 없습니다';return;}
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     await M.fsaccess.writeFile(root,dir+'유입DB_요청.json',new TextEncoder().encode(JSON.stringify({id,at:Date.now(),date:afTodayISO()})),{overwrite:true});
     let res=null;
@@ -928,22 +928,22 @@ async function afLoadDesk(){
       await new Promise(r=>setTimeout(r,1500));
       try{const o=JSON.parse(new TextDecoder().decode(await M.fsaccess.readFile(root,dir+'유입DB_결과.json')));if(o&&o.id===id)res=o;}catch(e){}
     }
-    if(!res){afDeskMsg='90초 안에 답이 없어요. 감시 프로그램이 켜져 있는지 확인해 주세요';return;}
+    if(!res){afDeskMsg='90초 안에 답이 없습니다. 감시 프로그램이 켜져 있는지 확인해 주세요';return;}
     const msgs=[],hm=new Date(res.at).toTimeString().slice(0,5);
     if(res.inflow&&res.inflow.aoa){
       const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(res.inflow.aoa),'15-1');
       const c=res.inflow.counts||{};
       const inf=afParseInflow(wb,'CMS 15-1 '+hm+' (뇌새김 '+(c['뇌새김']||0)+'·톡이즈 '+(c['톡이즈']||0)+'줄)');
       if(inf){afInflow=inf;afTotOv={};afSaveState();msgs.push(`실제 유입 DB: 영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건${inf.other?` · 기타 ${inf.other}건(안 나눔)`:''}`);}
-      else msgs.push('15-1 목록을 읽지 못했어요');
+      else msgs.push('15-1 목록을 읽지 못했습니다');
     }
     if(res.sheet){
       const buf=await M.fsaccess.readFile(root,dir+res.sheet.file);
       await afIngest([new File([buf],res.sheet.name)]);
-      msgs.push('현황표: '+res.sheet.name+(res.sheet.today?'':' ⚠️ 오늘 날짜 파일이 아니에요'));
+      msgs.push('현황표: '+res.sheet.name+(res.sheet.today?'':' ⚠️ 오늘 날짜 파일이 아닙니다'));
     }
     msgs.push(...(res.errors||[]).map(e=>'⚠️ '+e));
-    afDeskMsg='✓ '+hm+' 불러옴 — '+msgs.join(' / ')+' (엑셀에서 저장하지 않은 고침은 안 들어가요)';
+    afDeskMsg='✓ '+hm+' 불러옴 — '+msgs.join(' / ')+' (엑셀에서 저장하지 않은 고침은 안 들어갑니다)';
   }catch(e){afDeskMsg='불러오기 오류: '+e.message;}
   finally{afDeskBusy=false;afRender();}
 }
@@ -1098,37 +1098,37 @@ function afRender(){afRenderSrc();afRenderResult();afRenderEx();}
 function afRenderSrc(){
   const el=afEl('afSrc');if(!el)return;
   const base=afBase();
-  const yMsg={nohandle:'공용폴더가 연결돼 있지 않아요. 맨 위 <b>[공용폴더 연결]</b>로 Y: 드라이브의 700_영업관리실 폴더를 연결하거나, 어제 파일을 여기에 끌어놓으세요.',perm:'공용폴더 접근 허용이 필요해요.',nodir:'공용폴더에서 「1-5 신청자관리(일마감)」 폴더를 못 찾았어요.',nofile:`「1-5 신청자관리(일마감)」에 ${afFmtD(base)} 이전 영업일 파일이 없어요.`}[afFolderMsg]||'';
+  const yMsg={nohandle:'공용폴더가 연결돼 있지 않습니다. 맨 위 <b>[공용폴더 연결]</b>로 Y: 드라이브의 700_영업관리실 폴더를 연결하거나, 어제 파일을 여기에 끌어놓아 주세요.',perm:'공용폴더 접근 허용이 필요합니다.',nodir:'공용폴더에서 「1-5 신청자관리(일마감)」 폴더를 못 찾았습니다.',nofile:`「1-5 신청자관리(일마감)」에 ${afFmtD(base)} 이전 영업일 파일이 없습니다.`}[afFolderMsg]||'';
   const box=(ttl,p,extra,empty)=>`<div class="af-src${p?'':' af-src-empty'}"><div class="af-src-t">${ttl}</div>${p?`<div class="af-src-d">${afFmtD(p.date)}</div><div class="af-src-f">${p.src} · ${afEsc(p.fileName||'')}</div>${p.kind==='cont'?`<div class="af-src-f">계약 ${(p.nAll-p.nIn).toLocaleString()}건 · IN ${p.nIn}건 제외</div>`:''}`:`<div class="af-src-f">${empty}</div>`}${extra||''}</div>`;
   const yExtra=afBusy?'<div class="af-src-f">⏳ 공용폴더 확인 중…</div>':
     (!afYestAuto?`<button class="pv-btn tg-mini" onclick="afUseAutoYest()">공용폴더 파일로 되돌리기</button>`:
      (afFolderMsg==='perm'?`<button class="pv-btn pv-dark tg-mini" onclick="afRefreshYest(true)">공용폴더 허용</button>`:
       `<button class="pv-btn tg-mini" onclick="afRefreshYest(true)">다시 찾기</button>`));
   const sh=afSheet,inf=afInflow;
-  const infBox=`<div class="af-src${inf?'':' af-src-empty'}"><div class="af-src-t">실제 유입 DB (나눌 수량)</div>${inf?`<div class="af-src-d" style="font-size:15px">영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건</div><div class="af-src-f">${afEsc(inf.fileName)} · 유입 ${afEsc(inf.from.slice(5))} ~ ${afEsc(inf.to.slice(11))}${inf.other?` · 기타 ${inf.other}건 제외`:''}</div><button class="pv-btn tg-mini" onclick="afClearInflow()">지우기</button> ${afDeskBtn()}`:'<div class="af-src-f"><b>[불러오기]를 누르거나 DB수 파일을 끌어놓으세요</b><br>CMS 15-1 뇌새김+톡이즈 목록의 제품(코드)타입 뇌새김 → 영어, 톡이즈 → 톡이즈 건수를 「오후」 열 수량으로 써요. 없으면 현황표에 써놓은 값 합계</div>'+afDeskBtn()}</div>`;
+  const infBox=`<div class="af-src${inf?'':' af-src-empty'}"><div class="af-src-t">실제 유입 DB (나눌 수량)</div>${inf?`<div class="af-src-d" style="font-size:15px">영어 ${inf.eng}건 · 톡이즈 ${inf.tz}건</div><div class="af-src-f">${afEsc(inf.fileName)} · 유입 ${afEsc(inf.from.slice(5))} ~ ${afEsc(inf.to.slice(11))}${inf.other?` · 기타 ${inf.other}건 제외`:''}</div><button class="pv-btn tg-mini" onclick="afClearInflow()">지우기</button> ${afDeskBtn()}`:'<div class="af-src-f"><b>[불러오기]를 누르거나 DB수 파일을 끌어놓아 주세요</b><br>CMS 15-1 뇌새김+톡이즈 목록의 제품(코드)타입 뇌새김 → 영어, 톡이즈 → 톡이즈 건수를 「오후」 열 수량으로 씁니다. 없으면 현황표에 써놓은 값 합계</div>'+afDeskBtn()}</div>`;
   const cy=afCrdY,ct=afCrdT,crdUp=!!((cy&&cy.src==='올림')||(ct&&ct.src==='올림'));
   const crdBox=`<div class="af-src${cy||ct?'':' af-src-empty'}"><div class="af-src-t">톡이즈 신용정보 보류 (1-2)</div>
     <div class="af-src-d" style="font-size:15px">어제 ${cy?cy.n+'건':'-'} · 오늘 ${ct?ct.n+'건':'-'}</div>
-    <div class="af-src-f">${[cy,ct].filter(Boolean).map(x=>`${x.src==='올림'?'올림':afIsCrdAuto(x)?afEsc(x.src):'공용폴더'} · ${afEsc(x.fileName||'')}`).filter((v,i,a)=>a.indexOf(v)===i).join('<br>')||'1-2 고객관리 파일을 올리세요 (고객상태 「신용정보 보류」만 셈)'}</div>
+    <div class="af-src-f">${[cy,ct].filter(Boolean).map(x=>`${x.src==='올림'?'올림':afIsCrdAuto(x)?afEsc(x.src):'공용폴더'} · ${afEsc(x.fileName||'')}`).filter((v,i,a)=>a.indexOf(v)===i).join('<br>')||'1-2 고객관리 파일을 올려 주세요 (고객상태 「신용정보 보류」만 셈)'}</div>
     <label class="pv-btn pv-dark tg-mini" style="cursor:pointer">파일 올리기<input type="file" accept=".xlsx,.xls" multiple hidden onchange="afIngest([...this.files]);this.value=''"></label>${crdUp?` <button class="pv-btn tg-mini" onclick="afClearCrd()">지우기</button>`:''}</div>`;
   el.innerHTML=box('어제 계약 (×1점)',afYest,yExtra,yMsg||'파일 없음')+
-    box('오늘 오전 일계약 (×2점)',afToday,(afToday?`<button class="pv-btn tg-mini" onclick="afClearToday()">지우기</button> `:'')+`<button class="pv-btn tg-mini" onclick="afLoadTodayAuto()">CMS 파일 불러오기</button>`,'<b>오늘 신청자관리(일마감) 파일을 끌어놓으세요</b><br>분배일 = 오늘인 계약만 2점 (IN·재콜 제외)')+
-    `<div class="af-src${sh?'':' af-src-empty'}"><div class="af-src-t">DB 분배 현황표</div>${sh?`<div class="af-src-d" style="font-size:15px">${afEsc(sh.fileName)}</div><div class="af-src-f">${afEsc(sh.sheetName)} 시트 · 대상 열 ${sh.cols.map(c=>`<b>${c.letter}</b> ${afEsc(c.label)}`).join(', ')}</div><button class="pv-btn tg-mini" onclick="afClearSheet()">지우기</button> ${afDeskBtn()}`:'<div class="af-src-f"><b>[불러오기]를 누르거나 현황표 엑셀을 끌어놓으세요</b><br>바탕화면의 오늘 DB 분배 현황표를 가져와요. 「오후…」「…(영)」「…(톡)」 열만 다시 나눠요</div>'+afDeskBtn()}</div>`+infBox+crdBox+
-    (afDeskMsg?`<div class="af-src-f" style="grid-column:1/-1;margin-top:-4px;color:${/⚠️|오류|없어요|못/.test(afDeskMsg)?'#c0392b':'#1e7e45'}">${afEsc(afDeskMsg)}</div>`:'');
+    box('오늘 오전 일계약 (×2점)',afToday,(afToday?`<button class="pv-btn tg-mini" onclick="afClearToday()">지우기</button> `:'')+`<button class="pv-btn tg-mini" onclick="afLoadTodayAuto()">CMS 파일 불러오기</button>`,'<b>오늘 신청자관리(일마감) 파일을 끌어놓아 주세요</b><br>분배일 = 오늘인 계약만 2점 (IN·재콜 제외)')+
+    `<div class="af-src${sh?'':' af-src-empty'}"><div class="af-src-t">DB 분배 현황표</div>${sh?`<div class="af-src-d" style="font-size:15px">${afEsc(sh.fileName)}</div><div class="af-src-f">${afEsc(sh.sheetName)} 시트 · 대상 열 ${sh.cols.map(c=>`<b>${c.letter}</b> ${afEsc(c.label)}`).join(', ')}</div><button class="pv-btn tg-mini" onclick="afClearSheet()">지우기</button> ${afDeskBtn()}`:'<div class="af-src-f"><b>[불러오기]를 누르거나 현황표 엑셀을 끌어놓아 주세요</b><br>바탕화면의 오늘 DB 분배 현황표를 가져옵니다. 「오후…」「…(영)」「…(톡)」 열만 다시 나눕니다</div>'+afDeskBtn()}</div>`+infBox+crdBox+
+    (afDeskMsg?`<div class="af-src-f" style="grid-column:1/-1;margin-top:-4px;color:${/⚠️|오류|없어요|없습니다|못/.test(afDeskMsg)?'#c0392b':'#1e7e45'}">${afEsc(afDeskMsg)}</div>`:'');
   const w=[];
-  if(afToday&&afToday.date!==afTodayISO())w.push(`오늘 오전 파일 날짜가 오늘이 아니에요 (${afFmtD(afToday.date)})`);
-  if(!afToday)w.push('오늘 오전 파일이 아직 없어서 어제 계약만으로 계산하고 있어요');
-  {const d=afInflow&&String(afInflow.to||afInflow.from||'').slice(0,10);if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<afTodayISO())w.push(`실제 유입 DB 파일이 오늘 것이 아니에요 (${afFmtD(d)}) — 지우거나 오늘 DB수 파일을 올려 주세요`);}   // 지난 파일이 남아 있으면 모르고 쓰게 됨(12-07)
-  if(afToday&&afYest&&afYest.date>=afToday.date)w.push('어제 파일 날짜가 오늘 파일보다 늦거나 같아요');
-  if(afYest&&afIsOff(afYest.date))w.push(`어제 파일(${afFmtD(afYest.date)})이 주말·공휴일이에요`);
+  if(afToday&&afToday.date!==afTodayISO())w.push(`오늘 오전 파일 날짜가 오늘이 아닙니다 (${afFmtD(afToday.date)})`);
+  if(!afToday)w.push('오늘 오전 파일이 아직 없어서 어제 계약만으로 계산하고 있습니다');
+  {const d=afInflow&&String(afInflow.to||afInflow.from||'').slice(0,10);if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<afTodayISO())w.push(`실제 유입 DB 파일이 오늘 것이 아닙니다 (${afFmtD(d)}) — 지우거나 오늘 DB수 파일을 올려 주세요`);}   // 지난 파일이 남아 있으면 모르고 쓰게 됨(12-07)
+  if(afToday&&afYest&&afYest.date>=afToday.date)w.push('어제 파일 날짜가 오늘 파일보다 늦거나 같습니다');
+  if(afYest&&afIsOff(afYest.date))w.push(`어제 파일(${afFmtD(afYest.date)})이 주말·공휴일입니다`);
   const warn=afEl('afWarn');warn.innerHTML=w.map(x=>`<div>⚠ ${x}</div>`).join('');warn.classList.toggle('hidden',!w.length);
 }
 function afRenderResult(){
   const el=afEl('afResult');if(!el)return;
   const btns=['afSheetBtn','afExcelBtn','afCopyBtn'];
   const dis=v=>btns.forEach(id=>{const b=afEl(id);if(b)b.disabled=v;});
-  if(!afSheet){el.innerHTML='<div class="tg-none">DB 분배 현황표를 끌어놓으면 대상자별 수량이 나와요.</div>';dis(true);return;}
-  if(!afYest&&!afToday){el.innerHTML='<div class="tg-none">어제·오늘 성과 파일이 있어야 계산할 수 있어요.</div>';dis(true);return;}
+  if(!afSheet){el.innerHTML='<div class="tg-none">DB 분배 현황표를 끌어놓으면 대상자별 수량이 나옵니다.</div>';dis(true);return;}
+  if(!afYest&&!afToday){el.innerHTML='<div class="tg-none">어제·오늘 성과 파일이 있어야 계산할 수 있습니다.</div>';dis(true);return;}
   const a=afAllocate();
   let h='';
   for(const pk in a.pools){
@@ -1138,7 +1138,7 @@ function afRenderResult(){
     h+=`<div class="af-tots">${P.cols.map((c,i)=>{const k=c.c+'|'+pk;const ov=k in afTotOv;return `<label class="af-tot"><span>${c.letter} ${afEsc(c.label)}</span><input class="pv-input tg-in" type="number" min="0" style="width:80px;text-align:right${ov?';border-color:#4361ee':''}" value="${P.colTot[i]}" onchange="afSetTot('${k}',this.value)"> 건${!ov&&i===P.infCol?' <span class="tg-src">← 실제 유입 DB</span>':''}${ov?` <button class="pv-btn tg-x" title="현황표 합계로" onclick="afSetTot('${k}','')">↺</button>`:''}</label>`;}).join('')}</div>`;
     if(pk==='tz'){
       const hs=afHol?Object.keys(afHol.names):[];
-      h+=`<div class="tg-help">톡이즈 점수 = 어제(직전 영업일) 계약 + 오늘 오전 계약(신규·이전 DB 모두, IN 포함) + 1-2 고객관리 「신용정보 보류」, 합계 1건 이상이면 건수 비례. 신용정보 보류: 어제 ${afCrdY?afCrdY.n+'건':'<b>파일 없음</b>'} · 오늘 ${afCrdT?afCrdT.n+'건':'<b>파일 없음 — 오늘 1-2 고객관리를 끌어놓으세요</b>'}${afHol&&afHol.days.length?` · 휴일(${afHol.days.map(d=>d.slice(5)).join(', ')}) 근무 ${hs.length}명은 최소 1건으로 대상 포함`:''} · 신입(근태보고 입사일부터 1개월)은 계약이 있으면 1/n, 없어도 1/n의 50%${afHire?'':' <b>— 근태보고 입사일을 못 읽었어요</b>'}</div>`;
+      h+=`<div class="tg-help">톡이즈 점수 = 어제(직전 영업일) 계약 + 오늘 오전 계약(신규·이전 DB 모두, IN 포함) + 1-2 고객관리 「신용정보 보류」, 합계 1건 이상이면 건수 비례. 신용정보 보류: 어제 ${afCrdY?afCrdY.n+'건':'<b>파일 없음</b>'} · 오늘 ${afCrdT?afCrdT.n+'건':'<b>파일 없음 — 오늘 1-2 고객관리를 끌어놓아 주세요</b>'}${afHol&&afHol.days.length?` · 휴일(${afHol.days.map(d=>d.slice(5)).join(', ')}) 근무 ${hs.length}명은 최소 1건으로 대상 포함`:''} · 신입(근태보고 입사일부터 1개월)은 계약이 있으면 1/n, 없어도 1/n의 50%${afHire?'':' <b>— 근태보고 입사일을 못 읽었습니다</b>'}</div>`;
     }
     if(P.roleMode){
       const R=afRoles(),O=afOpts(),Q=P.parts,wi=afInflow.w,inp=(k,v,w)=>`<input class="pv-input tg-in" style="width:${w||60}px" value="${afEsc(v)}" onchange="afSetRole('${k}',this.value)">`;
@@ -1149,15 +1149,15 @@ function afRenderResult(){
       h+=`<div class="af-sum">W <b>${Q.W}명 · ${Q.wTot}건</b> <span class="tg-src">(대상 ${Q.wWant}건: 홈페이지 ${wi.hp} · 브랜드검색 ${wi.brand} · 타임보드 더위크 ${wi.tbwk} · ML0~2 나머지, 하루 ${Q.wCap}개까지)</span>
         · H <b>${Q.H}명 · ${Q.hTot}건</b> <span class="tg-src">(5계열 ${Q.low5}건 중)</span>
         · N <b>${Q.N0+Q.N2}명 · ${Q.bTot+Q.nTot}건</b> <span class="tg-src">(0점 ${Q.N0}명 ${Q.bTot} + 2점 이상 ${Q.N2}명 ${Q.nTot}${Q.b?' — 모두 기본 '+Q.b+'개씩 포함':''} · ${P.S}점)</span></div>`;
-      if(Q.W&&Q.wTot<Q.wWant)h+=`<div class="tg-help">W그룹은 오전 포함 하루 ${Q.wCap}개${Q.isMon?'(월요일)':''}까지라 W 몫 ${Q.wWant}건 중 ${Q.wWant-Q.wTot}건을 N그룹으로 돌렸어요.</div>`;
-      if(!Q.W&&Q.wWant)h+=`<div class="af-warn">⚠ W그룹 인원이 없어 W 몫 ${Q.wWant}건을 N그룹 점수 분배로 돌렸어요.</div>`;
-      if(Q.hLack>0)h+=`<div class="af-warn">⚠ ML5계열이 모자라 H그룹에 ${Q.hLack}건을 덜 줬어요.</div>`;
-      if(Q.left>0)h+=`<div class="af-warn">⚠ 2점 이상인 N그룹이 없어 ${Q.left}건이 나눠지지 않아요.</div>`;
-      if(P.catMode)h+=`<div class="tg-help">현황표 항목 열(${P.cats.map(x=>x.letter+' '+afEsc(x.label)).join(', ')})에 항목별로 나눠 쓰고, 영어 대상자의 「${afEsc(P.cols[0].label)}」은 비워요. W = 홈페이지 → 브랜드검색 → 타임보드 더위크 → ML0 → ML1 → ML2 순으로 하루 상한까지, H = ML5계열, N = 남은 DB를 모두 섞어 무작위(같은 날·같은 파일이면 같은 결과).</div>`;
-      if(Q.miss)h+=`<div class="af-warn">⚠ 항목 수량이 모자라 ${Q.miss}건을 항목 열에 못 썼어요.</div>`;
+      if(Q.W&&Q.wTot<Q.wWant)h+=`<div class="tg-help">W그룹은 오전 포함 하루 ${Q.wCap}개${Q.isMon?'(월요일)':''}까지라 W 몫 ${Q.wWant}건 중 ${Q.wWant-Q.wTot}건을 N그룹으로 돌렸습니다.</div>`;
+      if(!Q.W&&Q.wWant)h+=`<div class="af-warn">⚠ W그룹 인원이 없어 W 몫 ${Q.wWant}건을 N그룹 점수 분배로 돌렸습니다.</div>`;
+      if(Q.hLack>0)h+=`<div class="af-warn">⚠ ML5계열이 모자라 H그룹에 ${Q.hLack}건을 덜 주었습니다.</div>`;
+      if(Q.left>0)h+=`<div class="af-warn">⚠ 2점 이상인 N그룹이 없어 ${Q.left}건이 나눠지지 않습니다.</div>`;
+      if(P.catMode)h+=`<div class="tg-help">현황표 항목 열(${P.cats.map(x=>x.letter+' '+afEsc(x.label)).join(', ')})에 항목별로 나눠 쓰고, 영어 대상자의 「${afEsc(P.cols[0].label)}」은 비웁니다. W = 홈페이지 → 브랜드검색 → 타임보드 더위크 → ML0 → ML1 → ML2 순으로 하루 상한까지, H = ML5계열, N = 남은 DB를 모두 섞어 무작위(같은 날·같은 파일이면 같은 결과).</div>`;
+      if(Q.miss)h+=`<div class="af-warn">⚠ 항목 수량이 모자라 ${Q.miss}건을 항목 열에 못 썼습니다.</div>`;
     }else
     h+=`<div class="af-sum">대상 <b>${P.elig.length}명</b> · 총 <b>${P.S}점</b> · 나눌 수량 <b>${P.total.toLocaleString()}건</b>${P.S&&P.total?` · 1점당 <b>${(P.total/P.S).toFixed(2)}건</b>`:''}</div>`;
-    if(P.total&&!P.elig.length)h+=`<div class="af-warn">⚠ 2점 이상인 사람이 없어 ${P.total}건이 나눠지지 않아요.</div>`;
+    if(P.total&&!P.elig.length)h+=`<div class="af-warn">⚠ 2점 이상인 사람이 없어 ${P.total}건이 나눠지지 않습니다.</div>`;
     const list=P.elig.concat(P.rest);
     if(list.length){
       h+=`<div class="tg-scroll"><table class="tg-tbl af-tbl"><tr><th>코디명</th><th>센터</th><th>그룹</th><th>어제 계약</th><th>${pk==='tz'?'오늘 오전<br>계약':'오늘 오전<br>일계약'}</th><th>점수</th>${P.cols.map(c=>`<th>${c.letter} ${afEsc(c.label)}<br><span class="tg-src">써놓은 값 → 변경</span></th>`).join('')}${multi?'<th>합계</th>':''}</tr>`;
@@ -1196,7 +1196,7 @@ async function afDownloadSheet(){
   const rels=await zip.file('xl/_rels/workbook.xml.rels').async('string');
   const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const sm=wbx.match(new RegExp('<sheet[^>]*name="'+esc(afSheet.sheetName.replace(/&/g,'&amp;'))+'"[^>]*r:id="([^"]+)"'))||wbx.match(new RegExp('<sheet[^>]*r:id="([^"]+)"[^>]*name="'+esc(afSheet.sheetName)+'"'));
-  if(!sm){alert('현황표 시트를 찾지 못했어요');return;}
+  if(!sm){alert('현황표 시트를 찾지 못했습니다');return;}
   const tm=rels.match(new RegExp('<Relationship[^>]*Id="'+esc(sm[1])+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('<Relationship[^>]*Target="([^"]+)"[^>]*Id="'+esc(sm[1])+'"'));
   const path=('xl/'+tm[1].replace(/^\/?xl\//,'')).replace(/\/\.\//g,'/');
   let xml=await zip.file(path).async('string');
@@ -1210,7 +1210,7 @@ async function afDownloadSheet(){
   const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const nm=afSheet.fileName.replace(/\.xlsx?$/i,'')+'_오후분배.xlsx';
   const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=nm;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),3000);
-  afToast(`${n}칸을 고쳐 내려받았어요`);
+  afToast(`${n}칸을 고쳐 내려받았습니다`);
 }
 // 시트 XML에서 한 칸을 숫자로 바꾼다(스타일 유지·수식 제거). 칸이 없으면 행 안 열 순서에 맞게 넣는다
 function afSetCell(xml,ref,row,val){
@@ -1237,7 +1237,7 @@ function afOutRows(){
 }
 async function afCopy(){
   const {head,rows}=afOutRows();
-  try{await navigator.clipboard.writeText([head,...rows].map(r=>r.join('\t')).join('\n'));afToast('복사했어요 — 엑셀에 붙여넣으세요');}catch(e){alert('복사 실패: '+e.message);}
+  try{await navigator.clipboard.writeText([head,...rows].map(r=>r.join('\t')).join('\n'));afToast('복사했습니다 — 엑셀에 붙여넣어 주세요');}catch(e){alert('복사 실패: '+e.message);}
 }
 async function afDownloadExcel(){
   const {head,rows}=afOutRows();if(!rows.length)return;

@@ -27,7 +27,7 @@ async function savePost() {
   postDraft.savedAt = Date.now();
   await M.store.put('posts', postDraft);
   S.posts = S.posts.filter(p => p.id !== postDraft.id).concat([postDraft]);
-  toast('온마 광고비 글을 저장했어요');
+  toast('온마 광고비 글을 저장했습니다');
   $('#postText').value = ''; postDraft = null; $('#postPreview').innerHTML = '';
   renderPost();
 }
@@ -37,7 +37,7 @@ function renderPost() {
   $('#postUsing').innerHTML = eff
     ? '<div class="msg ok">' + esc(S.distDate) + ' 분배에 쓰는 글: 온마 광고비 ' + esc(eff.start) + (eff.end !== eff.start ? ' ~ ' + esc(eff.end) : '') +
       (S.chosenPostId ? ' (직접 고름) <button class="ghost small" id="btnPostAuto">자동으로 되돌리기</button>' : ' (자동)') + '</div>'
-    : '<div class="msg warn">' + esc(S.distDate) + ' 분배에 쓸 글이 없어요. 이틀 전까지 끝난 글이 필요합니다. 누적 단가 없이 일괄 단가로 계산합니다.</div>';
+    : '<div class="msg warn">' + esc(S.distDate) + ' 분배에 쓸 글이 없습니다. 이틀 전까지 끝난 글이 필요합니다. 누적 단가 없이 일괄 단가로 계산합니다.</div>';
   const list = S.posts.slice().sort((a, b) => (a.end < b.end ? 1 : a.end > b.end ? -1 : (b.savedAt || 0) - (a.savedAt || 0)));
   const rows = list.map(p => {
     const isEff = eff && p.id === eff.id;
@@ -48,7 +48,7 @@ function renderPost() {
       '<td><button class="ghost small" data-puse="' + esc(p.id) + '">이 글 쓰기</button> <button class="ghost small" data-pview="' + esc(p.id) + '">보기</button> ' +
       '<button class="danger small" data-pdel="' + esc(p.id) + '">삭제</button></td></tr>';
   });
-  $('#postHistory').innerHTML = list.length ? table(['광고 기간', '올린·저장 시각', '출처', { t: '누적 단가 수', cls: 'n' }, '', ''], rows) : '<p class="help">저장한 글이 없어요.</p>';
+  $('#postHistory').innerHTML = list.length ? table(['광고 기간', '올린·저장 시각', '출처', { t: '누적 단가 수', cls: 'n' }, '', ''], rows) : '<p class="help">저장한 글이 없습니다.</p>';
   const auto = $('#btnPostAuto'); if (auto) auto.onclick = () => { S.chosenPostId = null; renderPost(); };
 }
 RENDER.post = renderPost;
@@ -59,7 +59,7 @@ UI_INIT.push(() => {
     const d = ev.target.dataset || {};
     if (d.puse) { S.chosenPostId = d.puse; renderPost(); toast('이 글의 누적 단가를 씁니다'); }
     if (d.pview) { const p = S.posts.find(x => x.id === d.pview); if (p) { $('#postText').value = p.text; previewPost(); window.scrollTo(0, 0); } }
-    if (d.pdel && confirm('이 글을 지울까요?')) {
+    if (d.pdel && confirm('이 글을 지우시겠습니까?')) {
       await M.store.del('posts', d.pdel); S.posts = S.posts.filter(p => p.id !== d.pdel);
       if (S.chosenPostId === d.pdel) S.chosenPostId = null; renderPost();
     }
@@ -87,7 +87,7 @@ async function onBooking(buf) {
   await saveSlots(M.booking.mergeSlots(fileSlots, manual));
   for (const [ym, rc] of Object.entries(res.rateCards)) { S.rateCards[ym] = rc; await M.store.put('rateCards', { ym, weekday: rc.weekday, weekend: rc.weekend }); }
   S.bookingWarnings = res.warnings;
-  toast('슬롯 ' + res.slots.length + '개를 읽었어요');
+  toast('슬롯 ' + res.slots.length + '개를 읽었습니다');
 }
 function rawSlotCounts() { return U.countRawBySlot(S.rawAll.filter(r => S.selectedRounds.has(r.round))); }
 
@@ -103,7 +103,7 @@ function renderBooking() {
       '<div class="card"><div class="k">' + (S.showAllSlots ? '전체 기간' : '이번 달과 지난달') + '</div><div class="v">' + view.length.toLocaleString() + '</div></div>' +
       '<div class="card"><div class="k">확인 필요 (남은 것)</div><div class="v">' + checks.length + ' (' + open.length + ')</div></div>' +
       '<div class="card"><div class="k">정가표</div><div class="v">' + months.length + '개월</div></div></div>'
-    : '<div class="msg warn">부킹 파일을 올려 주세요. 슬롯과 정가표는 저장되어 다음에도 남아요.</div>';
+    : '<div class="msg warn">부킹 파일을 올려 주세요. 슬롯과 정가표는 저장되어 다음에도 남습니다.</div>';
   const w = S.bookingWarnings.filter(x => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(x); return S.showAllSlots || !m || U.inCurPrevMonth(m[1], S.distDate); });
   $('#bookingWarnings').innerHTML = w.length ? '<details><summary>파일 읽기 경고 ' + w.length + '건 (펼치기)</summary><ul>' + w.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' : '';
 
@@ -138,7 +138,7 @@ function manualInput() {
 }
 function renderManualPreview() {
   const inp = manualInput();
-  if (!inp.date) { $('#mPreview').textContent = '날짜를 고르면 정가표에서 정가를 불러와요.'; return; }
+  if (!inp.date) { $('#mPreview').textContent = '날짜를 고르면 정가표에서 정가를 불러옵니다.'; return; }
   const s = M.booking.makeManualSlot(inp, S.rateCards, cfg());
   const wk = M.booking.isWeekend(inp.date, cfg().holidays) || inp.holiday;
   const listTxt = '정가 ' + won(s.listPrice) + (wk ? '(주말)' : '(평일)');
@@ -157,7 +157,7 @@ async function addManual() {
   const manual = S.slots.filter(x => x.source === 'manual' && slotKey(x) !== slotKey(s)).concat([s]);
   const file = S.slots.filter(x => x.source !== 'manual');
   await saveSlots(M.booking.mergeSlots(file, manual));
-  toast('수기 부킹을 추가했어요');
+  toast('수기 부킹을 추가했습니다');
   $('#mAmount').value = ''; $('#mPct').value = ''; $('#mList').value = '';
   renderBooking();
 }
@@ -202,7 +202,7 @@ function renderAllocInto(el, onlyIds) {
   for (const id of Object.keys(counts)) if (id.split('|')[0] < S.distDate) ids.add(id);
   const carried = S.prevDay && S.prevDay.carried ? new Set(S.prevDay.carried) : null;
   const list = [...ids].filter(id => !onlyIds || onlyIds.includes(id)).sort((a, b) => { const [da, ha, ka] = a.split('|'), [db, hb, kb] = b.split('|'); return (da < db ? -1 : da > db ? 1 : 0) || (+ha - +hb) || (ka < kb ? -1 : 1); });
-  if (!list.length) { el.innerHTML = '<p class="help">' + esc(S.distDate) + ' 슬롯이 없어요.</p>'; return; }
+  if (!list.length) { el.innerHTML = '<p class="help">' + esc(S.distDate) + ' 슬롯이 없습니다.</p>'; return; }
   const bad = U.shareProblems(S.allocs.filter(a => list.includes(a.slotId)));
   const rows = [];
   for (const id of list) {
@@ -230,7 +230,7 @@ function renderAllocInto(el, onlyIds) {
     });
   }
   const badIds = Object.keys(bad);
-  el.innerHTML = (badIds.length ? '<div class="msg warn">한 슬롯의 상품 비중 합이 100%가 아니에요(빈칸은 100%): ' +
+  el.innerHTML = (badIds.length ? '<div class="msg warn">한 슬롯의 상품 비중 합이 100%가 아닙니다(빈칸은 100%): ' +
       badIds.map(id => esc(id.replace(/\|/g, ' ')) + ' ' + bad[id] + '%').join(', ') + '</div>' : '') +
     table(['슬롯', { t: '광고비', cls: 'n' }, '상품', '비중', '유입 DB', { t: 'RAW 분배 수', cls: 'n' }, { t: '목표 단가', cls: 'n' }, { t: '실제 단가', cls: 'n' }, ''], rows);
 }
@@ -283,15 +283,15 @@ UI_INIT.push(() => {
   $('#btnConfirmMonth').onclick = async () => {
     const ym = S.distDate.slice(0, 7);
     const ids = S.slots.filter(s => s.check && !s.confirmed && s.date.slice(0, 7) === ym).map(slotKey);
-    if (!ids.length) { toast(ym + ' 확인 필요 슬롯이 없어요'); return; }
-    if (!confirm(ym + ' 확인 필요 슬롯 ' + ids.length + '개를 모두 확인 처리할까요?')) return;
+    if (!ids.length) { toast(ym + ' 확인 필요 슬롯이 없습니다'); return; }
+    if (!confirm(ym + ' 확인 필요 슬롯 ' + ids.length + '개를 모두 확인 처리하시겠습니까?')) return;
     await setConfirmed(ids, true); renderBooking();
   };
   $('#slotTable').addEventListener('click', async ev => {
     const d = ev.target.dataset || {};
     if (d.conf) { await setConfirmed([d.conf], true); renderBooking(); }
     if (d.unconf) { await setConfirmed([d.unconf], false); renderBooking(); }
-    if (d.sdel && confirm('이 수기 슬롯을 지울까요?')) { S.slots = S.slots.filter(s => slotKey(s) !== d.sdel); await M.store.del('slots', d.sdel); renderBooking(); }
+    if (d.sdel && confirm('이 수기 슬롯을 지우시겠습니까?')) { S.slots = S.slots.filter(s => slotKey(s) !== d.sdel); await M.store.del('slots', d.sdel); renderBooking(); }
   });
   $('#allocTable').addEventListener('change', async ev => { if (await onAllocChange(ev)) renderRaw(); }); // 비중·유입 DB가 바뀌면 단가도 다시 매긴다
   $('#allocTable').addEventListener('click', async ev => { if (await onAllocClick(ev)) renderRaw(); });
@@ -303,7 +303,7 @@ UI_INIT.push(() => {
 const FEED_DIR = 'config/';
 // 인터넷 주소(GitHub Pages)로 열면 이 PC의 config/를 읽을 수 없다. 그때는 감시 프로그램이 공용폴더 00 DB_분배/_자동백업/에도 둔 같은 파일을 읽는다.
 const FEED_SHARE_DIR = () => U.DIST_DIR + '/_자동백업/';
-const feedWhy = () => (!S.fsRoot ? '공용폴더를 연결하면 감시 프로그램이 올려 둔 파일을 저절로 불러와요.' : '감시 프로그램이 꺼져 있는 것 같아요(공용폴더 _자동백업에 파일이 없어요).');
+const feedWhy = () => (!S.fsRoot ? '공용폴더를 연결하면 감시 프로그램이 올려 둔 파일을 저절로 불러옵니다.' : '감시 프로그램이 꺼져 있는 것 같습니다(공용폴더 _자동백업에 파일이 없습니다).');
 const feedTime = ms => (ms ? new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const feedMsg = (id, cls, text) => { const el = $(id); el.textContent = text; el.closest('.box').className = 'box' + (cls ? ' msg ' + cls : ''); };
 // config/(Live Server) 먼저, 안 되면 연결된 공용폴더 _자동백업/에서 읽는다
@@ -322,7 +322,7 @@ async function loadPostFeed() {
   let feed;
   try { feed = await fetchFeed('perf-posts.json'); }
   catch (e) {
-    feedMsg('#postFeedMsg', 'warn', '메터모스트 글을 저절로 불러오지 못했어요. ' + feedWhy() + ' 아래에 글을 직접 붙여 넣어도 돼요.');
+    feedMsg('#postFeedMsg', 'warn', '메터모스트 글을 저절로 불러오지 못했습니다. ' + feedWhy() + ' 아래에 글을 직접 붙여 넣어도 됩니다.');
     return { error: e.message };
   }
   const m = M.autofeed.mergeFeed(S.posts, feed, M.post.parseReport);
@@ -340,13 +340,13 @@ async function loadBookingFeed(force) {
   let meta;
   try { meta = await fetchFeed('booking-latest.json'); }
   catch (e) {
-    feedMsg('#bookingFeedMsg', 'warn', '바탕화면 부킹 파일을 저절로 불러오지 못했어요. ' + feedWhy() + ' 아래에서 파일을 직접 올려도 돼요.');
+    feedMsg('#bookingFeedMsg', 'warn', '바탕화면 부킹 파일을 저절로 불러오지 못했습니다. ' + feedWhy() + ' 아래에서 파일을 직접 올려도 됩니다.');
     return { error: e.message };
   }
   const desc = (meta.name || '') + ' (파일 시각 ' + feedTime(meta.mtime) + ')';
   const last = await M.store.get('settings', 'bookingFeed');
   if (!force && !M.autofeed.bookingIsNew(meta, last)) {
-    feedMsg('#bookingFeedMsg', 'ok', '바탕화면 부킹 파일: ' + desc + ' · ' + feedTime(last.loadedAt) + '에 불러온 파일이에요');
+    feedMsg('#bookingFeedMsg', 'ok', '바탕화면 부킹 파일: ' + desc + ' · ' + feedTime(last.loadedAt) + '에 불러온 파일입니다');
     return { loaded: false, name: meta.name };
   }
   feedMsg('#bookingFeedMsg', '', '부킹 파일을 읽는 중… ' + desc);
@@ -356,11 +356,11 @@ async function loadBookingFeed(force) {
     await setBookingSource('desktop', meta.name, { mtime: meta.mtime });
     const n = document.querySelector('#fb-booking .name'); if (n) n.textContent = meta.name + ' (저절로 불러옴)';
     await M.store.put('settings', { key: 'bookingFeed', name: meta.name, mtime: meta.mtime, copiedAt: meta.copiedAt, loadedAt: Date.now() });
-    feedMsg('#bookingFeedMsg', 'ok', '바탕화면 부킹 파일을 불러왔어요: ' + desc);
+    feedMsg('#bookingFeedMsg', 'ok', '바탕화면 부킹 파일을 불러왔습니다: ' + desc);
     return { loaded: true, name: meta.name };
   } catch (e) {
     console.error(e);
-    feedMsg('#bookingFeedMsg', 'bad', '부킹 파일을 읽지 못했어요: ' + desc + ' · ' + e.message + ' · 아래에서 직접 올려 주세요.');
+    feedMsg('#bookingFeedMsg', 'bad', '부킹 파일을 읽지 못했습니다: ' + desc + ' · ' + e.message + ' · 아래에서 직접 올려 주세요.');
     return { error: e.message };
   }
 }
@@ -388,7 +388,7 @@ function onRaw(buf, name) {
   S.rounds = M.inputs.listRounds(rows);
   S.selectedRounds = new Set(S.rounds.map(r => r.round));
   clearOverrides('raw:');
-  toast('RAW ' + rows.length + '행을 읽었어요');
+  toast('RAW ' + rows.length + '행을 읽었습니다');
 }
 function readTalkisRows() {
   const rows = M.inputs.readTalkis(S.talkisWb, S.talkisSheet, S.distDate);
@@ -434,9 +434,9 @@ function renderRaw() {
   const p = c.post;
   $('#postInfo').innerHTML = p
     ? '<p class="help">누적 단가: 온마 광고비 ' + esc(p.start) + (p.end !== p.start ? ' ~ ' + esc(p.end) : '') + ' 글의 ' + esc(M.post.ymForPick(p)) + ' 값</p>' +
-      ((c.cumMap && c.cumMap.fallback) || []).map(f => '<div class="msg warn">' + esc(f.key) + ': ' + esc(M.post.ymForPick(p).slice(5).replace(/^0/, '')) + '월 누적이 '-'라 ' + esc(f.ym.slice(5).replace(/^0/, '')) + '월 누적 ' + won(f.cpa) + '을 써요</div>').join('')
-    : '<div class="msg warn">쓸 온마 광고비 글이 없어 누적 단가 없이 계산해요(⑤ 설정의 온마 광고비).</div>';
-  if (!c.rows.length) { $('#ruleSummary').innerHTML = '<p class="help">RAW나 톡이즈 파일을 올리면 단가를 매겨요.</p>'; $('#dupList').innerHTML = ''; $('#prevDayBox').innerHTML = ''; $('#reviewList').innerHTML = ''; renderMp(); renderAlloc(); return; }
+      ((c.cumMap && c.cumMap.fallback) || []).map(f => '<div class="msg warn">' + esc(f.key) + ': ' + esc(M.post.ymForPick(p).slice(5).replace(/^0/, '')) + '월 누적이 '-'라 ' + esc(f.ym.slice(5).replace(/^0/, '')) + '월 누적 ' + won(f.cpa) + '을 씁니다</div>').join('')
+    : '<div class="msg warn">쓸 온마 광고비 글이 없어 누적 단가 없이 계산합니다(⑤ 설정의 온마 광고비).</div>';
+  if (!c.rows.length) { $('#ruleSummary').innerHTML = '<p class="help">RAW나 톡이즈 파일을 올리면 단가를 매깁니다.</p>'; $('#dupList').innerHTML = ''; $('#prevDayBox').innerHTML = ''; $('#reviewList').innerHTML = ''; renderMp(); renderAlloc(); return; }
 
   const sum = U.ruleSummary(c.priced);
   const label = { '전일 예상 반영': '전일 예상 반영 (0원)' };
@@ -450,10 +450,10 @@ function renderRaw() {
   const zeroN = c.priced.filter(r => r.rule === '전일 예상 반영').length;
   const pd = S.prevDay;
   $('#prevDayBox').innerHTML = (pd && pd.carried
-      ? '<p class="help">전일 오후 예상 기록: ' + esc(pd.date) + ' 슬롯 ' + pd.carried.length + '개(' + esc(pd.carried.map(x => x.replace(/\|/g, ' ')).join(', ') || '없음') + '). 이 슬롯의 전일 DB ' + zeroN + '행을 0원으로 했어요.</p>'
+      ? '<p class="help">전일 오후 예상 기록: ' + esc(pd.date) + ' 슬롯 ' + pd.carried.length + '개(' + esc(pd.carried.map(x => x.replace(/\|/g, ' ')).join(', ') || '없음') + '). 이 슬롯의 전일 DB ' + zeroN + '행을 0원으로 했습니다.</p>'
       : '') +
     (prevRows.length
-      ? '<div class="msg warn">전일 오후 예상 기록이 없어요' + (pd ? '(' + esc(pd.date) + ' 기록에 오후 예상 슬롯이 저장되지 않음)' : '') + '. 전일 슬롯 ' + prevRows.length + '행을 0원으로 만들지 않고 정상 단가로 매겼어요. 전날 오후 예상에 들어간 슬롯이면 확인해 주세요.</div>' +
+      ? '<div class="msg warn">전일 오후 예상 기록이 없습니다' + (pd ? '(' + esc(pd.date) + ' 기록에 오후 예상 슬롯이 저장되지 않음)' : '') + '. 전일 슬롯 ' + prevRows.length + '행을 0원으로 만들지 않고 정상 단가로 매겼습니다. 전날 오후 예상에 들어간 슬롯이면 확인해 주세요.</div>' +
         table(['슬롯', '코드', { t: '행 수', cls: 'n' }, { t: '금액(목표)', cls: 'n' }, '결과'], U.groupBy(prevRows, r => (U.slotRefOfRow(r) || {}).slotId + '\u0001' + r.code).map(g => {
           const [sid, code] = g.key.split('\u0001');
           return '<tr class="check"><td>' + esc(String(sid).replace(/\|/g, ' ')) + '</td><td>' + esc(code) + '</td><td class="n">' + g.items.length + '</td><td class="n">' + won(g.items.reduce((a, r) => a + (+r.target || 0), 0)) + '</td><td>' + esc(g.items[0].rule === '미매칭' ? '미매칭: ' + g.items[0].reason : g.items[0].rule) + '</td></tr>';
@@ -462,7 +462,7 @@ function renderRaw() {
 
   const dups = c.priced.filter(r => /중복 확인/.test(r.reason || ''));
   $('#dupList').innerHTML = dups.length
-    ? '<div class="msg warn">오후 예상 시간대(' + cfg().afternoonCutoffHour + '시 이후) 슬롯 단가 행이 ' + dups.length + '개 있어요. 오후 예상(②)과 겹치지 않는지 확인해 주세요.</div>' +
+    ? '<div class="msg warn">오후 예상 시간대(' + cfg().afternoonCutoffHour + '시 이후) 슬롯 단가 행이 ' + dups.length + '개 있습니다. 오후 예상(②)과 겹치지 않는지 확인해 주세요.</div>' +
       table(['코드', { t: '행 수', cls: 'n' }, { t: '금액(목표)', cls: 'n' }], U.groupBy(dups, r => r.code).map(g => '<tr><td>' + esc(g.key) + '</td><td class="n">' + g.items.length + '</td><td class="n">' + won(g.items.reduce((a, r) => a + r.target, 0)) + '</td></tr>'))
     : '';
 
@@ -490,7 +490,7 @@ function renderRaw() {
     html += '<h4>' + esc(g.key) + ' <span class="tag ' + (bulk ? 'warn' : 'bad') + '">' + g.items.length + '행</span></h4>' +
       table(['코드', { t: '행 수', cls: 'n' }, '브랜드', '유입 시각', '상담원'].concat(bulk ? [{ t: '일괄 단가', cls: 'n' }] : []).concat(['수기 단가']), rows, { maxh: '40vh' });
   }
-  $('#reviewList').innerHTML = html || '<div class="msg ok">미매칭 행이 없어요.</div>';
+  $('#reviewList').innerHTML = html || '<div class="msg ok">미매칭 행이 없습니다.</div>';
   S._reviewGroups = groups;
   renderMp();
   renderAlloc();

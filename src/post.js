@@ -95,7 +95,7 @@
     }
 
     const daily = [...dailyMap.values()], media = [...mediaMap.values()], cum = [...cumMap.values()];
-    if (!daily.length) return { ok: false, error: '매체·패키지 데이터를 찾지 못했습니다. 원문 형식을 확인하세요.' };
+    if (!daily.length) return { ok: false, error: '매체·패키지 데이터를 찾지 못했습니다. 원문 형식을 확인해 주세요.' };
 
     for (const [k, v] of pkgTot) {
       if (v.cost == null || dates.length === 1) continue;

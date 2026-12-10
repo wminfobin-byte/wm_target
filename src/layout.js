@@ -48,13 +48,13 @@
       const row = rows[r - 1] || [];
       for (let c = 0; c < row.length; c++) if (norm(row[c]) === '상담원ID') { headerRow = r; at = c; break; }
     }
-    if (at < 0) throw new Error("기준표에서 '상담원 ID' 머리글을 찾지 못했어요(1~" + MAX_HEADER_ROW + "행). 기준표 모양이 바뀌었는지 확인해 주세요.");
-    if (at < ANCHOR) throw new Error("기준표 '상담원 ID' 머리글이 " + colLetter(at) + "열에 있어요. BW열보다 왼쪽이라 열 위치를 정할 수 없어요.");
+    if (at < 0) throw new Error("기준표에서 '상담원 ID' 머리글을 찾지 못했습니다(1~" + MAX_HEADER_ROW + "행). 기준표 모양이 바뀌었는지 확인해 주세요.");
+    if (at < ANCHOR) throw new Error("기준표 '상담원 ID' 머리글이 " + colLetter(at) + "열에 있습니다. BW열보다 왼쪽이라 열 위치를 정할 수 없습니다.");
     const offset = at - ID_COL;
     const idx = i => (i >= ANCHOR ? i + offset : i);
     const p = idx(PREV_RATIO_COL);
     if (norm(cell(headerRow, p)) !== '이전계약비율') {
-      throw new Error("기준표 '상담원 ID'(" + colLetter(at) + "열) 오른쪽 " + colLetter(p) + "열에 '이전계약 비율' 머리글이 없어요. 기준표 모양을 확인해 주세요.");
+      throw new Error("기준표 '상담원 ID'(" + colLetter(at) + "열) 오른쪽 " + colLetter(p) + "열에 '이전계약 비율' 머리글이 없습니다. 기준표 모양을 확인해 주세요.");
     }
 
     // 2) 사람 행: 머리글 다음부터 C·I·ID가 모두 빈 첫 행 앞까지
@@ -86,7 +86,7 @@
     // 사람 행 아래에 빈 행을 건너 사람(이름·그룹)이 또 있으면 멈춘다(빈 행 뒤 사람을 조용히 빼지 않는다)
     for (let r = lastRow + 2; r < blockTop; r++) {
       if (txt(cell(r, COL_C)) !== '' || txt(cell(r, COL_I)) !== '') {
-        throw new Error('기준표 사람 행 중간(' + (lastRow + 1) + '행)에 빈 행이 있어요. ' + r + '행 사람을 빼먹지 않도록 빈 행을 지우고 다시 올려 주세요.');
+        throw new Error('기준표 사람 행 중간(' + (lastRow + 1) + '행)에 빈 행이 있습니다. ' + r + '행 사람을 빼먹지 않도록 빈 행을 지우고 다시 올려 주세요.');
       }
     }
 
@@ -94,11 +94,11 @@
     const row = logical => {
       if (CENTER_ROWS[logical]) {
         const n = CENTER_ROWS[logical];
-        if (!centerRow[n]) throw new Error("기준표에서 '" + n + "' 센터 행을 찾지 못했어요" + where + '. 기준표 모양을 확인해 주세요.');
+        if (!centerRow[n]) throw new Error("기준표에서 '" + n + "' 센터 행을 찾지 못했습니다" + where + '. 기준표 모양을 확인해 주세요.');
         return centerRow[n];
       }
       if (logical === TOTAL_ROW) {
-        if (!totalRow) throw new Error("기준표에서 센터 바로 아래 '" + TOTAL_LABEL + "' 행을 찾지 못했어요" + where + '. 기준표 모양을 확인해 주세요.');
+        if (!totalRow) throw new Error("기준표에서 센터 바로 아래 '" + TOTAL_LABEL + "' 행을 찾지 못했습니다" + where + '. 기준표 모양을 확인해 주세요.');
         return totalRow;
       }
       return logical;
@@ -116,7 +116,7 @@
         const c = idx(colIndex(lc));
         if (norm(cell(r1, c)) !== norm(want)) {
           throw new Error('기준표 ' + what + '(' + r1 + '행) ' + colLetter(c) + "열이 '" + want + "'이어야 하는데 '" + text(r1, c) +
-            "'예요. 상담원 ID 오른쪽(BW~DC) 사이에 열이 더해지거나 빠졌는지 확인해 주세요.");
+            "'입니다. 상담원 ID 오른쪽(BW~DC) 사이에 열이 더해지거나 빠졌는지 확인해 주세요.");
         }
       }
     };

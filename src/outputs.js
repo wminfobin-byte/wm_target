@@ -106,7 +106,7 @@
       L.requireCenterHeader();
       const bad = persons.filter(p => L.text(p.row, L.idCol) !== String(p.id).trim());
       if (bad.length) {
-        throw new Error(name + ' 시트의 사람 행이 계수 화면에서 읽은 분배표와 달라요(' + bad.length + '명, 예: ' + L.col('BY') + bad[0].row +
+        throw new Error(name + ' 시트의 사람 행이 계수 화면에서 읽은 분배표와 다릅니다(' + bad.length + '명, 예: ' + L.col('BY') + bad[0].row +
           '에 ' + bad[0].id + '이 없음). 같은 분배표를 다시 올려 주세요.');
       }
       return L;
@@ -332,7 +332,7 @@
       await xp.replaceRows(book, '톡이즈', 2, specs, { keepCols: ['T', 'U', 'V', 'W'] });
       tzSheetSum = true;
       warnings.push('RAW에 함께 올린 톡이즈 행 ' + rawTalkis.length + '건을 톡이즈 시트에 넣었습니다.');
-      if (notInList.size) warnings.push('톡이즈 시트 오른쪽 상담원 목록(T·V열)에 없는 ID: ' + [...notInList].join(', ') + ' (N열에 ID 매핑 이름을 넣었습니다. W 합계에 잡히지 않을 수 있어요)');
+      if (notInList.size) warnings.push('톡이즈 시트 오른쪽 상담원 목록(T·V열)에 없는 ID: ' + [...notInList].join(', ') + ' (N열에 ID 매핑 이름을 넣었습니다. W 합계에 잡히지 않을 수 있습니다)');
     }
 
     // 상담원별 합계 목록: 라벨이 있는 행의 수식이 정해진 모양과 다르면 고쳐 쓴다(같은 칸은 그대로 둔다).

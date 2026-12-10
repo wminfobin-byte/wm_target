@@ -61,9 +61,9 @@
 
   const md = ymd => (ymd ? (+ymd.slice(5, 7)) + '/' + (+ymd.slice(8, 10)) : '');
   function postFeedNote(m) {
-    if (!m.ok) return '메터모스트에서 가져온 온마 광고비 글이 아직 없어요.';
+    if (!m.ok) return '메터모스트에서 가져온 온마 광고비 글이 아직 없습니다.';
     const n = m.newest;
-    return '메터모스트에서 ' + m.ok + '개 글을 불러왔어요 (가장 최근: ' + (n.end !== n.start ? md(n.start) + '~' : '') + md(n.end) + ')' +
+    return '메터모스트에서 ' + m.ok + '개 글을 불러왔습니다 (가장 최근: ' + (n.end !== n.start ? md(n.start) + '~' : '') + md(n.end) + ')' +
       (m.added || m.replaced ? ' · 새로 저장 ' + m.added + '개' + (m.replaced ? ', 바꾼 글 ' + m.replaced + '개' : '') : '');
   }
 

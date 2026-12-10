@@ -31,7 +31,8 @@
       .sort((a, b) => (isLang(b.product) ? 1 : 0) - (isLang(a.product) ? 1 : 0));
     const rows = [];
     for (const a of list) {
-      const I = num(a.share) == null ? 1 : num(a.share), M = num(a.inflowDb);
+      // 비중은 0~1. 1보다 크면 %로 들어온 값(12/03 tw 50 → 5000%로 찍힌 일)이라 100으로 나눈다
+      const sh = num(a.share), I = sh == null ? 1 : sh > 1 ? sh / 100 : sh, M = num(a.inflowDb);
       rows.push({ H: String(a.product).toLowerCase(), I, M, main: true });
       if (isLang(a.product)) rows.push({ H: '', I, M, main: false });
     }
@@ -54,12 +55,35 @@
     };
   }
 
+  // 서식(2026-12-09 서식 꼬임 고침): 새 칸에는 서식이 없고, 있던 칸은 그 자리 서식(파일 끝 5줄 빈 양식 등)이 남아
+  // 줄 역할과 어긋났다. 시트의 멀쩡한 묶음에서 줄 역할별(첫 줄·다음 줄·합계) 칸 서식 번호를 읽어 모든 칸에 직접 준다.
+  // styles = {first:{B:s,…}, mid:{…}, sum:{…}} (없으면 예전처럼 그 자리 서식). 비우는 줄은 서식도 기본(0)으로.
+  const COLS = 'BCDEFGHIJKLMNOP'.split('');
+  const BLANK_S = '0';
+  // 서식을 읽을 본보기 묶음 후보(최근 것부터): 합계 줄과 바로 위 데이터 줄 2개가 같은 날짜·시각
+  function refBlocks(values) {
+    const V = (r, c) => { const row = values[r - 1]; return row ? row[c.charCodeAt(0) - 65] : undefined; };
+    const out = [];
+    for (let r = values.length; r >= 6 && out.length < 30; r--) {
+      if (String(V(r, 'H') || '').trim() !== '합계') continue;
+      const d = V(r, 'C');
+      if (!(typeof d === 'number' && d > 40000) || V(r - 1, 'C') !== d || V(r - 2, 'C') !== d) continue;
+      if (String(V(r - 2, 'H') || '').trim() === '' || String(V(r - 3, 'H') || '').trim() !== '' && V(r - 3, 'C') === d) continue; // 데이터 줄 2개짜리만
+      out.push({ first: r - 2, mid: r - 1, sum: r });
+    }
+    return out;
+  }
+
   // 한 묶음의 칸 목록. start = 첫 데이터 줄 번호. 반환 {cells, next(다음 묶음 시작 줄)}
-  function blockCells(slot, allocs, start, settings) {
+  function blockCells(slot, allocs, start, settings, styles) {
     const rows = blockRows(allocs);
     const sumRow = start + rows.length, date = serialOf(slot.date), E = hourText(slot), J = costCell(slot, settings);
     const cells = [];
-    const put = (c, r, spec) => cells.push(Object.assign({ ref: c + r }, spec));
+    const roleOf = r => (r === sumRow ? 'sum' : r === start ? 'first' : 'mid');
+    const put = (c, r, spec) => {
+      const st = styles && styles[roleOf(r)] && styles[roleOf(r)][c];
+      cells.push(Object.assign({ ref: c + r }, spec, st != null && st !== '' ? { s: st } : {}));
+    };
     rows.forEach((x, i) => {
       const r = start + i, fm = dataFormulas(r, sumRow);
       put('B', r, { v: i === rows.length - 1 ? 2 : 1 }); put('C', r, { v: date }); put('E', r, { v: E, t: 's' });
@@ -78,7 +102,7 @@
 
   // values: 시트 값 2차원 배열(0부터, raw). 반환 {cells, added:[slot 이름], filled:[…], skipped:[…]}
   // slots: 부킹 슬롯 {date, hour, kind, class, listPrice, freeBase, cost, manualCost}, allocs: {slotId, product, share, inflowDb}
-  function planSpecial(values, { slots, allocs, dates, settings }) {
+  function planSpecial(values, { slots, allocs, dates, settings, styles }) {
     const V = (r, c) => { const row = values[r - 1]; return row ? row[c.charCodeAt(0) - 65] : undefined; };
     const isDate = v => typeof v === 'number' && v > 40000 && v < 80000;
     let lastDated = 3;
@@ -92,7 +116,6 @@
       have.get(k).push(r);
     }
     let free = lastDated + 2;
-    const freeStart = free;
     const cells = [], added = [], filled = [], skipped = [];
     const name = s => s.date.slice(5) + ' ' + hourText(s) + '시';
     const want = (slots || []).filter(s => (dates || []).includes(s.date) && (s.kind === 'tb' || s.kind === 'sp'))
@@ -120,19 +143,23 @@
       }
       if (!al.length) { skipped.push(name(s) + ' (상품을 넣지 않음)'); continue; }
       if (s.cost == null && s.manualCost == null) { skipped.push(name(s) + ' (광고비 없음)'); continue; }
-      const b = blockCells(s, al, free, settings);
+      const b = blockCells(s, al, free, settings, styles);
       cells.push(...b.cells);
       added.push(name(s));
       free = b.next;
+      clearRow(free - 1); // 묶음 사이 빈 줄(빈 양식 줄 위에 써도 양식 글·서식이 남지 않게)
     }
-    // 원래 4줄 간격 빈 묶음과 어긋난 남은 줄은 비운다(합계만 덩그러니 남지 않게)
+    // 마지막 묶음 뒤: 다음 빈 양식 묶음(B열 1로 시작) 앞까지 남은 양식 줄을 비운다(합계만 덩그러니 남지 않게)
     if (added.length) {
-      let t = freeStart;
-      while (t < free) t += 4;
-      for (let r = free - 1; r < t; r++) for (const c of 'BCDEFGHIJKLMNOP') cells.push({ ref: c + r, v: null });
+      const hasAny = r => COLS.some(c => { const v = V(r, c); return v !== undefined && v !== null && String(v).trim() !== ''; });
+      for (let r = free; r <= values.length && r < free + 12; r++) {
+        if (String(V(r, 'B')).trim() === '1' || !hasAny(r)) break;
+        clearRow(r);
+      }
     }
     return { cells, added, filled, skipped };
+    function clearRow(r) { for (const c of COLS) cells.push({ ref: c + r, v: null, s: BLANK_S }); }
   }
 
-  return { SHEET, planSpecial, blockRows, blockCells, costCell, serialOf };
+  return { SHEET, planSpecial, blockRows, blockCells, refBlocks, costCell, serialOf, COLS };
 });

@@ -24,8 +24,8 @@
   // 파일 글 → 파일 객체. 모양이 다르면 오류.
   function parse(text) {
     const o = JSON.parse(text);
-    if (!o || o.app !== 'wm_target' || !o.stores || typeof o.savedAt !== 'number') throw new Error('일일 목표 도구 설정 파일이 아니에요');
-    for (const s of STORES) if (!Array.isArray(o.stores[s] || [])) throw new Error(s + ' 값이 목록이 아니에요');
+    if (!o || o.app !== 'wm_target' || !o.stores || typeof o.savedAt !== 'number') throw new Error('일일 목표 도구 설정 파일이 아닙니다');
+    for (const s of STORES) if (!Array.isArray(o.stores[s] || [])) throw new Error(s + ' 값이 목록이 아닙니다');
     return o;
   }
 

@@ -87,7 +87,7 @@ function renderCoeff() {
   $('#fileFallback').style.display = S.fsRoot ? 'none' : '';
   const sh = coeffSheet();
   if (!sh) {
-    $('#coeffSource').innerHTML = S.coeffError ? errBox('분배표 기준표를 읽지 못했어요: ' + S.coeffError) : '<p class="help">오늘 분배표를 올리면 계수와 센터 목표가 나와요.</p>';
+    $('#coeffSource').innerHTML = S.coeffError ? errBox('분배표 기준표를 읽지 못했습니다: ' + S.coeffError) : '<p class="help">오늘 분배표를 올리면 계수와 센터 목표가 나옵니다.</p>';
     for (const id of ['#coeffInputs', '#talkisClassBox', '#coeffCenters', '#coeffWarnings']) $(id).innerHTML = '';
     return;
   }
@@ -125,7 +125,7 @@ function renderPersonal() {
 function renderTalkisClass() {
   const sh = S.coeffSheet;
   const people = sh.persons.filter(p => p.group === '톡이즈');
-  if (!people.length) { $('#talkisClassBox').innerHTML = '<p class="help">분배표에 톡이즈 상담원이 없어요.</p>'; return; }
+  if (!people.length) { $('#talkisClassBox').innerHTML = '<p class="help">분배표에 톡이즈 상담원이 없습니다.</p>'; return; }
   const nameOf = id => { const e = S.idMap.find(x => x.id === id); return e ? e.name : ''; };
   const rows = people.map(p => '<tr><td>' + esc(p.id) + '</td><td>' + esc(nameOf(p.id)) + '</td><td>' + esc(p.center) + '</td><td><select data-tcls="' + esc(p.id) + '">' +
     U.TALKIS_CLASSES.map(c => '<option value="' + c + '"' + (S.talkisClass[p.id] === c ? ' selected' : '') + '>' + esc(K_LABELS.톡이즈[c]) + '</option>').join('') + '</select></td></tr>');
@@ -138,8 +138,8 @@ function renderCoeffResults() {
   S.coeffLast = v;
   const src = [];
   src.push('<span class="tag ok">' + esc(S.planName) + '</span>');
-  src.push(v.hasRows ? '<span class="tag">광고비: ② 계산 값</span>' : '<span class="tag warn">광고비: 분배표에 붙어 있던 값(②에서 RAW·톡이즈를 올리면 그 값으로 바뀌어요)</span>');
-  src.push(v.prev.src === 'holiday' ? '<span class="tag warn">이전계약: 휴일 근무 (' + esc(holidayText(v.prev)) + ')</span>' : v.prev.src === 'calc' ? '<span class="tag">이전계약: ② 계산 (요청 ' + esc(requestedPrev()) + '건)</span>' : '<span class="tag warn">이전계약: 분배표 칸 값(②에서 이전계약을 계산하면 그 값으로 바뀌어요)</span>');
+  src.push(v.hasRows ? '<span class="tag">광고비: ② 계산 값</span>' : '<span class="tag warn">광고비: 분배표에 붙어 있던 값(②에서 RAW·톡이즈를 올리면 그 값으로 바뀝니다)</span>');
+  src.push(v.prev.src === 'holiday' ? '<span class="tag warn">이전계약: 휴일 근무 (' + esc(holidayText(v.prev)) + ')</span>' : v.prev.src === 'calc' ? '<span class="tag">이전계약: ② 계산 (요청 ' + esc(requestedPrev()) + '건)</span>' : '<span class="tag warn">이전계약: 분배표 칸 값(②에서 이전계약을 계산하면 그 값으로 바뀝니다)</span>');
   $('#coeffSource').innerHTML = '<div class="row">' + src.join(' ') + '</div>';
   for (const l of v.lines) {
     const el = document.querySelector('[data-sum="' + l.brand + '"]');
@@ -154,20 +154,20 @@ function renderCoeffResults() {
       '<td class="n">' + f2(v.res.centers[n].prev) + '</td><td class="n"><strong>' + v.centers[n].prev + '</strong></td><td class="n"><strong>' + v.centers[n].total + '</strong></td></tr>');
     rows.push('<tr class="hi"><td colspan="2"><strong>합계</strong></td><td></td><td class="n"><strong>' + v.total.day + '</strong></td><td></td><td class="n"><strong>' + v.total.prev + '</strong></td><td class="n"><strong>' + v.total.total + '</strong></td></tr>');
     $('#coeffCenters').innerHTML = table(['브랜드', '센터', { t: '일계약(계산)', cls: 'n' }, { t: '일계약', cls: 'n' }, { t: '이전계약(계산)', cls: 'n' }, { t: '이전계약', cls: 'n' }, { t: '목표', cls: 'n' }], rows) +
-      '<p class="help">목표(실계약)는 센터마다 일계약+이전계약 계산값의 합을 반올림한 값이에요. 이전계약은 반올림한 합이 ' + (v.prev.src === 'holiday' ? '휴일 근무 출근자 ÷ 2 합 ' : '요청 ') + esc(prevTarget()) + '건이 되도록 무조건 맞추고(넘치면 소수가 작은 센터에서 1 빼고, 모자라면 소수가 큰 센터에 1 더함), 일계약 = 목표 − 이전계약이에요.</p>' +
+      '<p class="help">목표(실계약)는 센터마다 일계약+이전계약 계산값의 합을 반올림한 값입니다. 이전계약은 반올림한 합이 ' + (v.prev.src === 'holiday' ? '휴일 근무 출근자 ÷ 2 합 ' : '요청 ') + esc(prevTarget()) + '건이 되도록 무조건 맞추고(넘치면 소수가 작은 센터에서 1 빼고, 모자라면 소수가 큰 센터에 1 더함), 일계약 = 목표 − 이전계약입니다.</p>' +
       (v.centerWarning ? '<div class="msg warn">' + esc(v.centerWarning) + '</div>' : '');
-  } else $('#coeffCenters').innerHTML = errBox('센터 목표를 만들지 못했어요: ' + v.centerError);
+  } else $('#coeffCenters').innerHTML = errBox('센터 목표를 만들지 못했습니다: ' + v.centerError);
   // 경고: 기준표 읽기, 계수 모름
   const warn = (S.coeffSheet.warnings || []).slice();
   for (const w of v.warnings) if (!warn.includes(w)) warn.push(w);
   let html = '';
   if (v.unresolved.length) html += '<div class="msg bad">계수를 알 수 없는 칸 ' + v.unresolved.reduce((s, u) => s + u.cols.length, 0) + '개: ' +
-    v.unresolved.map(u => esc(u.id) + '(' + (u.refs || u.cols.map(c => c + u.row)).map(esc).join(', ') + ')').join(', ') + '. 이 칸은 분배표 값을 그대로 쓰고, 결과 파일에서도 수식을 바꾸지 않아요.</div>';
+    v.unresolved.map(u => esc(u.id) + '(' + (u.refs || u.cols.map(c => c + u.row)).map(esc).join(', ') + ')').join(', ') + '. 이 칸은 분배표 값을 그대로 쓰고, 결과 파일에서도 수식을 바꾸지 않습니다.</div>';
   const zr = S.coeffSheet.zeroed || [];
-  if (zr.length) html += '<div class="msg ok">오늘 일하지 않는 ' + zr.length + '명은 이전계약 비율을 0으로 계산하고 결과 파일에도 0으로 적어요: ' +
+  if (zr.length) html += '<div class="msg ok">오늘 일하지 않는 ' + zr.length + '명은 이전계약 비율을 0으로 계산하고 결과 파일에도 0으로 적습니다: ' +
     zr.map(z => esc(z.id) + '(' + esc(z.att) + ', ' + z.refs.map(esc).join('·') + ')').join(', ') + '</div>';
   const ba = S.coeffSheet.blankAtt || [];
-  if (ba.length) html += '<div class="msg warn">근태(G열)가 빈칸인 ' + ba.length + '명은 이전계약 비율·비중을 그대로 썼어요: ' + ba.map(esc).join(', ') +
+  if (ba.length) html += '<div class="msg warn">근태(G열)가 빈칸인 ' + ba.length + '명은 이전계약 비율·비중을 그대로 썼습니다: ' + ba.map(esc).join(', ') +
     '. 오늘 쉬는 사람이면 분배표 근태를 채우거나 비율을 0으로 바꾼 뒤 다시 올려 주세요.</div>';
   if (warn.length) html += '<details' + (v.unresolved.length ? '' : ' open') + '><summary>분배표 경고 ' + warn.length + '건</summary><ul>' + warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></details>';
   $('#coeffWarnings').innerHTML = html;
@@ -194,7 +194,7 @@ function onFit(brand) {
     const f = U.fitBrand(S.coeffSheet.persons, { k: S.coeffK, talkisClass: S.talkisClass, ads: v && v.ads, prev: v && v.prev.exp.final }, b);
     if (!f) { msgs[b] = '맞출 수 없음'; continue; }
     S.coeffK = f.k;
-    msgs[b] = '× ' + f.scale.toFixed(4) + ' 곱했어요';
+    msgs[b] = '× ' + f.scale.toFixed(4) + ' 곱했습니다';
   }
   renderCoeffInputs();
   renderCoeffResults();
@@ -218,8 +218,8 @@ function fileMsg(html) { $('#fileResult').innerHTML = html; }
 async function startWrite() {
   if (!S.fsRoot) return false;
   if (await M.fsaccess.ensureWritable(S.fsRoot)) return true;
-  if (confirm('공용폴더 쓰기 권한을 받지 못했어요. 대신 내려받을까요?')) return false;
-  throw new Error('쓰기 권한이 없어 멈췄어요.');
+  if (confirm('공용폴더 쓰기 권한을 받지 못했습니다. 대신 내려받으시겠습니까?')) return false;
+  throw new Error('쓰기 권한이 없어 멈췄습니다.');
 }
 // 같은 이름 파일을 _자동백업에 복사하고 최근 7개만 남긴다(밤 작업과 같은 방식)
 async function backupExisting(relPath, name) {
@@ -235,19 +235,19 @@ async function backupExisting(relPath, name) {
 // opt.askOverwrite=false면 덮어쓰기를 따로 묻지 않는다(이미 물어봄).
 async function writeOut(useFs, relDir, name, bytes, opt) {
   opt = opt || {};
-  if (!useFs) { downloadBlob(bytes, name, XLSX_MIME); return { ok: true, text: '공용폴더에 연결하지 않아 내려받았어요: ' + name }; }
+  if (!useFs) { downloadBlob(bytes, name, XLSX_MIME); return { ok: true, text: '공용폴더에 연결하지 않아 내려받았습니다: ' + name }; }
   if (!(await M.fsaccess.exists(S.fsRoot, relDir))) {
-    if (!confirm(relDir.split('/').pop() + ' 폴더가 없어요. 만들까요?')) return { ok: false, text: '폴더를 만들지 않아 저장하지 않았어요.' };
+    if (!confirm(relDir.split('/').pop() + ' 폴더가 없습니다. 만드시겠습니까?')) return { ok: false, text: '폴더를 만들지 않아 저장하지 않았습니다.' };
     await M.fsaccess.ensureDir(S.fsRoot, relDir);
   }
   const rel = relDir + '/' + name;
   let backup = null;
   if (await M.fsaccess.exists(S.fsRoot, rel)) {
-    if (opt.askOverwrite !== false && !confirm(name + '\n같은 이름의 파일이 있어요. 덮어쓸까요?\n(덮어쓰기 전 원본은 00 DB_분배/_자동백업에 복사해 둡니다)')) return { ok: false, text: '덮어쓰지 않았어요: ' + name };
+    if (opt.askOverwrite !== false && !confirm(name + '\n같은 이름의 파일이 있습니다. 덮어쓰시겠습니까?\n(덮어쓰기 전 원본은 00 DB_분배/_자동백업에 복사해 둡니다)')) return { ok: false, text: '덮어쓰지 않았습니다: ' + name };
     backup = await backupExisting(rel, name);
   }
   await M.fsaccess.writeFile(S.fsRoot, rel, bytes, { overwrite: true });
-  return { ok: true, path: rel, backup, text: '저장했어요: ' + relDir.split('/').slice(-1)[0] + '/' + name + (backup ? ' (원본 백업: _자동백업/' + backup + ')' : '') };
+  return { ok: true, path: rel, backup, text: '저장했습니다: ' + relDir.split('/').slice(-1)[0] + '/' + name + (backup ? ' (원본 백업: _자동백업/' + backup + ')' : '') };
 }
 // 결과 파일 이름: 누적 단가 달은 이 분배에 쓴 성과 글의 달(post.ymForPick). 토요일은 '_토요' 이름.
 function cumYmNow() { const p = effectivePost(); return p ? M.post.ymForPick(p) : null; }
@@ -305,15 +305,15 @@ async function makeStatusFile(opt) {
 async function readTemplate() {
   const p = U.outputPaths(S.distDate);
   const name = (await M.fsaccess.listFiles(S.fsRoot, U.DIST_DIR)).find(n => p.templateRe.test(n));
-  if (!name) throw new Error('00 DB_분배에 이번 달 양식이 없어요: ' + p.templateName);
+  if (!name) throw new Error('00 DB_분배에 이번 달 양식이 없습니다: ' + p.templateName);
   return M.fsaccess.readFile(S.fsRoot, U.DIST_DIR + '/' + name);
 }
 // 로우 광고비에는 고객 열이 들어 있어 공용폴더에만 쓴다(내려받기 없음). opt는 makeStatusFile과 같고 tpl(미리 읽은 양식)을 더 받는다.
 async function makeRawFile(opt) {
   opt = opt || {};
   const say = opt.say || fileMsg;
-  if (!S.fsRoot) throw new Error('공용폴더를 연결해야 만들 수 있어요. 로우 광고비 파일에는 고객 정보가 들어 있어 내려받기로는 만들지 않아요.');
-  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) throw new Error('공용폴더를 연결해야 만들 수 있어요(쓰기 권한을 받지 못했어요). 위쪽에서 폴더 권한을 허용해 주세요.');
+  if (!S.fsRoot) throw new Error('공용폴더를 연결해야 만들 수 있습니다. 로우 광고비 파일에는 고객 정보가 들어 있어 내려받기로는 만들지 않습니다.');
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) throw new Error('공용폴더를 연결해야 만들 수 있습니다(쓰기 권한을 받지 못했습니다). 위쪽에서 폴더 권한을 허용해 주세요.');
   const useFs = true;
   const chk = outputCheckNow({ raw: true });
   if (chk.errors.length) throw new Error(chk.errors[0]);
@@ -350,28 +350,28 @@ async function addPrevSheet() {
         const n = (await M.fsaccess.listFiles(S.fsRoot, dir)).find(x => p.prevRe(pym).test(x));
         if (n) { tpl = dir + '/' + n; break; }
       }
-      if (!tpl) throw new Error('이번 달·전달 이전계약 기대값 파일이 모두 없어요(보관 폴더 포함): ' + p.prevName);
+      if (!tpl) throw new Error('이번 달·전달 이전계약 기대값 파일이 모두 없습니다(보관 폴더 포함): ' + p.prevName);
       templateBuf = await M.fsaccess.readFile(S.fsRoot, tpl);
     }
   } else {
     const f = $('#prevBookFile').files[0];
-    if (!f) throw new Error('공용폴더에 연결하지 않았어요. 아래 "이전계약 기대값 파일" 칸에서 ' + p.prevName + ' 파일을 골라 주세요.');
+    if (!f) throw new Error('공용폴더에 연결하지 않았습니다. 아래 "이전계약 기대값 파일" 칸에서 ' + p.prevName + ' 파일을 골라 주세요.');
     name = f.name;
     if (p.prevRe(ym).test(f.name)) buf = await f.arrayBuffer(); else templateBuf = await f.arrayBuffer(); // 전달 파일이면 새 달 파일을 만든다
     if (templateBuf) name = p.prevName;
   }
   const dates = S.prev.days.map(d => d.date);
   const r = await M.prevsheet.addSheet(buf, { sheetName: p.sheetName, dates, counts: M.prevsheet.toCounts(S.prev.days), requested: requestedPrev(), templateBuf }, { JSZip: window.JSZip });
-  if (r.exists) { showResult('이전계약 시트', { ok: false, text: name + '에 ' + p.sheetName + ' 시트가 이미 있어 그대로 두었어요(밤 작업이 만들었을 수 있어요).' }); return; }
-  if (useFs && !confirm(name + '에 ' + p.sheetName + ' 시트를 더할까요?\n(원천 ' + dates.join(', ') + ', 요청 ' + requestedPrev() + '건)\n쓰기 전 원본은 00 DB_분배/_자동백업에 복사해 둡니다.')) return;
+  if (r.exists) { showResult('이전계약 시트', { ok: false, text: name + '에 ' + p.sheetName + ' 시트가 이미 있어 그대로 두었습니다(밤 작업이 만들었을 수 있습니다).' }); return; }
+  if (useFs && !confirm(name + '에 ' + p.sheetName + ' 시트를 더하시겠습니까?\n(원천 ' + dates.join(', ') + ', 요청 ' + requestedPrev() + '건)\n쓰기 전 원본은 00 DB_분배/_자동백업에 복사해 둡니다.')) return;
   const w = await writeOut(useFs, U.DIST_DIR, name, await M.prevsheet.focusLastSheet(r.buf, { JSZip: window.JSZip }), { askOverwrite: false }); // 열면 맨 끝 시트 A1
-  if (w.ok) w.text += ' · 밤 작업의 시트 이름 상태(config/nightly-state.json)는 브라우저에서 바꿀 수 없어 그대로예요. 다음 마감 DM에 "바로잡지 않음"이 나오면 남은 임시 시트를 확인해 주세요.';
+  if (w.ok) w.text += ' · 밤 작업의 시트 이름 상태(config/nightly-state.json)는 브라우저에서 바꿀 수 없어 그대로입니다. 다음 마감 DM에 "바로잡지 않음"이 나오면 남은 임시 시트를 확인해 주세요.';
   showResult('이전계약 시트', w);
 }
 
 // 신규 입사자 띠가 있으면 파일을 만들지 않는다(버튼도 막혀 있다)
 // say: 오류를 보일 곳(없으면 ③ 결과 칸). 오늘 작업도 같은 guard를 쓴다.
-const guard = (fn, say) => () => (S.newHireBlocked ? Promise.reject(new Error('신규 입사자 ID가 있어 멈췄어요. 위 빨간 띠의 안내대로 처리한 뒤 다시 눌러 주세요.')) : fn()).catch(e => { (say || fileMsg)(errBox(e)); }); // 문구는 화면에만(콘솔에 남기지 않음)
+const guard = (fn, say) => () => (S.newHireBlocked ? Promise.reject(new Error('신규 입사자 ID가 있어 멈췄습니다. 위 빨간 띠의 안내대로 처리한 뒤 다시 눌러 주세요.')) : fn()).catch(e => { (say || fileMsg)(errBox(e)); }); // 문구는 화면에만(콘솔에 남기지 않음)
 
 RENDER.coeff = renderCoeff;
 UI_INIT.push(() => {
@@ -415,23 +415,43 @@ function absRows(ws) {
   for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
   return rows;
 }
+// 줄 역할별 칸 서식 번호: 시트에서 모든 칸에 서식이 있는 가장 최근 묶음(데이터 2줄+합계)을 본보기로. 못 찾으면 null(그 자리 서식)
+async function specialStyles(book, values) {
+  for (const b of M.special.refBlocks(values)) {
+    const out = {};
+    let ok = true;
+    for (const role of ['first', 'mid', 'sum']) {
+      out[role] = {};
+      for (const c of M.special.COLS) {
+        const s = await M.xlsxpatch.styleAt(book, M.special.SHEET, c + b[role]);
+        if (s == null || s === '') { ok = false; break; }
+        out[role][c] = s;
+      }
+      if (!ok) break;
+    }
+    if (ok) return out;
+  }
+  return null;
+}
 async function updateSpecialFile() {
   const rel = U.DIST_DIR + '/' + SPECIAL_NAME;
-  if (!(await M.fsaccess.exists(S.fsRoot, rel))) return { ok: false, text: '00 DB_분배에 ' + SPECIAL_NAME + '이 없어 채우지 않았어요.' };
+  if (!(await M.fsaccess.exists(S.fsRoot, rel))) return { ok: false, text: '00 DB_분배에 ' + SPECIAL_NAME + '이 없어 채우지 않았습니다.' };
   const buf = await M.fsaccess.readFile(S.fsRoot, rel);
   const wb = XLSX.read(buf, { sheets: [M.special.SHEET] });
   const ws = wb.Sheets[M.special.SHEET];
-  if (!ws) return { ok: false, text: M.special.SHEET + ' 시트가 없어 채우지 않았어요.' };
+  if (!ws) return { ok: false, text: M.special.SHEET + ' 시트가 없어 채우지 않았습니다.' };
   const dates = [0, 1, 2, 3].map(n => U.addDays(S.distDate, -n));
-  const plan = M.special.planSpecial(absRows(ws), { slots: S.slots, allocs: S.allocs, dates, settings: cfg() });
-  const skip = plan.skipped.length ? ' 건너뜀: ' + plan.skipped.join(', ') + '.' : '';
-  if (!plan.cells.length) return { ok: true, text: '소재별 단가에 더할 것이 없어요.' + skip };
+  const values = absRows(ws);
   const book = await M.xlsxpatch.open(buf, { JSZip: window.JSZip });
+  const styles = await specialStyles(book, values);
+  const plan = M.special.planSpecial(values, { slots: S.slots, allocs: S.allocs, dates, settings: cfg(), styles });
+  const skip = plan.skipped.length ? ' 건너뜀: ' + plan.skipped.join(', ') + '.' : '';
+  if (!plan.cells.length) return { ok: true, text: '소재별 단가에 더할 것이 없습니다.' + skip };
   await M.xlsxpatch.setCells(book, M.special.SHEET, plan.cells);
   M.xlsxpatch.markFullCalc(book);
   const bytes = await M.xlsxpatch.save(book);
   const backup = await backupExisting(rel, SPECIAL_NAME);
   await M.fsaccess.writeFile(S.fsRoot, rel, bytes, { overwrite: true });
   const what = [plan.added.length ? '새 묶음 ' + plan.added.join(', ') : '', plan.filled.length ? '유입 DB ' + plan.filled.join(', ') : ''].filter(Boolean).join(' / ');
-  return { ok: true, text: '소재별 단가를 채웠어요: ' + what + '.' + skip + ' (원본 백업: _자동백업/' + backup + ')' };
+  return { ok: true, text: '소재별 단가를 채웠습니다: ' + what + '.' + skip + ' (원본 백업: _자동백업/' + backup + ')' };
 }

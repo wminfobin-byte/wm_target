@@ -33,16 +33,16 @@
 
   // 폴더 고르기 → 확인 → 기억. 취소하면 null.
   async function connect() {
-    if (!supported()) throw new Error('이 브라우저는 폴더 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
+    if (!supported()) throw new Error('이 브라우저는 폴더 연결을 지원하지 않습니다. 크롬이나 엣지에서 열어 주세요.');
     let h;
     // 결과 파일을 일자 폴더에 쓰므로 쓰기 권한도 받는다(오너 허락함)
     try { h = await window.showDirectoryPicker({ id: 'wmtarget', mode: 'readwrite' }); }
     catch (e) { if (e.name === 'AbortError') return null; throw e; }
     if (!await isRoot(h)) throw new Error('고른 폴더: ' + h.name + '\n\n' +
       "이 폴더 말고 Y: 드라이브 바로 아래의 '700_영업관리실' 폴더를 골라 주세요.\n\n" +
-      '1. 폴더 고르는 창에서 Y: 드라이브로 가요.\n' +
-      '2. 700_영업관리실을 한 번만 클릭해요(안으로 들어가지 않아요).\n' +
-      '3. [폴더 선택]을 누르고, 권한을 물으면 허용해요.');
+      '1. 폴더 고르는 창에서 Y: 드라이브로 갑니다.\n' +
+      '2. 700_영업관리실을 한 번만 클릭합니다(안으로 들어가지 않습니다).\n' +
+      '3. [폴더 선택]을 누르고, 권한을 물으면 허용합니다.');
     await kvSet('root', h);
     return h;
   }
@@ -123,7 +123,7 @@
     try { await w.write(bytes); await w.close(); }
     catch (e) {
       try { await w.abort(); } catch (e2) { /* 이미 닫힘 */ }
-      const err = new Error('파일을 쓰지 못했어요(엑셀에서 열려 있으면 닫고 다시 해 주세요): ' + name + ' — ' + e.message);
+      const err = new Error('파일을 쓰지 못했습니다(엑셀에서 열려 있으면 닫고 다시 해 주세요): ' + name + ' — ' + e.message);
       err.cause = e; throw err;
     }
   }

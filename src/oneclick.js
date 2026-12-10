@@ -46,7 +46,7 @@
     const d = nameDate(name);
     if (!d || !distDate) return '';
     if (d === distDate.slice(0, d.length)) return '';
-    return label + ' 파일 날짜(' + d + ')가 분배일(' + distDate + ')과 달라요: ' + name;
+    return label + ' 파일 날짜(' + d + ')가 분배일(' + distDate + ')과 다릅니다: ' + name;
   }
   // 따로 올린 묶음에서 같은 종류를 바꿀 때, 새 파일 이름 날짜가 지금 파일보다 이르면 확인 문구. 아니면 ''.
   function olderReplaceText(label, curName, newName) {
@@ -54,7 +54,7 @@
     if (!a || !b) return '';
     const n = Math.min(a.length, b.length);
     if (b.slice(0, n) >= a.slice(0, n)) return '';
-    return label + ' 파일을 더 이른 날짜 파일로 바꾸려고 해요.\n지금: ' + curName + '\n새 파일: ' + newName + '\n바꿀까요?';
+    return label + ' 파일을 더 이른 날짜 파일로 바꾸려고 합니다.\n지금: ' + curName + '\n새 파일: ' + newName + '\n바꾸시겠습니까?';
   }
   // 따로 올린 묶음이 지금 파일을 바꾸기 전에 물을 문구('' = 묻지 않고 바꿈).
   // 톡이즈_DB분배를 쓰는 중에 로우 광고비(결과 파일)가 오면 묻고, 이름 날짜가 더 이르면 묻는다.
@@ -62,7 +62,7 @@
     if (!curName || curName === newName) return '';
     const label = (KINDS[kind] || { label: kind }).label;
     if (kind === 'talkis' && isOutputTalkis(newName) && !isOutputTalkis(curName))
-      return '지금 톡이즈는 ' + curName + ' 파일을 쓰고 있어요.\n결과 파일(' + newName + ')의 톡이즈 자동 시트로 바꿀까요?';
+      return '지금 톡이즈는 ' + curName + ' 파일을 쓰고 있습니다.\n결과 파일(' + newName + ')의 톡이즈 자동 시트로 바꾸시겠습니까?';
     return olderReplaceText(label, curName, newName);
   }
 
@@ -80,14 +80,14 @@
     const names = (wb && wb.SheetNames) || [];
     const hasSheet = n => !!inputs.findSheetName(wb, n);
     switch (kind) {
-      case 'users': return safe(() => inputs.isUsersBook(wb)) ? '' : '아이디·이름·퇴사여부 열이 없어요';
-      case 'roster': return safe(() => (inputs.readRoster(wb), true)) ? '' : '담당·그룹·센터·팀·이름 열이 없어요';
-      case 'booking': return names.length ? '' : '시트가 없어요';
-      case 'raw': return hasSheet('뇌새김') ? '' : '뇌새김 시트가 없어요';
+      case 'users': return safe(() => inputs.isUsersBook(wb)) ? '' : '아이디·이름·퇴사여부 열이 없습니다';
+      case 'roster': return safe(() => (inputs.readRoster(wb), true)) ? '' : '담당·그룹·센터·팀·이름 열이 없습니다';
+      case 'booking': return names.length ? '' : '시트가 없습니다';
+      case 'raw': return hasSheet('뇌새김') ? '' : '뇌새김 시트가 없습니다';
       case 'talkis':
-        if (isOutputTalkis(name)) return hasSheet('톡이즈 자동') ? '' : '로우 광고비 파일에 톡이즈 자동 시트가 없어요';
-        return TALKIS_SHEETS.some(hasSheet) ? '' : '분배수량_누적 같은 톡이즈 시트가 없어요';
-      case 'plan': return hasSheet('기준표') ? '' : '기준표 시트가 없어요';
+        if (isOutputTalkis(name)) return hasSheet('톡이즈 자동') ? '' : '로우 광고비 파일에 톡이즈 자동 시트가 없습니다';
+        return TALKIS_SHEETS.some(hasSheet) ? '' : '분배수량_누적 같은 톡이즈 시트가 없습니다';
+      case 'plan': return hasSheet('기준표') ? '' : '기준표 시트가 없습니다';
       default: return '알 수 없는 종류';
     }
   }
@@ -102,15 +102,15 @@
   // 한 파일 가르기: {kind, by:'name'|'content'} 또는 {kind:null, note}
   function classify(name, wb) {
     const k = kindByName(name);
-    if (/^~\$/.test(String(name || ''))) return { kind: null, note: '엑셀 임시 파일이라 건너뛰었어요' };
+    if (/^~\$/.test(String(name || ''))) return { kind: null, note: '엑셀 임시 파일이라 건너뛰었습니다' };
     if (k) {
       const why = contentProblem(k, wb, name);
       if (!why) return { kind: k, by: 'name' };
-      return { kind: null, note: KINDS[k].label + ' 이름인데 내용이 달라요(' + why + ')' };
+      return { kind: null, note: KINDS[k].label + ' 이름인데 내용이 다릅니다(' + why + ')' };
     }
     const c = wb ? kindByContent(wb) : null;
     if (c) return { kind: c, by: 'content' };
-    return { kind: null, note: '어떤 파일인지 몰라서 쓰지 않았어요' };
+    return { kind: null, note: '어떤 파일인지 몰라서 쓰지 않았습니다' };
   }
 
   // 같은 종류가 여럿이면 가장 새 파일(수정 시각, 같으면 나중에 고른 것) 하나만. 반환: {use:[항목…](읽는 순서), skipped:[{item, note}]}
@@ -124,7 +124,7 @@
       // 톡이즈는 톡이즈_DB분배가 로우 광고비(결과 파일)보다 먼저다
       const pref = x => (x.kind === 'talkis' && isOutputTalkis(x.name) ? 0 : 1);
       const newer = !cur || pref(it) > pref(cur) || (pref(it) === pref(cur) && ((it.lastModified || 0) > (cur.lastModified || 0) || ((it.lastModified || 0) === (cur.lastModified || 0) && (it.index || 0) > (cur.index || 0))));
-      const why = (lose, win) => (pref(lose) < pref(win) ? '결과 파일이라 쓰지 않고 ' + win.name + '을 썼어요' : '같은 종류의 더 새 파일(' + win.name + ')을 썼어요');
+      const why = (lose, win) => (pref(lose) < pref(win) ? '결과 파일이라 쓰지 않고 ' + win.name + '을 썼습니다' : '같은 종류의 더 새 파일(' + win.name + ')을 썼습니다');
       if (newer) { if (cur) skipped.push({ item: cur, note: why(cur, it) }); best.set(it.kind, it); }
       else skipped.push({ item: it, note: why(it, cur) });
     }
@@ -143,28 +143,28 @@
   function problems(o) {
     const out = [];
     const add = (text, tab, sub, miss) => out.push(miss ? { text, tab, sub, miss } : { text, tab, sub }); // miss: 입력이 아예 없음(오늘 작업 확인 목록에 이미 나와 화면에서 한 번만 보여 준다)
-    if (!o.idMapCount) add('ID 매핑이 없어요. WM_사용자_….xls 파일을 함께 올려 주세요.', 'settings', 'base', true);
-    if (!o.hasPost) add('쓸 온마 광고비 글이 없어요(이틀 전까지 끝난 메터모스트 글). 누적 단가 없이 일괄 단가로 계산해요.', 'settings', 'post', true);
-    if (!o.hasBooking) add('부킹 슬롯이 없어요. 부킹 파일을 불러와 주세요.', 'settings', 'booking', true);
+    if (!o.idMapCount) add('ID 매핑이 없습니다. WM_사용자_….xls 파일을 함께 올려 주세요.', 'settings', 'base', true);
+    if (!o.hasPost) add('쓸 온마 광고비 글이 없습니다(이틀 전까지 끝난 메터모스트 글). 누적 단가 없이 일괄 단가로 계산합니다.', 'settings', 'post', true);
+    if (!o.hasBooking) add('부킹 슬롯이 없습니다. 부킹 파일을 불러와 주세요.', 'settings', 'booking', true);
     if (!o.planName) add('분배표(DB 분배 현황표_….xlsx)를 올려 주세요.', 'coeff', undefined, true);
     if (!o.rawName) add('RAW(일반 DB 분배 RAW_….xlsx)를 올려 주세요.', 'raw', undefined, true);
     // 톡이즈는 따로 올린 파일 또는 RAW에 함께 쌓은 행(K열·N열에 톡이즈, 주말 근무 날 등) 중 하나면 된다(2026-12-01 사용자 설명)
     if (o.rawTalkis) {
-      if (o.talkisRows) add('RAW에 톡이즈 행 ' + o.rawTalkis + '개가 있는데 톡이즈 파일(' + o.talkisName + ')에도 분배일 행 ' + o.talkisRows + '개가 있어요. 같은 DB면 두 번 계산돼요. 둘 중 하나만 써 주세요.', 'raw');
-    } else if (!o.talkisName) add('톡이즈 분배(톡이즈_DB분배_….xlsx)를 올려 주세요. RAW에 톡이즈를 함께 쌓은 날이면 K열 제품(코드)타입이나 N열 브랜드에 톡이즈가 있어야 해요.', 'raw', undefined, true);
-    else if (!o.talkisRows) add('톡이즈 파일에 분배일 ' + o.distDate + ' 행이 없어요.', 'raw');
-    if (!o.hasPrev) add(o.prevError ? '이전계약을 계산하지 못했어요: ' + o.prevError : (o.connected ? '이전계약을 아직 계산하지 않았어요.' : '이전계약은 공용폴더를 연결하면 저절로 계산해요(또는 ②에서 파일로 계산).'), 'export', undefined, !o.prevError);
-    if (o.newMedia && o.newMedia.length) add('온마 광고비 글에 코드 규칙이 없는 매체가 있어요: ' + o.newMedia.join(', ') + '. ⑤ 설정 › 기본값의 매체 키워드에 코드 키워드를 넣어 주세요(안 넣으면 그 매체 DB는 미매칭으로 빠져요).', 'settings', 'base');
+      if (o.talkisRows) add('RAW에 톡이즈 행 ' + o.rawTalkis + '개가 있는데 톡이즈 파일(' + o.talkisName + ')에도 분배일 행 ' + o.talkisRows + '개가 있습니다. 같은 DB면 두 번 계산됩니다. 둘 중 하나만 써 주세요.', 'raw');
+    } else if (!o.talkisName) add('톡이즈 분배(톡이즈_DB분배_….xlsx)를 올려 주세요. RAW에 톡이즈를 함께 쌓은 날이면 K열 제품(코드)타입이나 N열 브랜드에 톡이즈가 있어야 합니다.', 'raw', undefined, true);
+    else if (!o.talkisRows) add('톡이즈 파일에 분배일 ' + o.distDate + ' 행이 없습니다.', 'raw');
+    if (!o.hasPrev) add(o.prevError ? '이전계약을 계산하지 못했습니다: ' + o.prevError : (o.connected ? '이전계약을 아직 계산하지 않았습니다.' : '이전계약은 공용폴더를 연결하면 저절로 계산합니다(또는 ②에서 파일로 계산).'), 'export', undefined, !o.prevError);
+    if (o.newMedia && o.newMedia.length) add('온마 광고비 글에 코드 규칙이 없는 매체가 있습니다: ' + o.newMedia.join(', ') + '. ⑤ 설정 › 기본값의 매체 키워드에 코드 키워드를 넣어 주세요(안 넣으면 그 매체 DB는 미매칭으로 빠집니다).', 'settings', 'base');
     if (o.newHire) add(o.newHire, 'settings', 'base');
     if (o.unmatched) add(o.unmatched, 'raw');
     if (o.planDate) add(o.planDate, 'coeff');
     if (o.rawDate) add(o.rawDate, 'raw');
     if (o.talkisDate) add(o.talkisDate, 'raw');
-    if (o.layoutError) add('분배표 기준표를 읽지 못했어요: ' + o.layoutError, 'coeff');
-    if (o.centerError) add('센터 목표를 만들지 못했어요: ' + o.centerError, 'coeff');
+    if (o.layoutError) add('분배표 기준표를 읽지 못했습니다: ' + o.layoutError, 'coeff');
+    if (o.centerError) add('센터 목표를 만들지 못했습니다: ' + o.centerError, 'coeff');
     if (o.centerWarning) add(o.centerWarning, 'coeff');
-    if (o.unresolved) add('계수를 알 수 없는 칸이 ' + o.unresolved + '명 있어요. 분배표 값을 그대로 써요.', 'coeff');
-    if (o.blankAtt && o.blankAtt.length) add('근태가 빈칸인 ' + o.blankAtt.length + '명(' + o.blankAtt.join(', ') + ')은 이전계약 비율을 그대로 썼어요. 오늘 쉬는 사람이면 분배표를 고쳐 다시 올려 주세요.', 'coeff');
+    if (o.unresolved) add('계수를 알 수 없는 칸이 ' + o.unresolved + '명 있습니다. 분배표 값을 그대로 씁니다.', 'coeff');
+    if (o.blankAtt && o.blankAtt.length) add('근태가 빈칸인 ' + o.blankAtt.length + '명(' + o.blankAtt.join(', ') + ')은 이전계약 비율을 그대로 썼습니다. 오늘 쉬는 사람이면 분배표를 고쳐 다시 올려 주세요.', 'coeff');
     return out;
   }
 

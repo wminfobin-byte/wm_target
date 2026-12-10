@@ -174,7 +174,7 @@
     const colId = L.idCol;
     const bw = L.idx(COL_BW); // 개인당 총계(실제 열). 분배 블록은 그 앞까지
     if (nk(L.text(L.headerRow, bw)) !== '개인당총계') {
-      throw new Error("기준표 " + L.headerRow + "행 " + colLetter(bw) + "열에 '개인당 총계' 머리글이 없어요. 분배 열 끝을 정할 수 없어요.");
+      throw new Error("기준표 " + L.headerRow + "행 " + colLetter(bw) + "열에 '개인당 총계' 머리글이 없습니다. 분배 열 끝을 정할 수 없습니다.");
     }
 
     // 분류명 행(11/27은 96행): 사람 행 아래 ~ 센터 표 위에서 J열이 글자이고, J~개인당 총계 앞 글자 칸이 가장 많은 행.
@@ -188,7 +188,7 @@
       for (let c = COL_AM; c < bw; c++) if (label(row[c])) n++;
       if (n > best) { best = n; nameRow = row; nameIdx = r; }
     }
-    if (!nameRow) throw new Error('기준표 사람 행 아래에서 분류명 행(J열이 글자인 행, 11/27은 96행)을 찾지 못했어요.');
+    if (!nameRow) throw new Error('기준표 사람 행 아래에서 분류명 행(J열이 글자인 행, 11/27은 96행)을 찾지 못했습니다.');
     const name = c => label(nameRow[c]);
 
     // 오전 블록: J부터 첫 빈 칸 앞까지
@@ -228,8 +228,8 @@
       }
       persons.push({ group, att: txt(row[COL_G]), id: txt(row[colId]), am, pm });
     }
-    if (strayAm.size) warnings.push('분류명이 없는 ' + [...strayAm].map(colLetter).join(', ') + '열(오전 블록 끝 빈 칸)에 분배 값이 있어 오전 그룹 합계에만 들어갔어요(항목 줄에는 없음).');
-    if (stray.size) warnings.push('분류명이 없는 ' + [...stray].sort((a, b) => a - b).map(colLetter).join(', ') + '열에 분배 값이 있어 오후 예상·보고에서 빠졌어요.');
+    if (strayAm.size) warnings.push('분류명이 없는 ' + [...strayAm].map(colLetter).join(', ') + '열(오전 블록 끝 빈 칸)에 분배 값이 있어 오전 그룹 합계에만 들어갔습니다(항목 줄에는 없음).');
+    if (stray.size) warnings.push('분류명이 없는 ' + [...stray].sort((a, b) => a - b).map(colLetter).join(', ') + '열에 분배 값이 있어 오후 예상·보고에서 빠졌습니다.');
     // 분배 현황 보고가 ITEMS 번호를 실제 열로 바꿀 때 쓴다
     Object.defineProperty(persons, 'amMap', { value: amMap, enumerable: false });
 
@@ -370,7 +370,7 @@
         bumps[cand[0]] = b(cand[0]) + 1;
       }
       const got = total();
-      if (got !== requested) warning = '이전계약 센터 합이 ' + got + '건이라 요청 ' + requested + '건에 맞추지 못했어요.';
+      if (got !== requested) warning = '이전계약 센터 합이 ' + got + '건이라 요청 ' + requested + '건에 맞추지 못했습니다.';
     }
     // 실계약(일계약+이전계약)은 센터마다 합을 먼저 반올림하고, 일계약 = 실계약 − 이전계약으로 맞춘다(2026-12-01 사용자 규칙)
     for (const n of CENTER_ORDER) {
@@ -488,7 +488,7 @@
       cols[f].forEach((c, i) => {
         if (!c.label || IS_CALLBACK(c.label) || reportName(table, c.label, f === 'pm')) return;
         if (!persons.some(p => (p[f] || [])[i])) return;
-        out.push("분류명 '" + c.label + "'(" + c.col + "열)의 보고 이름이 없어 보고 항목에서 빠졌어요(합계에는 들어가요). ⑤ 설정 > 보고 이름에 '" + c.label + " | 보고 이름'으로 적어 주세요.");
+        out.push("분류명 '" + c.label + "'(" + c.col + "열)의 보고 이름이 없어 보고 항목에서 빠졌습니다(합계에는 들어갑니다). ⑤ 설정 > 보고 이름에 '" + c.label + " | 보고 이름'으로 적어 주세요.");
       });
     }
     // 보고 그룹에 없는 그룹(I열)인데 DB를 받은 사람: 줄과 총합에서 빠지므로 알린다
@@ -499,7 +499,7 @@
       if (!n) continue;
       const e = lost.get(p.group) || { people: 0, n: 0 }; e.people++; e.n += n; lost.set(p.group, e);
     }
-    for (const [g, e] of lost) out.push("그룹 '" + g + "' " + e.people + '명 ' + comma(e.n) + "개가 보고와 총합에서 빠졌어요. ⑤ 설정 > 추가 보고 그룹에 '" + g + " | 보고 이름 | 브랜드'로 넣어 주세요.");
+    for (const [g, e] of lost) out.push("그룹 '" + g + "' " + e.people + '명 ' + comma(e.n) + "개가 보고와 총합에서 빠졌습니다. ⑤ 설정 > 추가 보고 그룹에 '" + g + " | 보고 이름 | 브랜드'로 넣어 주세요.");
     return out;
   }
 

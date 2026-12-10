@@ -50,7 +50,7 @@ async function copyText(text, what) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); ta.remove();
   }
-  toast((what || '내용') + '을 복사했어요');
+  toast((what || '내용') + '을 복사했습니다');
 }
 function downloadBlob(data, name, type) {
   const blob = new Blob([data], { type: type || 'application/octet-stream' });
@@ -109,8 +109,8 @@ async function loadInto(id, buf, name) {
   } catch (e) {
     console.error(e);
     el.querySelector('.name').textContent = '';
-    toast('파일을 읽지 못했어요: ' + e.message);
-    alert(name + '\n파일을 읽지 못했어요.\n' + e.message);
+    toast('파일을 읽지 못했습니다: ' + e.message);
+    alert(name + '\n파일을 읽지 못했습니다.\n' + e.message);
   }
   rerender();
 }
@@ -131,7 +131,7 @@ async function refreshDailyBoxes() {
     span.querySelector('button').onclick = async () => {
       const name = sel.value;
       try { await loadInto(id, await M.fsaccess.readFile(S.fsRoot, U.paths.dailyDir(S.distDate) + '/' + name), name); }
-      catch (e) { alert('폴더에서 파일을 읽지 못했어요: ' + e.message); }
+      catch (e) { alert('폴더에서 파일을 읽지 못했습니다: ' + e.message); }
     };
   }
 }
@@ -145,7 +145,7 @@ function folderUi() {
     btn.onclick = async () => {
       if (await M.fsaccess.requestPermission(S.fsPending)) { S.fsRoot = S.fsPending; S.fsPending = null; await afterFolder(); }
     };
-  } else { st.textContent = '공용폴더 연결 안 됨 (Y: 드라이브의 700_영업관리실 폴더를 골라요)'; btn.textContent = '공용폴더 연결'; btn.onclick = connectFolder; }
+  } else { st.textContent = '공용폴더 연결 안 됨 (Y: 드라이브의 700_영업관리실 폴더를 고릅니다)'; btn.textContent = '공용폴더 연결'; btn.onclick = connectFolder; }
 }
 async function connectFolder() {
   try { const h = await M.fsaccess.connect(); if (h) { S.fsRoot = h; S.fsPending = null; await afterFolder(); } }
@@ -158,12 +158,12 @@ async function syncMeta() { return (await M.store.get('settings', M.sync.META_KE
 async function renderSyncStatus() {
   const el = $('#syncStatus'); if (!el) return;
   const m = await syncMeta();
-  el.textContent = !S.fsRoot ? '공용폴더를 연결하면 올리고 받을 수 있어요.'
-    : m ? (m.from === 'push' ? '이 PC에서 ' + syncTime(m.at) + '에 올렸어요.' : syncTime(m.at) + '에 올린 설정을 받았어요.') : '아직 올리거나 받은 적이 없어요.';
+  el.textContent = !S.fsRoot ? '공용폴더를 연결하면 올리고 받을 수 있습니다.'
+    : m ? (m.from === 'push' ? '이 PC에서 ' + syncTime(m.at) + '에 올렸습니다.' : syncTime(m.at) + '에 올린 설정을 받았습니다.') : '아직 올리거나 받은 적이 없습니다.';
 }
 async function pushSync() {
   if (!S.fsRoot) { alert('공용폴더를 먼저 연결해 주세요.'); return; }
-  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { alert('공용폴더 쓰기 권한을 받지 못했어요.'); return; }
+  if (!(await M.fsaccess.ensureWritable(S.fsRoot))) { alert('공용폴더 쓰기 권한을 받지 못했습니다.'); return; }
   const dump = {};
   for (const s of M.sync.STORES) dump[s] = await M.store.all(s);
   const at = Date.now();
@@ -172,7 +172,7 @@ async function pushSync() {
   await M.fsaccess.writeFile(S.fsRoot, syncPath(), new TextEncoder().encode(JSON.stringify(file)), { overwrite: true });
   await M.store.put('settings', { key: M.sync.META_KEY, at, from: 'push' });
   const c = M.sync.counts(file);
-  const text = '설정을 공용폴더에 올렸어요(ID ' + c.idMap + '명, 슬롯 ' + c.slots + '개, 온마 광고비 글 ' + c.posts + '개)';
+  const text = '설정을 공용폴더에 올렸습니다(ID ' + c.idMap + '명, 슬롯 ' + c.slots + '개, 온마 광고비 글 ' + c.posts + '개)';
   toast(text);
   renderSyncStatus();
   return text;
@@ -182,20 +182,20 @@ async function pullSync() {
   if (!S.fsRoot) return false;
   let file;
   try { file = M.sync.parse(new TextDecoder().decode(await M.fsaccess.readFile(S.fsRoot, syncPath()))); }
-  catch (e) { if (e && e.name !== 'NotFoundError') console.warn('설정 파일을 읽지 못했어요', e); return false; }
+  catch (e) { if (e && e.name !== 'NotFoundError') console.warn('설정 파일을 읽지 못했습니다', e); return false; }
   if (!M.sync.shouldApply(file, await syncMeta())) return false;
   const data = M.sync.unpack(file, { at: file.savedAt, from: 'pull' });
   for (const s of M.sync.STORES) await M.store.replaceAll(s, data[s]);
   await loadStored(); await loadPrevDay();
   const tc = await M.store.get('settings', 'talkisClass');
   if (tc && tc.map) S.savedTalkisClass = Object.assign({}, tc.map);
-  toast('공용폴더에서 ' + syncTime(file.savedAt) + '에 올린 설정을 가져왔어요');
+  toast('공용폴더에서 ' + syncTime(file.savedAt) + '에 올린 설정을 가져왔습니다');
   return true;
 }
 
 async function afterFolder() {
   folderUi();
-  try { if (await pullSync()) { if (S.setSub === 'base' && S.tab === 'settings') renderSettings(); } } catch (e) { console.error(e); toast('설정을 가져오지 못했어요: ' + e.message); }
+  try { if (await pullSync()) { if (S.setSub === 'base' && S.tab === 'settings') renderSettings(); } } catch (e) { console.error(e); toast('설정을 가져오지 못했습니다: ' + e.message); }
   renderSyncStatus().catch(() => {});
   S.dailyFor = null;
   try { await refreshDailyBoxes(); } catch (e) { console.error(e); }
@@ -206,7 +206,7 @@ async function afterFolder() {
   rerender();
 }
 async function restoreFolder() {
-  if (!M.fsaccess.supported()) { $('#folderStatus').textContent = '이 브라우저는 폴더 연결을 지원하지 않아요(파일 직접 선택은 돼요)'; $('#btnFolder').disabled = true; return; }
+  if (!M.fsaccess.supported()) { $('#folderStatus').textContent = '이 브라우저는 폴더 연결을 지원하지 않습니다(파일 직접 선택은 됩니다)'; $('#btnFolder').disabled = true; return; }
   const r = await M.fsaccess.restore();
   if (r && r.permission === 'granted') { S.fsRoot = r.handle; await afterFolder(); }
   else if (r) { S.fsPending = r.handle; folderUi(); }
@@ -281,7 +281,7 @@ function checkIdMapFrom(wb) {
     // 기준표가 없는 파일은 조용히 넘긴다. 기준표가 있는데 모양을 못 읽으면(머리글·빈 행 등) 알린다.
     if (wb && wb.Sheets && wb.Sheets['기준표']) {
       S.idMapPending = null;
-      $('#idMapBanner').innerHTML = '<div class="msg bad">기준표 ID를 읽지 못했어요: ' + esc(e.message) + '</div>';
+      $('#idMapBanner').innerHTML = '<div class="msg bad">기준표 ID를 읽지 못했습니다: ' + esc(e.message) + '</div>';
       toast(e.message);
     }
     return;
@@ -329,7 +329,7 @@ function onWindowFocus() {
   const today = todayStr();
   if (U.shouldOfferToday({ loadDate: S.loadDate, today, distDate: S.distDate, userChanged: S.distUserChanged })) {
     S.loadDate = today;
-    if (confirm('날짜가 바뀌었어요. 분배일을 오늘(' + today + ')로 바꿀까요?\n올린 분배표·현황표와 ④ 보고 광고비 칸은 비워집니다.')) setDistDate(today, false).catch(console.error);
+    if (confirm('날짜가 바뀌었습니다. 분배일을 오늘(' + today + ')로 바꾸시겠습니까?\n올린 분배표·현황표와 ④ 보고 광고비 칸은 비워집니다.')) setDistDate(today, false).catch(console.error);
   } else if (today !== S.loadDate) S.loadDate = today;
 }
 
@@ -383,7 +383,7 @@ function renderIdMap() {
 async function replaceIdMap(list) {
   S.idMap = list.map((e, i) => ({ name: e.name, id: e.id, group: e.group || '', order: i }));
   await M.store.replaceAll('idMap', S.idMap);
-  toast('ID 매핑 ' + S.idMap.length + '명을 저장했어요');
+  toast('ID 매핑 ' + S.idMap.length + '명을 저장했습니다');
   if (list.warnings && list.warnings.length) alert(list.warnings.join('\n'));
   S.idMapPending = null; renderIdMapBanner();
   rerender(); // 신규 입사자 띠도 다시 판단
@@ -391,13 +391,13 @@ async function replaceIdMap(list) {
 // WM_사용자 파일: 있는 사람은 그대로(현황표 기준표 순서·그룹), 없는 ID만 뒤에 붙이고 퇴사자는 뺀다
 async function mergeUsers(users, fileName) {
   const r = U.mergeUsersIntoIdMap(S.idMap, users);
-  if (!confirm(fileName + '\n\n사용자 ' + users.length + '명을 읽었어요.\n' +
+  if (!confirm(fileName + '\n\n사용자 ' + users.length + '명을 읽었습니다.\n' +
     '· 그대로 두는 사람 ' + r.kept + '명\n' +
     '· 새로 붙이는 사람 ' + r.added + '명\n' +
-    '· 퇴사로 빼는 사람 ' + r.removed + '명\n\n이대로 ID 매핑을 바꿀까요?')) return false;
+    '· 퇴사로 빼는 사람 ' + r.removed + '명\n\n이대로 ID 매핑을 바꾸시겠습니까?')) return false;
   S.idMap = r.list;
   await M.store.replaceAll('idMap', S.idMap);
-  toast('ID 매핑 ' + S.idMap.length + '명을 저장했어요 (새로 ' + r.added + '명)');
+  toast('ID 매핑 ' + S.idMap.length + '명을 저장했습니다 (새로 ' + r.added + '명)');
   renderIdMapBanner();
   rerender(); // 신규 입사자 띠도 다시 판단
   return true;
@@ -413,7 +413,7 @@ async function addIdEntry(name, id, group) {
 }
 
 function wireSettings() {
-  $('#btnSyncPush').onclick = () => pushSync().catch(e => { console.error(e); alert('설정을 올리지 못했어요: ' + e.message); });
+  $('#btnSyncPush').onclick = () => pushSync().catch(e => { console.error(e); alert('설정을 올리지 못했습니다: ' + e.message); });
   // 기본값 카드들(저장·되돌리기)은 ui-settings.js
   $('#btnIdReread').onclick = async () => {
     if (!S.statusWb) { alert('④ 보고 탭에서 현황표를 먼저 올리거나 옆의 파일 칸을 써 주세요.'); return; }
@@ -431,7 +431,7 @@ function wireSettings() {
   $('#btnIdAdd').onclick = async () => { await addIdEntry($('#idName').value, $('#idId').value, $('#idGroup').value); $('#idName').value = $('#idId').value = $('#idGroup').value = ''; rerender(); };
   $('#idMapTable').addEventListener('click', async ev => {
     const n = ev.target.dataset && ev.target.dataset.iddel; if (!n) return;
-    if (!confirm('이 매핑을 지울까요?')) return;
+    if (!confirm('이 매핑을 지우시겠습니까?')) return;
     S.idMap = S.idMap.filter(e => e.id !== n); await M.store.del('idMap', n); rerender();
   });
 }
@@ -448,7 +448,7 @@ const SHARED_HOLIDAYS_URL = 'https://wminfobin-byte.github.io/wm_worklog/holiday
 async function syncApiHolidays() {
   let items;
   try { const r = await fetch(SHARED_HOLIDAYS_URL, { cache: 'no-store' }); if (!r.ok) return; items = (await r.json()).items; }
-  catch (e) { console.warn('공휴일 공용 파일을 읽지 못했어요', e); return; }
+  catch (e) { console.warn('공휴일 공용 파일을 읽지 못했습니다', e); return; }
   const ds = Object.keys(items || {});
   if (ds.length) {
     try { localStorage.setItem('shared_holidays_v1', JSON.stringify({ dates: ds, at: Date.now() })); } catch (e) {}
@@ -459,7 +459,7 @@ async function syncApiHolidays() {
   S.saved = res.saved;
   await M.store.put('settings', Object.assign({ key: 'main' }, S.saved));
   if (S.planWb) S.plan = M.afternoon.readPlan(S.planWb, cfg());
-  toast('공휴일을 ⑤ 설정에 넣었어요: ' + res.added.map(d => d + (items[d] ? ' ' + items[d] : '')).join(', '));
+  toast('공휴일을 ⑤ 설정에 넣었습니다: ' + res.added.map(d => d + (items[d] ? ' ' + items[d] : '')).join(', '));
   if (S.setSub === 'base' && S.tab === 'settings') renderSettings();
   rerender();
 }
@@ -494,7 +494,7 @@ async function init() {
   $('#homeTitle').onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); goHome(); } };
   for (const b of $$('#setTabs button')) b.onclick = () => showSub(b.dataset.sub);
   wireSettings();
-  try { await loadStored(); await loadPrevDay(); } catch (e) { console.error(e); alert('저장소를 열지 못했어요: ' + e.message); }
+  try { await loadStored(); await loadPrevDay(); } catch (e) { console.error(e); alert('저장소를 열지 못했습니다: ' + e.message); }
   for (const fn of window.UI_INIT || []) fn();
   try { await restoreFolder(); } catch (e) { console.error(e); folderUi(); }
   rerender();
@@ -515,8 +515,8 @@ function rawFormName(names, distDate) {
 async function downloadRawForm() {
   if (!S.fsRoot) { toast('먼저 공용폴더를 연결해 주세요'); return; }
   const name = rawFormName(await M.fsaccess.listFiles(S.fsRoot, U.DIST_DIR), S.distDate);
-  if (!name) { toast('공용폴더 00 DB_분배에 RAW 양식(일반 DB 분배 RAW_YYYY_MM_.xlsx)이 없어요'); return; }
+  if (!name) { toast('공용폴더 00 DB_분배에 RAW 양식(일반 DB 분배 RAW_YYYY_MM_.xlsx)이 없습니다'); return; }
   downloadBlob(await M.fsaccess.readFile(S.fsRoot, U.DIST_DIR + '/' + name), name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  toast(name + '을 내려받았어요');
+  toast(name + '을 내려받았습니다');
 }
-UI_INIT.push(() => { $('#btnRawForm').onclick = () => { downloadRawForm().catch(e => { console.error(e); toast('RAW 양식을 받지 못했어요: ' + e.message); }); }; });
+UI_INIT.push(() => { $('#btnRawForm').onclick = () => { downloadRawForm().catch(e => { console.error(e); toast('RAW 양식을 받지 못했습니다: ' + e.message); }); }; });

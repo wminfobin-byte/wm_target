@@ -26,7 +26,7 @@
 #page-afternoon .tg-scroll{overflow-x:auto;max-width:100%}
 #page-afternoon .tg-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569;margin-right:3px}
 #page-afternoon{--pv-ink:#0f172a;--pv-sub:#64748b;--pv-line:#e6eaf0;--pv-soft:#f6f8fb;--pv-acc:#4361ee;--pv-acc-soft:#eef1fe;--pv-val:#059669;--pv-val-soft:#ecfdf5;position:relative}
-#page-afternoon.af-drag::after{content:'여기에 놓으세요 — 신청자관리(일마감) 또는 분배 현황표';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(67,97,238,.10);border:3px dashed #4361ee;color:#1e3a8a;font-size:20px;font-weight:800;z-index:9000;pointer-events:none}
+#page-afternoon.af-drag::after{content:'여기에 놓아 주세요 — 신청자관리(일마감) 또는 분배 현황표';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(67,97,238,.10);border:3px dashed #4361ee;color:#1e3a8a;font-size:20px;font-weight:800;z-index:9000;pointer-events:none}
 #afRoomCard.af-room-drag{outline:3px dashed #2563eb;outline-offset:-6px;background:#eff6ff}
 #page-afternoon .af-srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
 #page-afternoon .af-tots{display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 8px}

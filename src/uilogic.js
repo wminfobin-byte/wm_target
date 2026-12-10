@@ -233,7 +233,7 @@
     const parts = [];
     if (notInSheet.length) parts.push(sheet ? '신규 입사자 ID — 기준표에 넣고 다시 불러와 주세요: ' + notInSheet.join(', ')
       : 'ID 매핑에 없는 ID — ⑤ 설정에서 사용자 파일(WM_사용자_….xls)이나 현황표로 채워 주세요: ' + notInSheet.join(', '));
-    if (mapOnly.length) parts.push('ID 매핑에 없는 ID — 기준표에는 있어요. 위 "기준표가 바뀌었어요" 띠에서 [반영]을 눌러 주세요(띠가 없으면 ⑤ 설정에서 ID 매핑을 다시 만들어 주세요): ' + mapOnly.join(', '));
+    if (mapOnly.length) parts.push('ID 매핑에 없는 ID — 기준표에는 있습니다. 위 "기준표가 바뀌었습니다" 띠에서 [반영]을 눌러 주세요(띠가 없으면 ⑤ 설정에서 ID 매핑을 다시 만들어 주세요): ' + mapOnly.join(', '));
     return { blocked: ids.length > 0, ids, mapOnly, text: parts.join(' / ') };
   }
 
@@ -279,7 +279,7 @@
     return { list, added, removed, kept };
   }
   function idMapBanner(d) {
-    return '기준표가 바뀌었어요: ' + d.added + '명 추가, ' + d.changed + '명 변경' + (d.removed ? ', ' + d.removed + '명 빠짐' : '') +
+    return '기준표가 바뀌었습니다: ' + d.added + '명 추가, ' + d.changed + '명 변경' + (d.removed ? ', ' + d.removed + '명 빠짐' : '') +
       (d.reordered && !d.added && !d.changed && !d.removed ? ' (순서 바뀜)' : '');
   }
 
@@ -293,7 +293,7 @@
     const count = byReason.reduce((s, x) => s + x[1], 0);
     return { count, byReason, text: count ? '미매칭 ' + count + '행 (원인별: ' + byReason.map(([k, v]) => k + ' ' + v).join(', ') + ')' : '' };
   }
-  const unmatchedConfirmText = (n, what) => '미매칭 ' + n + '행이 금액에서 빠졌어요. 그래도 ' + what + '할까요?';
+  const unmatchedConfirmText = (n, what) => '미매칭 ' + n + '행이 금액에서 빠졌습니다. 그래도 ' + what + '하시겠습니까?';
 
   // 슬롯별 비중 합(%)이 100이 아닌 슬롯 → 합. 빈칸은 100%.
   function shareProblems(allocs) {
@@ -498,7 +498,7 @@
     const why = [];
     if (!v.hasRows) why.push('광고비(RAW·톡이즈)');
     if (!prevFresh(v)) why.push('이전계약');
-    return '③ 계산 값을 쓰려면 ②에서 먼저 계산해 주세요: ' + why.join(', ') + '. 지금 ③ 값은 분배표에 붙어 있던 지난 값이라 이 값으로는 보고 문구를 만들지 않았어요.';
+    return '③ 계산 값을 쓰려면 ②에서 먼저 계산해 주세요: ' + why.join(', ') + '. 지금 ③ 값은 분배표에 붙어 있던 지난 값이라 이 값으로는 보고 문구를 만들지 않았습니다.';
   }
 
   // 분배표 파일 이름의 날짜(DB 분배 현황표_YYYY_MM_DD…)가 분배일과 다르면 확인 문구. 같으면 ''.
@@ -508,8 +508,8 @@
   }
   function planDateWarning(name, distDate) {
     const d = planDateFromName(name);
-    if (!d) return '분배표 파일 이름에서 날짜를 찾지 못했어요(' + name + '). 분배일 ' + distDate + ' 분배표가 맞나요?';
-    if (d !== distDate) return '분배표 파일 날짜(' + d + ')가 분배일(' + distDate + ')과 달라요. 이 분배표로 만들까요?';
+    if (!d) return '분배표 파일 이름에서 날짜를 찾지 못했습니다(' + name + '). 분배일 ' + distDate + ' 분배표가 맞습니까?';
+    if (d !== distDate) return '분배표 파일 날짜(' + d + ')가 분배일(' + distDate + ')과 다릅니다. 이 분배표로 만드시겠습니까?';
     return '';
   }
 
@@ -518,13 +518,13 @@
   function outputChecks(o) {
     const errors = [], asks = [];
     if (o.status && !o.hasPlan) errors.push('오늘 분배표를 먼저 올려 주세요.');
-    if (!o.idMapCount) errors.push('ID 매핑이 없어요. ⑤ 설정에서 만들어 주세요.');
-    if (!o.hasRows) errors.push(o.status ? '②에서 RAW·톡이즈를 올려 광고비를 계산해 주세요. 광고비 시트에 넣을 값이 없어요.' : '①에서 RAW·톡이즈를 먼저 올려 주세요.');
+    if (!o.idMapCount) errors.push('ID 매핑이 없습니다. ⑤ 설정에서 만들어 주세요.');
+    if (!o.hasRows) errors.push(o.status ? '②에서 RAW·톡이즈를 올려 광고비를 계산해 주세요. 광고비 시트에 넣을 값이 없습니다.' : '①에서 RAW·톡이즈를 먼저 올려 주세요.');
     if (o.status && o.hasPlan) {
-      if (!o.prevCalc) errors.push('②에서 이전계약을 먼저 계산해 주세요. 기준표와 기준표 (2)에 넣을 값이 필요해요.');
-      if (!o.centers) errors.push('센터 목표를 만들지 못했어요: ' + (o.centerError || ''));
+      if (!o.prevCalc) errors.push('②에서 이전계약을 먼저 계산해 주세요. 기준표와 기준표 (2)에 넣을 값이 필요합니다.');
+      if (!o.centers) errors.push('센터 목표를 만들지 못했습니다: ' + (o.centerError || ''));
     }
-    if (o.raw && !o.connected) errors.push('공용폴더를 연결해야 로우 광고비를 만들 수 있어요. 로우 광고비 파일에는 고객 정보가 들어 있어 내려받기로는 만들지 않아요.');
+    if (o.raw && !o.connected) errors.push('공용폴더를 연결해야 로우 광고비를 만들 수 있습니다. 로우 광고비 파일에는 고객 정보가 들어 있어 내려받기로는 만들지 않습니다.');
     if (o.status) {
       if (o.planDate) asks.push(o.planDate);
       if (o.centerWarning) asks.push(o.centerWarning);
@@ -532,8 +532,8 @@
     }
     if (o.rawDate) asks.push(o.rawDate);
     if (o.talkisDate) asks.push(o.talkisDate);
-    if (o.unmatched) asks.push('미매칭 ' + o.unmatched + '행이 금액에서 빠졌어요.');
-    if (!o.saturday && !o.cumKnown) asks.push('쓸 온마 광고비 글이 없어 누적 단가 달을 모릅니다. 파일 이름을 분배일 달(' + o.cumLabel + ')로 해요.');
+    if (o.unmatched) asks.push('미매칭 ' + o.unmatched + '행이 금액에서 빠졌습니다.');
+    if (!o.saturday && !o.cumKnown) asks.push('쓸 온마 광고비 글이 없어 누적 단가 달을 모릅니다. 파일 이름을 분배일 달(' + o.cumLabel + ')로 합니다.');
     return { errors, asks };
   }
   // 공휴일 칸: 한 줄에 'YYYY-MM-DD | 쉬는 까닭'(까닭은 없어도 됨). 날짜만 여러 개를 공백·쉼표로 이어 써도 받는다.
@@ -564,7 +564,7 @@
   }
   const formatHolidays = (dates, notes) => (dates || []).slice().sort().map(d => (notes && notes[d] ? d + ' | ' + notes[d] : d)).join('\n');
 
-  const outputConfirmText = asks => '결과 파일을 만들기 전에 확인해 주세요.\n\n' + asks.map(a => '· ' + a).join('\n') + '\n\n그대로 만들까요?';
+  const outputConfirmText = asks => '결과 파일을 만들기 전에 확인해 주세요.\n\n' + asks.map(a => '· ' + a).join('\n') + '\n\n그대로 만드시겠습니까?';
 
   return {
     outputChecks, outputConfirmText,

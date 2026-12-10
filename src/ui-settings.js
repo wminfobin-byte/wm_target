@@ -22,8 +22,8 @@ function markCard(card, how, text) {
     const t = new Date();
     el.className = 'set-st tag ok';
     el.textContent = '✓ 저장됨 ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-  } else if (how === 'wait') { el.className = 'set-st tag'; el.textContent = '새 줄은 칸을 다 채우면 저장돼요'; }
-  else if (how === 'bad') { el.className = 'set-st tag bad'; el.textContent = text || '빨간 줄은 저장하지 않았어요'; }
+  } else if (how === 'wait') { el.className = 'set-st tag'; el.textContent = '새 줄은 칸을 다 채우면 저장됩니다'; }
+  else if (how === 'bad') { el.className = 'set-st tag bad'; el.textContent = text || '빨간 줄은 저장하지 않았습니다'; }
   else { el.className = 'set-st'; el.textContent = ''; }
 }
 
@@ -50,7 +50,7 @@ function edRender(spec) {
   const head = '<tr>' + spec.cols.map(c => '<th>' + esc(c.label) + '</th>').join('') + '<th></th></tr>';
   const body = rows.map(r => edRow(spec, r)).join('') + edRow(spec, edEmpty(spec));
   $('#' + spec.id).innerHTML = '<div class="tablewrap ed-wrap"' + (spec.maxh ? ' style="max-height:' + spec.maxh + '"' : '') + '><table class="ed"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
-    '<p class="help ed-hint">맨 아래 빈 줄에 쓰면 새 줄이 생겨요.</p>';
+    '<p class="help ed-hint">맨 아래 빈 줄에 쓰면 새 줄이 생깁니다.</p>';
 }
 function edCollect(spec) {
   const out = [];
@@ -201,7 +201,7 @@ UI_INIT.push(() => {
     if (spec) edChanged(spec).catch(e => alert(e.message));
   });
   $('#btnSettingsReset').onclick = async () => {
-    if (!confirm('단가·계산 기본값 칸을 모두 기본값으로 되돌릴까요? (공휴일·보고 이름 등 다른 카드는 그대로예요)')) return;
+    if (!confirm('단가·계산 기본값 칸을 모두 기본값으로 되돌리시겠습니까? (공휴일·보고 이름 등 다른 카드는 그대로입니다)')) return;
     const patch = {}; for (const [k] of SETTING_FIELDS) patch[k] = undefined;
     await saveSaved(patch, 'card-num');
     renderNumForm();

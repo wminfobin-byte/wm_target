@@ -5,7 +5,7 @@
 function onRoster(buf, name) {
   S.roster = M.inputs.readRoster(readBook(buf));
   S.rosterName = name;
-  toast('근태 명단 ' + S.roster.length + '명을 읽었어요');
+  toast('근태 명단 ' + S.roster.length + '명을 읽었습니다');
 }
 async function loadRosterFromFolder() {
   if (!S.fsRoot) return false;
@@ -23,11 +23,11 @@ function onPlan(buf, name) {
   const wb = readBook(buf);
   const plan = M.afternoon.readPlan(wb, cfg());
   S.planWb = wb; S.planName = name; S.plan = plan; S.expectedCounts = {}; S.planBuf = buf;
-  if (!plan.columns.length) toast('오후 예상 열을 찾지 못했어요');
+  if (!plan.columns.length) toast('오후 예상 열을 찾지 못했습니다');
   checkIdMapFrom(wb);
 }
 function renderPlan(c) {
-  if (!S.plan) { $('#planBox').innerHTML = '<p class="help">분배표를 올리지 않으면 오후 예상 없이 RAW와 톡이즈만 집계해요.</p>'; return; }
+  if (!S.plan) { $('#planBox').innerHTML = '<p class="help">분배표를 올리지 않으면 오후 예상 없이 RAW와 톡이즈만 집계합니다.</p>'; return; }
   const plan = S.plan;
   const rows = plan.columns.map(col => {
     // 한 열을 두 상품이 나누면(12시(영, 일)) 상품마다 그 브랜드 사람 몫만(afternoon.fits), 예상 수량 칸도 상품마다(afternoon.keyOf)
@@ -51,7 +51,7 @@ function renderPlan(c) {
   });
   $('#planBox').innerHTML = (c.aftWarnings && c.aftWarnings.length ? '<div class="msg warn">' + c.aftWarnings.map(esc).join('<br>') + '</div>' : '') +
     (plan.warnings.length ? '<details open><summary>분배표 경고 ' + plan.warnings.length + '건</summary><ul>' + plan.warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></details>' : '') +
-    (rows.length ? table(['열', '분류명', '종류', { t: '열 합계', cls: 'n' }, '예상 수량', { t: '단가(목표)', cls: 'n' }, { t: '단가(실제)', cls: 'n' }, { t: '합계(목표)', cls: 'n' }, ''], rows) : '<div class="msg warn">오후 예상 열이 없어요.</div>');
+    (rows.length ? table(['열', '분류명', '종류', { t: '열 합계', cls: 'n' }, '예상 수량', { t: '단가(목표)', cls: 'n' }, { t: '단가(실제)', cls: 'n' }, { t: '합계(목표)', cls: 'n' }, ''], rows) : '<div class="msg warn">오후 예상 열이 없습니다.</div>');
 }
 
 // ================= ② 광고비 집계 =================
@@ -60,14 +60,14 @@ function renderExport() {
   const c = compute();
   renderPlan(c);
   if (!S.idMap.length) {
-    $('#exportBox').innerHTML = '<div class="msg bad">ID 매핑이 없어요. ⑤ 설정에서 현황표를 읽어 ID 매핑을 먼저 만들어 주세요.</div>';
+    $('#exportBox').innerHTML = '<div class="msg bad">ID 매핑이 없습니다. ⑤ 설정에서 현황표를 읽어 ID 매핑을 먼저 만들어 주세요.</div>';
     $('#noIdBox').innerHTML = ''; renderPrev(); return;
   }
   const a = c.agg, b = c.aggBase;
   const card = (k, v, sub) => '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + won(v) + '</div>' + (sub ? '<div class="k">' + sub + '</div>' : '') + '</div>';
   const aftOf = k => a.totals[k] - b.totals[k];
   const sub = k => 'RAW·톡이즈 ' + won(b.totals[k]) + ' + 오후 ' + won(aftOf(k));
-  let html = (S.roster.length ? '' : '<div class="msg warn">근태 명단이 없어 현황표 기준표 그룹으로 소속을 정해요.</div>') +
+  let html = (S.roster.length ? '' : '<div class="msg warn">근태 명단이 없어 현황표 기준표 그룹으로 소속을 정합니다.</div>') +
     '<div class="cards">' + card('일반', a.totals.일반, sub('일반')) + card('제2외국어 (목표)', a.totals.제2외국어목표, sub('제2외국어목표')) +
     card('제2외국어 (실제, 보고용)', a.totals.제2외국어실제, sub('제2외국어실제')) + card('톡이즈', a.totals.톡이즈, sub('톡이즈')) + '</div>';
   const off = S.newHireBlocked ? ' disabled' : '';
@@ -75,7 +75,7 @@ function renderExport() {
     const s = a.sheets[k], n = s.filter(r => r[1]).length;
     return '<button data-copy="' + k + '"' + off + '>' + k + ' 광고비 복사 (' + n + '명)</button>';
   }).join('') + '<button class="ghost" id="btnXlsx"' + off + '>xlsx 내려받기</button></div>';
-  if (S.newHireBlocked) html += '<div class="msg bad">신규 입사자 ID가 있어 광고비 복사·내려받기를 막아 두었어요. 위 빨간 띠의 안내대로 처리해 주세요.</div>';
+  if (S.newHireBlocked) html += '<div class="msg bad">신규 입사자 ID가 있어 광고비 복사·내려받기를 막아 두었습니다. 위 빨간 띠의 안내대로 처리해 주세요.</div>';
   // 상담원별 표: 맨 위 줄이 합계(복사 시트와 같은 값)
   {
     const nameOf = new Map(S.idMap.map(e => [e.id, e.name]));
@@ -92,11 +92,11 @@ function renderExport() {
   const um = U.unmatchedSummary(c.priced, c.aftRows);
   if (um.count) html += '<div class="msg bad">' + esc(um.text) + '</div>';
   if (a.warnings.length) html += '<div class="msg warn">' + a.warnings.map(esc).join('<br>') + '</div>';
-  if (!c.rows.length) html += '<div class="msg warn">①에서 RAW나 톡이즈 파일을 아직 올리지 않았어요.</div>';
+  if (!c.rows.length) html += '<div class="msg warn">①에서 RAW나 톡이즈 파일을 아직 올리지 않았습니다.</div>';
   $('#exportBox').innerHTML = html;
   // 미매칭 행이 있으면 복사·내려받기 전에 한 번 묻는다
   const okUnmatched = what => {
-    if (S.newHireBlocked) { alert('신규 입사자 ID가 있어 ' + what + '를 막아 두었어요. 위 빨간 띠를 확인해 주세요.'); return false; }
+    if (S.newHireBlocked) { alert('신규 입사자 ID가 있어 ' + what + '를 막아 두었습니다. 위 빨간 띠를 확인해 주세요.'); return false; }
     return !um.count || confirm(U.unmatchedConfirmText(um.count, what));
   };
   $('#btnXlsx').onclick = () => { if (okUnmatched('내려받기')) downloadBlob(M.export.toXlsx(a, XLSX), '상담원별_광고비_' + S.distDate.slice(2).replace(/-/g, '') + '.xlsx'); };
@@ -112,7 +112,7 @@ function renderExport() {
   const known = new Set(S.idMap.map(e => M.export.norm(e.name)));
   const miss = U.groupBy(c.priced.filter(r => r.obName && !known.has(M.export.norm(r.obName)) && r.rule !== '미매칭'), r => M.export.norm(r.obName));
   $('#noIdBox').innerHTML = miss.length
-    ? '<h4>ID를 찾지 못한 톡이즈 상담원 ' + miss.length + '명</h4><p class="help">ID를 넣으면 ID 매핑에 저장돼요.</p>' +
+    ? '<h4>ID를 찾지 못한 톡이즈 상담원 ' + miss.length + '명</h4><p class="help">ID를 넣으면 ID 매핑에 저장됩니다.</p>' +
       table(['이름', { t: '행 수', cls: 'n' }, 'ID'], miss.map(g => '<tr><td>' + esc(g.key) + '</td><td class="n">' + g.items.length + '</td><td><input type="text" data-newid="' + esc(g.key) + '" placeholder="상담원 ID"></td></tr>'))
     : '';
   renderPrev();
@@ -122,7 +122,7 @@ function renderExport() {
 const sheetObjs = buf => { const wb = readBook(buf); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null }); };
 // forDate: 계산을 시작할 때의 분배일. 다 읽었을 때 분배일이 바뀌었으면 결과를 버리고 false.
 async function prevFromSources(dates, getDb, getCt, forDate) {
-  if (dates.length < 3) throw new Error('고객관리 파일이 3일치 필요해요. 찾은 날짜: ' + (dates.join(', ') || '없음'));
+  if (dates.length < 3) throw new Error('고객관리 파일이 3일치 필요합니다. 찾은 날짜: ' + (dates.join(', ') || '없음'));
   const days = [];
   for (const d of dates) {
     const counts = M.prevcontract.countDay(sheetObjs(await getDb(d)), sheetObjs(await getCt(d)), d);
@@ -134,7 +134,7 @@ async function prevFromSources(dates, getDb, getCt, forDate) {
   return true;
 }
 async function prevFromFolder() {
-  if (!S.fsRoot) { alert('공용폴더가 연결돼 있지 않아요. 위쪽 "공용폴더 연결"을 누르거나 파일로 계산해 주세요.'); return false; }
+  if (!S.fsRoot) { alert('공용폴더가 연결돼 있지 않습니다. 위쪽 "공용폴더 연결"을 누르거나 파일로 계산해 주세요.'); return false; }
   const forDate = S.distDate;
   const ym = forDate.slice(0, 7);
   const names = (await M.fsaccess.listFiles(S.fsRoot, U.paths.dbDir(U.prevYm(ym)))).concat(await M.fsaccess.listFiles(S.fsRoot, U.paths.dbDir(ym)));
@@ -155,7 +155,7 @@ async function prevFromFiles() {
 function requestedPrev() { const v = U.parseNum($('#prevRequested').value); return v === undefined ? cfg().requestedPrev : v; }
 function renderPrev() {
   if (!$('#prevRequested').value) $('#prevRequested').placeholder = String(cfg().requestedPrev);
-  if (!S.prev) { $('#prevBox').innerHTML = '<p class="help">' + (S.fsRoot ? '"공용폴더에서 계산"을 누르면 고객관리·신청자관리 최근 3일을 읽어요.' : '공용폴더를 연결하거나 파일로 계산해 주세요.') + '</p>'; return; }
+  if (!S.prev) { $('#prevBox').innerHTML = '<p class="help">' + (S.fsRoot ? '"공용폴더에서 계산"을 누르면 고객관리·신청자관리 최근 3일을 읽습니다.' : '공용폴더를 연결하거나 파일로 계산해 주세요.') + '</p>'; return; }
   const days = S.prev.days;
   const exp = M.prevcontract.expectation(days, requestedPrev());
   const CATS = [['뇌새김 영어', '뇌새김'], ['제2외국어', '제2외국어'], ['톡이즈', '톡이즈']];
@@ -205,7 +205,7 @@ function onStatus(buf, name) {
     S.statusWb = wb;
     checkIdMapFrom(wb);
     const st = M.reports.readStatus(wb);
-    if (st.missing.length) S.statusError = '현황표에서 센터를 찾지 못했어요: ' + st.missing.join(', ') + '. 기준표 I열 센터 이름을 확인해 주세요.';
+    if (st.missing.length) S.statusError = '현황표에서 센터를 찾지 못했습니다: ' + st.missing.join(', ') + '. 기준표 I열 센터 이름을 확인해 주세요.';
     else S.status = st;
   } catch (e) { S.statusError = e.message; }
 }
@@ -255,7 +255,7 @@ async function fillAds(force) {
   if (force) S.adTouched = {};
   // 미매칭 행 수(오후 예상 포함)
   const um = c ? U.unmatchedSummary(c.priced, c.aftRows) : { count: 0 };
-  $('#adUnmatched').innerHTML = um.count ? '<div class="msg bad">' + esc(um.text) + ' — 이 행들은 광고비에 들어가지 않았어요.</div>' : '';
+  $('#adUnmatched').innerHTML = um.count ? '<div class="msg bad">' + esc(um.text) + ' — 이 행들은 광고비에 들어가지 않았습니다.</div>' : '';
   return !!totals;
 }
 // 오후 추가 분배 보고: 회차 고르기(2026-12-09 사용자 요청, CMS 분배방 만들기처럼).
@@ -286,14 +286,14 @@ function distView(ro) {
 function distHtml(v, prefix, issues) {
   if (!v) return '';
   const btns = '<div class="pm-rounds"><span class="pm-rq">보고할 회차</span>' + v.rounds.map(x =>
-    '<button class="pm-round' + (x.i === v.upto ? ' on' : '') + '" data-pmround="' + x.i + '"' + (x.total > 0 ? '' : ' disabled title="이 회차는 아직 분배 값이 없어요"') + '>' +
+    '<button class="pm-round' + (x.i === v.upto ? ' on' : '') + '" data-pmround="' + x.i + '"' + (x.total > 0 ? '' : ' disabled title="이 회차는 아직 분배 값이 없습니다"') + '>' +
     esc(x.title) + ' <span>' + x.total.toLocaleString('ko-KR') + '개</span></button>').join('') + '</div>';
-  if (!v.left) return btns + (issues || '') + '<p class="help">방금 분배한 회차를 골라 주세요. 오전 일반이면 오전 분배 현황 보고, 그 뒤 회차면 그 회차 추가 분배 보고가 나오고 오른쪽에 오전부터 그 회차까지 더한 재보고가 나와요.</p>';
+  if (!v.left) return btns + (issues || '') + '<p class="help">방금 분배한 회차를 골라 주세요. 오전 일반이면 오전 분배 현황 보고, 그 뒤 회차면 그 회차 추가 분배 보고가 나오고 오른쪽에 오전부터 그 회차까지 더한 재보고가 나옵니다.</p>';
   const sub = t => ' <span class="help" style="font-weight:400">' + esc(t) + '</span>';
   const left = '<div><h4>분배 현황 보고' + sub(v.left.sub) + '</h4>' + (issues || '') + outBox(prefix + 'Dist', v.left.text, '분배 현황 보고', '분배 현황 보고 · ' + v.left.sub) + '</div>';
   const right = v.right
     ? '<div><h4>분배 현황 재보고' + sub(v.right.sub) + '</h4>' + outBox(prefix + 'Recap', v.right.text, '분배 현황 재보고', '분배 현황 재보고 · ' + v.right.sub) + '</div>'
-    : '<div><h4>분배 현황 재보고</h4><p class="help">오전 일반은 재보고가 없어요. 뒤 회차를 고르면 여기에 나와요.</p></div>';
+    : '<div><h4>분배 현황 재보고</h4><p class="help">오전 일반은 재보고가 없습니다. 뒤 회차를 고르면 여기에 나옵니다.</p></div>';
   return btns + '<div class="rep-pair">' + left + right + '</div>';
 }
 // [발송](2026-12-09): 분배 현황 보고·재보고만 메터모스트 [WM]센터 영업 논의 채널로 보낸다(목표 보고는 5단계 [공유]가 보냄, 현황판 목표는 CMS 칸).
@@ -315,7 +315,7 @@ async function renderReport() {
       seen.add(id);
       return '<label><input type="checkbox" data-lbl="' + esc(id) + '"' + (on ? ' checked' : '') + '> ' + esc(U.slotLabel(s, productsOfSlot(s), cfg().productLabels)) + '</label>';
     }).join('') + '</div>'
-    : '<p class="help">' + esc(S.distDate) + ' ' + cfg().afternoonCutoffHour + '시 이후 슬롯이 없어요. 필요하면 이름을 직접 넣어 주세요.</p>';
+    : '<p class="help">' + esc(S.distDate) + ' ' + cfg().afternoonCutoffHour + '시 이후 슬롯이 없습니다. 필요하면 이름을 직접 넣어 주세요.</p>';
   if (!slotLabelTouched) $('#slotLabel').value = computeSlotLabel();
   await fillAds(false);
 
@@ -329,8 +329,8 @@ async function renderReport() {
   const pick = U.reportCenters({ coeffCenters, coeffStale, statusCenters: S.status ? S.status.centers : null, prefer: S.reportSrc });
   const clearOut = () => { S.distView = null; $('#targetBox').innerHTML = $('#boardBox').innerHTML = $('#distBox').innerHTML = $('#groupBox').innerHTML = ''; };
   if (!pick) {
-    $('#statusMsg').innerHTML = (S.statusError ? errBox(S.statusError + ' 보고 문구를 만들지 않았어요.') : '') +
-      (staleMsg || (S.statusError ? '' : '<p class="help">③ 계수·목표에서 분배표를 올리거나 현황표를 올리면 보고 문구가 나와요.</p>'));
+    $('#statusMsg').innerHTML = (S.statusError ? errBox(S.statusError + ' 보고 문구를 만들지 않았습니다.') : '') +
+      (staleMsg || (S.statusError ? '' : '<p class="help">③ 계수·목표에서 분배표를 올리거나 현황표를 올리면 보고 문구가 나옵니다.</p>'));
     clearOut();
     return;
   }
@@ -341,9 +341,9 @@ async function renderReport() {
   $('#statusMsg').innerHTML = '<div class="msg ok">' + (pick.src === 'coeff' ? '센터 값: ③ 계수·목표 계산 (' + esc(S.planName) + ')' : '센터 값: 올린 현황표 ' + esc(S.statusName)) + '</div>' +
     (both ? '<div class="row"><label><input type="radio" name="reportSrc" value="coeff"' + (pick.src === 'coeff' ? ' checked' : '') + '> ③ 계산 값으로</label><label><input type="radio" name="reportSrc" value="status"' + (pick.src === 'status' ? ' checked' : '') + '> 올린 현황표 값으로</label></div>' : '') +
     (S.statusError ? '<div class="msg warn">' + esc(S.statusError) + '</div>' : '') +
-    (S.status && S.status.warnings && S.status.warnings.length ? '<div class="msg warn">' + S.status.warnings.map(esc).join('<br>') + '</div>' : '') + staleMsg.replace('이 값으로는 보고 문구를 만들지 않았어요.', '올린 현황표 값으로 만들었어요.');
+    (S.status && S.status.warnings && S.status.warnings.length ? '<div class="msg warn">' + S.status.warnings.map(esc).join('<br>') + '</div>' : '') + staleMsg.replace('이 값으로는 보고 문구를 만들지 않았습니다.', '올린 현황표 값으로 만들었습니다.');
   if (S.newHireBlocked) {
-    $('#statusMsg').innerHTML += '<div class="msg bad">신규 입사자 ID가 있어 보고 문구를 만들지 않았어요. 위 빨간 띠의 안내대로 처리한 뒤 다시 봐 주세요.</div>';
+    $('#statusMsg').innerHTML += '<div class="msg bad">신규 입사자 ID가 있어 보고 문구를 만들지 않았습니다. 위 빨간 띠의 안내대로 처리한 뒤 다시 봐 주세요.</div>';
     clearOut();
     return;
   }
@@ -358,7 +358,7 @@ async function renderReport() {
   } catch (e) { $('#targetBox').innerHTML = errBox(e); $('#boardBox').innerHTML = ''; }
   if (!persons) {
     S.distView = null;
-    $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만들어요.</p>'; $('#groupBox').innerHTML = '';
+    $('#distBox').innerHTML = '<p class="help">분배 현황 보고는 분배표나 현황표의 사람별 배분이 있어야 만듭니다.</p>'; $('#groupBox').innerHTML = '';
   } else {
     M.reports.setGroups(S.saved.reportGroups); // ⑤ 설정 추가 보고 그룹
     const ro = { persons, names: S.saved.reportNames || [], distDate: S.distDate, slotLabel, slotLabels: slotLabelsByBrand() };
@@ -370,7 +370,7 @@ async function renderReport() {
     const sum = a => (a || []).reduce((s, x) => s + x, 0);
     $('#groupBox').innerHTML = '<h4>그룹별 대표 배분</h4>' + table(['그룹', '브랜드', { t: '대표 오전', cls: 'n' }, { t: '대표 오후', cls: 'n' }, { t: '대표와 다른 사람', cls: 'n' }],
       gs.map(g => '<tr class="' + (g.outliers ? 'check' : '') + '"><td>' + esc(g.label) + '</td><td>' + esc(g.brand) + '</td><td class="n">' + sum(g.rep) + '</td><td class="n">' + sum(g.repPm) + '</td><td class="n">' + (g.outliers ? g.outliers + '명' : '-') + '</td></tr>')) +
-      '<p class="help">대표와 다른 사람은 반차 등으로 배분이 다른 상담원이에요. 보고에는 대표값을 쓰고, 뇌새김 영어·톡이즈 오후 줄만 오후 DB를 받은 사람들의 평균(반올림)을 써요.</p>';
+      '<p class="help">대표와 다른 사람은 반차 등으로 배분이 다른 상담원입니다. 보고에는 대표값을 쓰고, 뇌새김 영어·톡이즈 오후 줄만 오후 DB를 받은 사람들의 평균(반올림)을 씁니다.</p>';
   }
   saveDay({ slotLabel }).catch(console.error);
 }
@@ -384,7 +384,7 @@ UI_INIT.push(() => {
   for (const id of ['#adNoe', '#adLang', '#adTalkis']) $(id).addEventListener('change', RENDER.report);
   UI_DATE_RESET.push(() => { slotLabelTouched = false; $('#slotLabel').value = ''; $('#adUnmatched').innerHTML = ''; });
   $('#statusMsg').addEventListener('change', ev => { if (ev.target.name === 'reportSrc') { S.reportSrc = ev.target.value; RENDER.report(); } });
-  $('#btnAdFromExport').onclick = async () => { if (!(await fillAds(true))) alert('②에서 광고비를 아직 계산하지 않았어요.'); RENDER.report(); };
+  $('#btnAdFromExport').onclick = async () => { if (!(await fillAds(true))) alert('②에서 광고비를 아직 계산하지 않았습니다.'); RENDER.report(); };
   document.getElementById('tab-report').addEventListener('click', ev => {
     const rb = ev.target.closest && ev.target.closest('[data-pmround]');
     if (rb) { S.pmPick = { key: pmPickKey(), upto: +rb.dataset.pmround }; RENDER.report(); return; }

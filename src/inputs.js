@@ -142,7 +142,7 @@
     const norm = s => s.replace(/^\s*\([^)]*\)\s*/, '').replace(/\s+/g, '');
     const seen = new Map(), dup = new Set();
     for (const e of out) { const n = norm(e.name); if (seen.has(n)) dup.add(n); else seen.set(n, e.id); }
-    Object.defineProperty(out, 'warnings', { enumerable: false, value: dup.size ? ['기준표에 같은 이름이 둘 이상 있어요: ' + [...dup].join(', ') + ' (ID로 구분해 저장합니다)'] : [] });
+    Object.defineProperty(out, 'warnings', { enumerable: false, value: dup.size ? ['기준표에 같은 이름이 둘 이상 있습니다: ' + [...dup].join(', ') + ' (ID로 구분해 저장합니다)'] : [] });
     return out;
   }
 
@@ -163,7 +163,7 @@
   // ID 모양(글자+숫자)이 아닌 계정은 뺀다.
   function readIdMapFromUsers(wb) {
     const hd = usersHeader(wb);
-    if (!hd) throw new Error('사용자 파일이 아니에요(아이디·이름·퇴사여부 열이 없어요)');
+    if (!hd) throw new Error('사용자 파일이 아닙니다(아이디·이름·퇴사여부 열이 없습니다)');
     const { rows, i, c } = hd, out = [];
     for (let r = i + 1; r < rows.length; r++) {
       const row = rows[r] || [];

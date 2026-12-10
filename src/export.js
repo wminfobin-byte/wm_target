@@ -65,7 +65,7 @@
     const warnings = [];
     const resolve = resolver(roster, idMap);
     const dups = duplicateNames(idMap);
-    if (dups.length) warnings.push('ID 매핑에 같은 이름이 둘 이상 있어요(이름으로 찾는 톡이즈 행은 첫 사람에게 갑니다): ' + dups.join(', '));
+    if (dups.length) warnings.push('ID 매핑에 같은 이름이 둘 이상 있습니다(이름으로 찾는 톡이즈 행은 첫 사람에게 갑니다): ' + dups.join(', '));
 
     const sums = {};
     for (const b of BUNDLES) sums[b] = new Map();
@@ -97,7 +97,7 @@
 
     if (unmatched) warnings.push('단가 미매칭 ' + unmatched + '행은 금액에 넣지 않았습니다.');
     if (noId) warnings.push('상담원 ID를 찾지 못한 행 ' + noId + '건은 금액에 넣지 않았습니다.');
-    if (unknownIds.size) warnings.push('ID 매핑에 없는 ID ' + unknownIds.size + '개: ' + [...unknownIds].join(', ') + ' (각 묶음 끝에 따로 넣었어요. ⑤ 설정에서 ID 매핑을 다시 읽어 주세요)');
+    if (unknownIds.size) warnings.push('ID 매핑에 없는 ID ' + unknownIds.size + '개: ' + [...unknownIds].join(', ') + ' (각 묶음 끝에 따로 넣었습니다. ⑤ 설정에서 ID 매핑을 다시 읽어 주세요)');
     if (noRoster.size) warnings.push('근태 명단에 없는 이름 ' + noRoster.size + '명은 기준표 그룹으로 소속을 정했습니다.');
 
     const ids = [];
